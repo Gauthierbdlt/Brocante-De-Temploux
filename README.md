@@ -5,7 +5,7 @@ Site responsive pour la Brocante de Temploux avec espace brocanteur, staff et or
 ## Développement local
 
 1. Utiliser Node.js 20.19+ ou 22.12+.
-2. Copier `.env.example` vers `.env.local`.
+2. Copier `.env.example` vers `.env.local`, puis remplacer les deux valeurs d’exemple par l’URL du projet et la clé publishable fournie.
 3. Lancer `npm install`, puis `npm run dev`.
 4. Avant la première connexion, appliquer `supabase/migrations/202610180001_init_temploux.sql` depuis l’éditeur SQL du projet Supabase.
 5. Dans Supabase > Authentication > URL Configuration, autoriser `http://localhost:5173/espace.html` comme URL de redirection. Ajouter le domaine Cloudflare quand il sera créé.
