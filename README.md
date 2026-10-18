@@ -1,28 +1,44 @@
 # Brocante de Temploux
 
-Site de démonstration pour la Brocante de Temploux. Le site est servi comme HTML/CSS/JavaScript statique et peut être publié sur Cloudflare Pages.
+Site responsive pour la Brocante de Temploux avec espace brocanteur, staff et organisation. La vitrine publique reste dans `index.html`; l’espace connecté est servi par `espace.html`.
 
-## Aperçu
+## Développement local
 
-- Page d’accueil responsive en français avec les informations de l’édition 2026.
-- Parcours de réservation simulé : choix de durée, zone, surface, code brocanteur et coordonnées obligatoires.
-- Tarif estimatif interactif, avec les règles et prix actuellement publiés sur le site officiel.
-- Vues de démonstration pour le staff et l’administration.
-- Export CSV d’exemples depuis la vue administration.
-- Carte schématique illustrative pour les zones et services.
+1. Utiliser Node.js 20.19+ ou 22.12+.
+2. Copier `.env.example` vers `.env.local`.
+3. Lancer `npm install`, puis `npm run dev`.
+4. Avant la première connexion, appliquer `supabase/migrations/202610180001_init_temploux.sql` depuis l’éditeur SQL du projet Supabase.
+5. Dans Supabase > Authentication > URL Configuration, autoriser `http://localhost:5173/espace.html` comme URL de redirection. Ajouter le domaine Cloudflare quand il sera créé.
 
-Les noms, volumes, disponibilités, inscriptions et recettes affichés sont fictifs. La maquette ne crée pas de compte, ne conserve aucune inscription, n’envoie pas d’e-mail et ne réalise pas de paiement. Le paiement en ligne, l’authentification, la réservation des emplacements, les rapports PDF/CSV complets et la carte exacte devront être connectés à un backend avant un usage réel.
+Le projet URL et la clé `sb_publishable_…` sont des valeurs de configuration destinées au navigateur. La sécurité des données repose sur les politiques RLS de la migration. Ne jamais ajouter une clé `service_role` ou une clé `sb_secret_…` au frontend, à une variable `VITE_…` ou au dépôt.
 
-## Déploiement de l’aperçu
+## Comptes et rôles
 
-Le dépôt peut être connecté à Cloudflare Pages avec main comme branche de production et le dossier racine comme répertoire de sortie. Aucun outil de build n’est requis. Le fichier d’entrée est index.html.
+Les nouveaux comptes deviennent brocanteurs et doivent fournir prénom, nom, e-mail et téléphone. Après inscription et confirmation de l’adresse, le code brocanteur est généré automatiquement.
 
-## Suite proposée
+Les rôles staff et admin sont attribués par l’organisation, jamais par le formulaire public. Pour promouvoir le premier administrateur après avoir créé son compte, exécuter dans l’éditeur SQL Supabase (en remplaçant l’adresse) :
 
-1. Valider la navigation, les rôles et les règles d’attribution des zones.
-2. Ajouter Supabase Auth et PostgreSQL, avec des politiques d’accès distinctes pour exposants, staff et administrateurs.
-3. Importer le plan officiel et modéliser zones, emplacements, disponibilités et affectations staff.
-4. Ajouter une intégration de paiement et les confirmations e-mail après choix du prestataire.
-5. Générer les exports complets PDF/CSV depuis les données réelles et préparer les sauvegardes avant ouverture des réservations.
+```sql
+update public.profiles set role = 'admin' where email = 'adresse-admin@example.be';
+```
 
-Pour le développement, commencer par un projet Supabase Free dans une région de l’Union européenne. Garder les clés privées uniquement dans les variables d’environnement ou les secrets Cloudflare ; ne jamais les committer dans ce dépôt.
+Pour accorder le rôle staff, remplacer `admin` par `staff`. Les politiques de lignes RLS limitent les profils, réservations et affectations visibles selon le rôle.
+
+## Réservations
+
+La migration prépare l’édition 2027, fermée par défaut. L’administrateur ajoute d’abord les zones, leurs adresses et les tarifs confirmés, identifie le circuit réservé aux réservations d’un seul jour, puis peut ouvrir les inscriptions depuis l’espace Zones & stands. Les demandes sont sauvegardées par une fonction SQL atomique qui contrôle la capacité avant insertion. Le stand précis peut ensuite être attribué par l’organisation. Les priorités riverains/anciens exposants ne sont pas automatisées dans cette version; l’équipe doit les appliquer lors de l’examen des demandes.
+
+Le paiement n’est pas activé. Les réservations restent au statut « demande envoyée » jusqu’à mise à jour par un administrateur. Aucune confirmation de paiement automatique n’est configurée.
+
+Le plan affiché par la vitrine est encore schématique. Importer le plan officiel et renseigner les positions des stands avant d’annoncer une carte interactive comme exacte.
+
+## Rapports
+
+- Export CSV des inscriptions avec code brocanteur et coordonnées, réservé à l’administration.
+- Export CSV des missions et bénévoles, réservé à l’administration.
+- Impression navigateur vers PDF pour une première version des rapports.
+- Prévision des recettes calculée depuis les réservations actives; les dépenses de l’événement ne sont pas encore modélisées.
+
+## Cloudflare
+
+Quand le compte Cloudflare sera prêt, connecter le dépôt à Cloudflare Pages : commande de build `npm run build`, répertoire de sortie `dist`. Ajouter `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` aux variables de build du projet. Les clés publiques Supabase peuvent être visibles par les navigateurs; les clés secrètes doivent rester côté serveur.
