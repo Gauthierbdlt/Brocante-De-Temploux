@@ -16,13 +16,21 @@ Le projet URL et la clé `sb_publishable_…` sont des valeurs de configuration 
 
 Les nouveaux comptes deviennent brocanteurs et doivent fournir prénom, nom, e-mail et téléphone. Après inscription et confirmation de l’adresse, le code brocanteur est généré automatiquement.
 
-Les rôles staff et admin sont attribués par l’organisation, jamais par le formulaire public. Pour promouvoir le premier administrateur après avoir créé son compte, exécuter dans l’éditeur SQL Supabase (en remplaçant l’adresse) :
+Les rôles staff et admin sont attribués par l’organisation, jamais par le formulaire public. Pour créer le premier administrateur :
+
+1. Crée ton compte depuis l’espace du site et confirme l’adresse e-mail si Supabase le demande.
+2. Dans Supabase, ouvre **SQL Editor** et exécute la requête ci-dessous en remplaçant l’adresse par celle du compte créé :
 
 ```sql
-update public.profiles set role = 'admin' where email = 'adresse-admin@example.be';
+update public.profiles
+set role = 'admin'
+where lower(email) = lower('adresse-admin@example.be')
+returning id, email, role;
 ```
 
-Pour accorder le rôle staff, remplacer `admin` par `staff`. Les politiques de lignes RLS limitent les profils, réservations et affectations visibles selon le rôle.
+La requête doit renvoyer une ligne avec le rôle `admin`. Si elle ne renvoie rien, vérifie que l’inscription est terminée, que la migration a été appliquée et que l’adresse correspond à celle du compte. Déconnecte-toi puis reconnecte-toi sur le site pour afficher l’espace d’administration.
+
+Pour accorder le rôle staff, remplacer `admin` par `staff`. Les politiques de lignes RLS limitent les profils, réservations et affectations visibles selon le rôle. Ne modifie pas le rôle à partir du formulaire public : seul l’éditeur SQL Supabase ou un administrateur existant doit l’attribuer.
 
 ## Réservations
 
