@@ -3,7 +3,7 @@ import './style.css';
 
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = import.meta.env;
 const root = document.querySelector('#app');
-const supabase = url && key ? createClient(url, key) : null;
+const supabase = url && key && !url.includes('your-project-ref') && !key.includes('your_key') ? createClient(url, key) : null;
 const state = { session: null, profile: null, event: null, zones: [], tab: 'home', message: '', error: false };
 
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -147,7 +147,7 @@ function renderProfile(target) {
 async function loadEventOptions() {
   const { data: events, error: eventError } = await supabase.from('events').select('id,edition,title,starts_on,ends_on,registration_open').order('edition', { ascending: false });
   if (eventError) throw eventError;
-  state.event = events?.find((event) => event.registration_open) || events?.[0] || null;
+  state.event = events?.[0] || null;
   if (!state.event) { state.zones = []; return; }
   const { data: zones, error: zoneError } = await supabase.from('zones').select('id,code,name,address,unit,price_saturday,price_sunday,price_both,capacity_units,single_day_only').eq('event_id', state.event.id).eq('active', true).order('sort_order');
   if (zoneError) throw zoneError;
