@@ -78,10 +78,11 @@ declare
   v_event_id uuid;
   v_stand_capacity numeric(10,2);
 begin
-  if new.stand_id is null then return new; end if;
+  if new.stand_id is null or new.status = 'cancelled' then return new; end if;
   select z.event_id, s.capacity_units into v_event_id, v_stand_capacity
   from public.stands s join public.zones z on z.id = s.zone_id
-  where s.id = new.stand_id and s.zone_id = new.zone_id;
+  where s.id = new.stand_id and s.zone_id = new.zone_id
+  for update of s;
   if not found or v_event_id <> new.event_id then
     raise exception 'Le stand doit appartenir à la zone et à l’édition de la réservation.';
   end if;
@@ -145,7 +146,7 @@ create table public.staff_assignments (
 );
 
 create trigger validate_reservation_stand_before_write
-  before insert or update of stand_id, zone_id, event_id on public.reservations
+  before insert or update of stand_id, zone_id, event_id, booking_day, quantity, status on public.reservations
   for each row execute function private.validate_reservation_stand();
 
 create or replace function private.has_role(required_role public.member_role)
