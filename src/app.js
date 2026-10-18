@@ -23,7 +23,7 @@ function render() {
       </header>
       <section class="hero"><div class="eyebrow">Espace brocanteur · staff · organisation</div><h1>Le bon emplacement,<br>au bon endroit.</h1><p>Gère ton profil, réserve un emplacement ou choisis une mission. L’organisation suit les inscriptions et les affectations depuis son espace sécurisé.</p></section>
       ${banner()}
-      <main id="view">${state.session ? renderPortal() : renderAuth()}</main>
+      <main id="view">${state.session ? (state.profile ? renderPortal() : renderProfileError()) : renderAuth()}</main>
       <footer class="foot">Brocante de Temploux · Les données de ce portail sont protégées par les droits de compte. Le paiement en ligne n’est pas activé.</footer>
     </div>`;
   bindCommon();
@@ -61,8 +61,12 @@ function renderPortal() {
   </section>`;
 }
 
+function renderProfileError() {
+  return `<section class="panel"><h2>Compte connecté, profil introuvable</h2><p>${escapeHtml(state.message || 'Le profil associé à ce compte n’a pas pu être chargé.')}</p><p>Vérifie que la migration Supabase a bien été exécutée et que le compte apparaît dans <strong>public.profiles</strong>.</p><button class="btn secondary" id="signout">Se déconnecter</button></section>`;
+}
+
 function bindCommon() {
-  document.querySelector('#show-auth')?.addEventListener('click', () => document.querySelector('#email')?.focus());
+  document.querySelector('#show-auth')?.addEventListener('click', () => document.querySelector('#login-email')?.focus());
   document.querySelector('#signout')?.addEventListener('click', async () => {
     const { error } = await supabase.auth.signOut();
     if (error) announce(error.message, true); else { state.session = null; state.profile = null; state.tab = 'home'; state.message = 'Tu es déconnecté.'; render(); }
@@ -95,8 +99,16 @@ function bindAuth() {
     } else result = await supabase.auth.signInWithPassword({ email, password });
     if (result.error) { announce(result.error.message, true); return; }
     state.session = result.data.session;
-    state.message = mode === 'signup' ? 'Ton compte est créé.' : 'Connexion réussie.';
-    await loadProfile(); render();
+    try {
+      await loadProfile();
+      state.message = mode === 'signup' ? 'Ton compte est créé.' : 'Connexion réussie.';
+      state.error = false;
+    } catch (profileError) {
+      state.profile = null;
+      state.message = `La connexion a réussi, mais le profil n’a pas pu être chargé : ${profileError.message}`;
+      state.error = true;
+    }
+    render();
   });
 }
 
@@ -290,13 +302,13 @@ async function boot() {
   const { data, error } = await supabase.auth.getSession();
   if (error) { announce(error.message, true); }
   state.session = data?.session || null;
-  if (state.session) { try { await loadProfile(); } catch (profileError) { state.message = `Compte sans profil applicatif : ${profileError.message}`; state.error = true; } }
+  if (state.session) { try { await loadProfile(); } catch (profileError) { state.profile = null; state.message = `Compte connecté, mais profil applicatif introuvable : ${profileError.message}`; state.error = true; } }
   render();
   supabase.auth.onAuthStateChange((_event, session) => {
     state.session = session;
     queueMicrotask(async () => {
-      if (session) { try { await loadProfile(); } catch (error) { state.message = error.message; state.error = true; } }
-      else state.profile = null;
+      if (session) { try { await loadProfile(); } catch (error) { state.profile = null; state.message = `Compte connecté, mais profil applicatif introuvable : ${error.message}`; state.error = true; } }
+      else { state.profile = null; state.message = ''; state.error = false; }
       render();
     });
   });
