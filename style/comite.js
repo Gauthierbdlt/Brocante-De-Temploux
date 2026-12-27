@@ -140,7 +140,12 @@ function mailPaiement(d) {
   const proteger = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const proteges = Object.fromEntries(Object.entries(valeurs).map(([nom, v]) => [nom, proteger(v)]));
   const html = remplir($(`template[data-mail="${d.langue}"]`).innerHTML, proteges).replace('"#lien"', () => `"${proteger(pagePaiement(d))}"`);
-  return { objet: remplir(paiement.objet[d.langue], valeurs), html };
+  // La même chose en texte simple, pour ouvrir la messagerie avec l'e-mail déjà écrit.
+  const { objet, bonjour, intro, bouton, virement, recopier, fin } = Object.fromEntries(Object.entries(paiement.message).map(([nom, t]) => [nom, remplir(t[d.langue], valeurs)]));
+  const lignes = ["montant", "compte", "beneficiaire", "communication"].map((nom) => `- ${paiement.textes[nom][d.langue]}${d.langue === "fr" ? " :" : ":"} ${valeurs[nom]}`);
+  const texte = [paiement.essai && paiement.document.essai[d.langue], bonjour, intro, `${bouton}${d.langue === "fr" ? " :" : ":"}\n${pagePaiement(d)}`,
+    `${virement}\n${lignes.join("\n")}`, recopier, `${fin}\nBrocante de Temploux`].filter(Boolean).join("\n\n").replace(/[\u00a0\u202f]/g, " ");
+  return { objet, html, texte };
 }
 
 async function pdfPaiement(d) {
@@ -158,14 +163,14 @@ function preparerPaiement(d) {
   const bloc = $(".demander-paiement", suivi);
   bloc.hidden = !["a_payer", "paye", "place"].includes(d.statut) || !montantValable(d.montant);
   if (bloc.hidden) return;
-  const { objet, html } = mailPaiement(d);
+  const { objet, html, texte } = mailPaiement(d);
   $(".reference", bloc).textContent = communication(d.numero);
   $(".copie-etat", bloc).textContent = "";
   $("[data-a-envoyer]", bloc).hidden = $("[data-paye]", bloc).hidden = d.statut !== "a_payer";
   $("[data-voir]", bloc).href = pagePaiement(d);
   $(".apercu-mail", bloc).srcdoc = html;
   const ecrire = $("[data-ecrire]", bloc);
-  if (ecrire) ecrire.href = `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(objet)}`;
+  if (ecrire) ecrire.href = `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(texte.replace(/\n/g, "\r\n"))}`;
 }
 
 function telecharger(fichier) {
@@ -274,12 +279,16 @@ for (const bouton of fiche.querySelectorAll("[data-pdf-paiement]")) {
 }
 $("[data-paye]", fiche).addEventListener("click", (e) => enregistrerPaiement(e.target, { statut: "paye", paye_le: aujourdhui() }));
 $("[data-envoye]", fiche)?.addEventListener("click", (e) => enregistrerPaiement(e.target, { paiement_demande_le: aujourdhui() }));
+// Le lien ouvre la messagerie. Un lien ne peut rien joindre : le PDF se télécharge à côté.
+$("[data-ecrire]", fiche)?.addEventListener("click", (e) => agir(e.target, async () => {
+  telecharger(await pdfPaiement(ouverte));
+  etat("Le PDF est dans vos téléchargements. Joignez-le à l'e-mail.");
+}));
 $("[data-copier-message]", fiche)?.addEventListener("click", (e) => agir(e.target, async () => {
-  const { html } = mailPaiement(ouverte);
-  const texte = new DOMParser().parseFromString(html.replace(/<br>/g, "\n").replace(/<\/td><td/g, " </td><td"), "text/html").body.textContent.replace(/\s*\n\s*/g, "\n").trim();
+  const { html, texte } = mailPaiement(ouverte);
   await navigator.clipboard.write([new ClipboardItem({
     "text/html": new Blob([html], { type: "text/html" }),
-    "text/plain": new Blob([`${texte}\n${pagePaiement(ouverte)}`], { type: "text/plain" }),
+    "text/plain": new Blob([texte], { type: "text/plain" }),
   })]);
   etat("E-mail copié. Collez-le dans votre messagerie.");
 }));
