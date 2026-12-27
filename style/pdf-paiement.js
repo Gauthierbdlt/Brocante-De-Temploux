@@ -28,11 +28,9 @@ export async function creerPdfPaiement(d, { t, stand, jour, compte, beneficiaire
   };
   const fort = { font: gras, color: encre };
 
-  const logo = await fetch("images/newsletter/logo.png");
+  const logo = await fetch("images/logo/logo-horizontal.png");
   if (!logo.ok) throw new Error(logo.status);
-  page.drawImage(await pdf.embedPng(await logo.arrayBuffer()), { x: GAUCHE, y: 842 - 92, width: 40, height: 40 });
-  ecrire("Brocante", 106, 69, { corps: 15, ...fort });
-  ecrire("de Temploux", 106, 86, { corps: 15, color: encre });
+  page.drawImage(await pdf.embedPng(await logo.arrayBuffer()), { x: GAUCHE, y: 842 - 96, width: 138, height: 50 });
   if (essai) ecrire(t.essai, DROITE, 76, { corps: 11, font: gras, color: rouge, largeur: 300, aDroite: true });
 
   ecrire(t.titre, GAUCHE, 150, { corps: 26, ...fort });

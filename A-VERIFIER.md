@@ -36,6 +36,11 @@
 - **Brick Mania** : les légendes décrivent ce qu'on voit sur les photos de 2023. Le club BeLUG peut corriger.
 - **Campings des environs** : adresses et périodes de 2026, prises sur leurs sites. À appeler avant la mise en ligne officielle.
 
+## Le logo
+
+- Il est vectorisé à partir de la version noir et blanc de la lettre du comité du 17 août 2026. Si l'imprimeur ou le comité a le fichier d'origine, il peut remplacer ceux de `contenu/images/logo/`.
+- La version horizontale, en haut du site et dans les e-mails, met les mêmes éléments côte à côte. Le comité est-il d'accord ?
+
 ## Ce qui n'a pas été repris
 
 - La vidéo 2026 (1 Go) reste sur le site actuel, avec un lien. Il faudra la mettre sur YouTube avant de fermer l'ancien site.
