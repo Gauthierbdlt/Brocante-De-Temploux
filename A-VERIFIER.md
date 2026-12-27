@@ -43,3 +43,11 @@
 - **Entrées des exposants** : ce sont celles de 2024, publiées par la DH. Y a-t-il une entrée conseillée par zone ? Où garer son véhicule après le déchargement ?
 - **Formulaire PDF** : il ne prévoit pas de case pour les chapiteaux ni pour les riverains. Le site demande de l'écrire dans les remarques.
 - **Formulaire 2027** : le site remplit celui de 2026, avec l'année 2027. Remplacer le PDF dès que le nouveau existe.
+
+## Les newsletters
+
+- **Qui les envoie**, depuis quelle adresse et avec quel outil ?
+- **À qui ?** Le comité a-t-il une liste de visiteurs qui ont accepté de recevoir des nouvelles ?
+- **Liste « À emporter »** des exposants : c'est une proposition, à corriger.
+- **Horaires, règles et programme** : ceux de 2026. À relire avant chaque envoi.
+- Les versions anglaise et néerlandaise sont à relire.

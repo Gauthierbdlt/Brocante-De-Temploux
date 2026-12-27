@@ -1,0 +1,59 @@
+---
+permalink: newsletters.html
+eleventyExcludeFromCollections: true
+---
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Préparer une newsletter | {{ site.nom }}</title>
+  <link rel="icon" href="style/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style/site.css">
+  <script src="style/newsletters.js" defer></script>
+</head>
+<body>
+<main class="cadre atelier">
+  <header class="titre-page">
+    <h1>Préparer une newsletter</h1>
+    <p class="intro">Choisissez un message, relisez-le, copiez-le, puis collez-le dans un nouvel e-mail. Cette page n'envoie rien.</p>
+  </header>
+  {% if site.mode_projet %}<p class="avis">Le site est encore un projet : les liens et les photos mènent à {{ site.adresse_projet }}. N'envoyez rien aux exposants ni aux visiteurs avant l'accord du comité.</p>{% endif %}
+
+  <div class="atelier-choix"><label for="choix">Message</label>
+    <select id="choix">
+      {% for n in collections.newsletters %}<option value="{{ n.url | replace('/', '') }}">{{ "Exposants" if n.data.public == "exposants" else "Visiteurs" }}, {{ { fr: "français", nl: "néerlandais", en: "anglais" }[n.data.lang] }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  {% for n in collections.newsletters %}{% set fichier = n.url | replace("/", "") %}
+  <section class="atelier-message" data-message="{{ fichier }}"{% if not loop.first %} hidden{% endif %}>
+    <div class="texte">
+      <h2>Objet de l'e-mail</h2>
+      <p class="copie-objet">{{ n.data.objet | completer(edition, n.data.lang) }}</p>
+      <p class="boutons"><button class="bouton" type="button" data-copier="message">Copier le message</button><button class="bouton clair" type="button" data-copier="objet">Copier l'objet</button><a href="{{ fichier }}" download>Télécharger le fichier HTML</a></p>
+      <p class="atelier-etat" role="status"></p>
+      {% if n.data.a_verifier %}<h2>À vérifier avant l'envoi</h2><ul>{% for v in n.data.a_verifier %}<li>{{ v }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    <iframe src="{{ fichier }}" title="Aperçu du message" loading="lazy"></iframe>
+  </section>
+  {% endfor %}
+
+  <section class="texte">
+    <h2>Envoyer</h2>
+    <h3>Depuis votre messagerie, pour une petite liste</h3>
+    <ol>
+      <li>Créez un nouvel e-mail et collez l'objet, puis le message.</li>
+      <li>Mettez les adresses en <strong>Cci</strong>, jamais en « À » ni en « Cc » : personne ne doit voir l'adresse des autres.</li>
+      <li>Envoyez-vous d'abord un essai et ouvrez-le sur votre téléphone.</li>
+    </ol>
+    <h3>Avec un service d'envoi, pour une longue liste</h3>
+    <p>Un service comme <a href="https://www.brevo.com/fr/">Brevo</a> tient la liste et les désinscriptions. Donnez-lui le fichier HTML téléchargé ici. Sa version gratuite se limite à <a href="https://help.brevo.com/hc/en-us/articles/208580669">300 envois par jour</a> et ajoute son logo.</p>
+    <h3>À qui l'envoyer</h3>
+    <p>Aux visiteurs qui l'ont demandé. En Belgique, un e-mail de promotion demande en principe un <a href="https://autoriteprotectiondonnees.be/publications/recommandation-01-2025-relative-aux-traitements-de-donnees-a-caractere-personnel-dans-le-cadre-du-marketing-direct.pdf">accord préalable</a>. Retirez aussitôt toute personne qui se désinscrit.</p>
+  </section>
+</main>
+</body>
+</html>

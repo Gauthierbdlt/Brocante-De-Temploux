@@ -6,6 +6,8 @@ adresse_web: https://www.temploux.be/brocante/
 # et les moteurs de recherche ne l'affichent pas. Mettez « false » le jour de la mise en ligne officielle.
 mode_projet: true
 site_officiel: https://www.temploux.be/brocante/
+# Tant que « mode_projet » est « true », les liens et les photos des newsletters pointent vers cette adresse.
+adresse_projet: https://brocante-de-temploux.pages.dev/
 
 association: Brocante Temploux A.S.B.L.
 rue: Place du 150ème Anniversaire

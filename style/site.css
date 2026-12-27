@@ -430,3 +430,17 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media print { .entete, .barre, .pied .village, .bandeau-projet { display: none; } }
+
+/* ---------- Page newsletters.html, pour le comité ---------- */
+.atelier { padding-bottom: 80px; }
+.atelier-choix { margin: 32px 0; color: var(--encre); font-weight: 650; }
+.atelier-choix select { display: block; width: min(100%, 360px); min-height: 54px; margin-top: 8px; padding: 0 18px; border: 1.5px solid var(--bord); border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; font-weight: 400; }
+.atelier-message { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 640px); gap: 40px; align-items: start; margin-bottom: 48px; }
+.atelier-message[hidden] { display: none; }
+.atelier-message iframe { width: 100%; height: 80vh; border: 1px solid var(--trait); border-radius: var(--rond); background: var(--doux); }
+.atelier-message .texte { margin-top: 0; }
+.atelier-message .texte h2 { margin: 28px 0 8px; font-size: 1.5rem; }
+.atelier-message .texte h2:first-child { margin-top: 0; }
+.copie-objet { color: var(--encre); font-weight: 650; }
+.atelier-etat { min-height: 1.6em; color: var(--pre-fonce); font-weight: 650; }
+@media (max-width: 960px) { .atelier-message { grid-template-columns: minmax(0, 1fr); } }

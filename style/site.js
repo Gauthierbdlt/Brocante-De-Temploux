@@ -95,6 +95,23 @@ async function remplirPdf(form) {
   return new File([await pdf.save()], `reservation-temploux-${form.dataset.annee}-${nom}.pdf`, { type: "application/pdf" });
 }
 
+// L'e-mail préparé : un objet qui se trie facilement et un texte aéré. Les mots viennent de reglages/formulaires.yml.
+function composerMail(form) {
+  const m = JSON.parse(form.dataset.mail);
+  const valeur = (nom) => form.elements[nom].value.trim();
+  const objet = m.objet.replace(/\{(\w+)\}/g, (_, nom) => valeur(nom)).replace(/^[\s,]+|[\s,]+$/g, "");
+  const remplis = m.champs.filter((c) => valeur(c.nom));
+  const courts = remplis.filter((c) => !c.long).map((c) => `- ${c.titre}${m.deuxPoints} ${valeur(c.nom)}`);
+  const longs = remplis.filter((c) => c.long).map((c) => `${c.titre}${m.deuxPoints}\n${valeur(c.nom)}`);
+  const signature = [form.elements.prenom && valeur("prenom"), valeur("nom")].filter(Boolean).join(" ");
+  return {
+    sujet: `[${m.etiquette}] ${objet}${m.langue}`,
+    corps: [m.bonjour, m.debut, courts.join("\n"), ...longs, `${m.fin}\n${signature}`].filter(Boolean).join("\n\n"),
+  };
+}
+const lienMail = (form, { sujet, corps }) =>
+  `mailto:${form.dataset.email}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps.replace(/\r?\n/g, "\r\n"))}`;
+
 async function preparerPdf(form) {
   const bouton = $("[type=submit]", form);
   const pret = $(".pdf-pret", form);
@@ -107,10 +124,11 @@ async function preparerPdf(form) {
     if (lien.href) URL.revokeObjectURL(lien.href);
     lien.href = URL.createObjectURL(fichier);
     lien.download = fichier.name;
-    $(".ecrire", pret).href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(form.dataset.sujet)}&body=${encodeURIComponent(form.dataset.corps.replace(/\n/g, "\r\n"))}`;
+    const mail = composerMail(form);
+    $(".ecrire", pret).href = lienMail(form, mail);
     const partager = $(".partager", pret);
     partager.hidden = !navigator.canShare?.({ files: [fichier] });
-    partager.onclick = () => navigator.share({ files: [fichier], title: form.dataset.sujet }).catch(() => {});
+    partager.onclick = () => navigator.share({ files: [fichier], title: mail.sujet }).catch(() => {});
     pret.hidden = false;
     pret.focus();
   } catch (erreur) {
@@ -149,16 +167,12 @@ $$(".formulaire").forEach((form) => {
     const fautes = champs.filter((c) => !verifier(c));
     if (fautes.length) return fautes[0].focus();
     if (form.dataset.pdf) return preparerPdf(form);
-    const lignes = $$("[data-champ]", form).map((zone) => {
-      const titre = $("legend, label", zone).firstChild.textContent.trim();
-      const valeur = ($("input:checked", zone) || $("input:not([type=radio]), textarea", zone))?.value.trim();
-      return valeur ? `${titre} : ${valeur}` : "";
-    }).filter(Boolean);
-    const corps = lignes.join("\n");
+    const mail = composerMail(form);
     const secours = $(".secours", form);
     secours.hidden = false;
-    $("textarea", secours).value = corps;
-    location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(form.dataset.sujet)}&body=${encodeURIComponent(corps.replace(/\n/g, "\r\n"))}`;
+    $(".objet", secours).textContent = mail.sujet;
+    $("textarea", secours).value = mail.corps;
+    location.href = lienMail(form, mail);
   });
 });
 

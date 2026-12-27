@@ -14,7 +14,8 @@ Le site se modifie en changeant des fichiers texte. Pas besoin de savoir program
 | Les dessinateurs du Festival BD | `reglages/dessinateurs.yml` |
 | Les photos, les affiches, les vidéos | `reglages/photos.yml`, `affiches.yml`, `videos.yml` |
 | Le menu | `reglages/navigation.yml` |
-| Les questions d'un formulaire | `reglages/formulaires.yml` |
+| Les questions d'un formulaire, l'objet et le texte de son e-mail | `reglages/formulaires.yml` |
+| Les newsletters | `contenu/newsletters/` |
 | Les boutons et petits textes répétés | `reglages/textes.yml` |
 | Les couleurs | le début de `style/site.css` |
 
@@ -57,6 +58,28 @@ Trois pièges à éviter :
 
 Pour un PDF, déposez-le dans `contenu/documents` et faites un lien vers `documents/nom-du-fichier.pdf`.
 
+### Préparer une newsletter
+
+1. Changez le texte dans `contenu/newsletters/`, comme pour une page. Il y a un message pour les exposants et un pour les visiteurs, en trois langues.
+2. Ouvrez `newsletters.html` sur le site. Cette page n'est pas dans le menu, mais elle est publique : n'y mettez aucune adresse.
+3. Relisez la liste « À vérifier », puis copiez le message dans votre messagerie ou téléchargez-le pour un service d'envoi.
+
+`{dates}`, `{jours}`, `{annee}`, `{numero}`, `{vendredi}`, `{samedi}` et `{dimanche}` sont remplacés par ceux de `reglages/edition.yml`. Un lien en gras, seul sur sa ligne, devient un bouton : `**[Voir le programme](programme.html)**`.
+
+### Trier les e-mails reçus
+
+L'objet des e-mails préparés par le site commence toujours par une étiquette et l'année :
+
+| Étiquette | Vient de |
+|---|---|
+| `[STAND 2027]` | Demander un stand |
+| `[PARTENAIRE 2027]` | Partenaires |
+| `[BÉNÉVOLE 2027]` | Devenir bénévole |
+| `[QUESTION 2027]` | Y aller et contact |
+| `[DÉSINSCRIPTION]` | Le lien en bas des newsletters |
+
+Dans votre messagerie, créez un filtre sur le mot de l'étiquette pour ranger chaque demande dans son dossier. `(NL)` ou `(EN)` à la fin indique la langue de la personne.
+
 ### Déplacer un lieu ou une zone sur le plan
 
 Les toilettes, parkings, bars et textes des zones sont dans `reglages/plan.yml`. Pour déplacer un lieu, faites un clic droit au bon endroit dans Google Maps, copiez les deux nombres et remplacez ceux du fichier.
@@ -69,7 +92,8 @@ Les toilettes, parkings, bars et textes des zones sont dans `reglages/plan.yml`.
 4. `je-suis-brocanteur.md` et ses traductions : les accès au circuit.
 5. `reglages/dessinateurs.yml` et les pages du programme.
 6. `reglages/affiches.yml` : la nouvelle affiche.
-7. `plan.md` : le nouveau plan, et `reglages/plan.yml` : les lieux.
+7. `contenu/newsletters/` : relire les horaires, les règles et le programme.
+8. `plan.md` : le nouveau plan, et `reglages/plan.yml` : les lieux.
 
 ## Le jour de la mise en ligne officielle
 
