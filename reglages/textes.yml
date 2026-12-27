@@ -86,6 +86,7 @@ pdf_echec:
 pdf_vide: { fr: Formulaire vide (PDF), en: Blank form (PDF), nl: Leeg formulier (pdf) }
 voir_zones: { fr: Voir les zones sur le plan, en: See the zones on the map, nl: De zones op het plan bekijken }
 
-# Bas des newsletters
+# Bas des newsletters, et bouton d'inscription
+newsletter_inscription: { fr: Recevoir la newsletter, en: Get the newsletter, nl: De nieuwsbrief ontvangen }
 newsletter_en_ligne: { fr: Voir ce message dans le navigateur, en: View this message in your browser, nl: Dit bericht in uw browser bekijken }
 newsletter_desinscription: { fr: Ne plus recevoir ces messages, en: Stop receiving these messages, nl: Deze berichten niet meer ontvangen }

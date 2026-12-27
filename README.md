@@ -94,6 +94,7 @@ L'objet des e-mails préparés par le site commence toujours par une étiquette 
 | `[PARTENAIRE 2027]` | Partenaires |
 | `[BÉNÉVOLE 2027]` | Devenir bénévole |
 | `[QUESTION 2027]` | Y aller et contact |
+| `[NEWSLETTER 2027]` | Recevoir la newsletter : ajoutez la personne à la liste et gardez son e-mail, il prouve son accord |
 | `[DÉSINSCRIPTION]` | Le lien en bas des newsletters |
 
 Dans votre messagerie, créez un filtre sur le mot de l'étiquette pour ranger chaque demande dans son dossier. `(NL)` ou `(EN)` à la fin indique la langue de la personne.

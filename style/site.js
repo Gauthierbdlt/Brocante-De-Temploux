@@ -159,7 +159,8 @@ $$(".formulaire").forEach((form) => {
     if (champ.type !== "radio") champ.setAttribute("aria-invalid", String(!correct));
     return correct;
   };
-  form.addEventListener("change", (e) => $(".erreur", e.target.closest("[data-champ]"))?.textContent && verifier(e.target));
+  // « input » et non « change » : l'erreur s'efface pendant la frappe, sans déplacer la page au clic suivant.
+  form.addEventListener("input", (e) => $(".erreur", e.target.closest("[data-champ]"))?.textContent && verifier(e.target));
 
   // Une réponse modifiée : le PDF déjà préparé n'est plus à jour.
   if (form.dataset.pdf) form.addEventListener("input", () => ($(".pdf-pret", form).hidden = true));

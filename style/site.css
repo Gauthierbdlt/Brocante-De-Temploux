@@ -176,6 +176,7 @@ main > .humains { padding-block: 0; }
 .jours .initiale { aspect-ratio: auto; color: var(--texte); font-size: .8125rem; }
 .jours .choisi { border-radius: 50%; background: var(--rouge); color: #fff; font-weight: 700; }
 .calendrier .bouton { width: 100%; background: var(--fond); }
+.calendrier .bouton + .bouton { margin-top: 10px; }
 .dates .liste li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 17px 24px; }
 .dates .liste strong { font-weight: 600; }
 .dates .active { background: var(--soleil); color: var(--encre); }
