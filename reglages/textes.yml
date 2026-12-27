@@ -14,6 +14,7 @@ contact: { fr: Contact, en: Contact, nl: Contact }
 suivre: { fr: Nous suivre, en: Follow us, nl: Volg ons }
 droits: { fr: Tous droits réservés., en: All rights reserved., nl: Alle rechten voorbehouden. }
 edition: { fr: édition, en: edition, nl: editie }
+imprimer: { fr: Imprimer ou garder en PDF, en: Print or save as PDF, nl: Afdrukken of bewaren als pdf }
 agrandir: { fr: Agrandir, en: Enlarge, nl: Vergroten }
 precedente: { fr: Photo précédente, en: Previous photo, nl: Vorige foto }
 suivante: { fr: Photo suivante, en: Next photo, nl: Volgende foto }

@@ -1,0 +1,10 @@
+<section class="envol">
+  <div class="avion">
+    <img src="images/dessins/avion-aviateurs.svg" alt="" loading="eager">
+    <span class="corde" aria-hidden="true"></span>
+    <p class="banderole"><strong>{{ envol.banderole }}</strong></p>
+  </div>
+  <ul class="hublots">
+    {% for h in envol.hublots %}<li><img src="images/{{ h.image }}" alt="{{ h.texte }}" loading="eager"></li>{% endfor %}
+  </ul>
+</section>

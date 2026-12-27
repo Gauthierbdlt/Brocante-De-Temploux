@@ -16,6 +16,7 @@ Le site se modifie en changeant des fichiers texte. Pas besoin de savoir program
 | Le menu | `reglages/navigation.yml` |
 | Les questions d'un formulaire | `reglages/formulaires.yml` |
 | Les boutons et petits textes répétés | `reglages/textes.yml` |
+| Les stands de nourriture | `contenu/fr/manger-et-boire.md`, partie `fiches:` |
 | Les couleurs | le début de `style/site.css` |
 
 Le nom du fichier est l'adresse de la page : `contenu/fr/camping.md` donne `camping.html`.
@@ -57,6 +58,23 @@ Trois pièges à éviter :
 
 Pour un PDF, déposez-le dans `contenu/documents` et faites un lien vers `documents/nom-du-fichier.pdf`.
 
+### Présenter un stand, une voiture ou un camping
+
+Les pages « Manger et boire », « Coxa Nostra », « Camping » et « Les Aviateurs » affichent des fiches. Elles sont en haut du fichier de la page, sous `fiches:`. Pour en ajouter une, copiez ces quatre lignes et changez les textes :
+
+```
+  - titre: Le stand du village
+    note: Rue Saint-Antoine
+    texte: "Frites, saucisses et boissons, le samedi et le dimanche."
+    image: photos/65.jpg
+```
+
+Une vraie photo remplace un dessin sans rien changer d'autre. Les dessins sont dans `contenu/images/dessins`.
+
+### Les deux manuels
+
+« Je suis chineur » et « Je suis brocanteur » ont un bouton d'impression. Le PDF est fait par le navigateur à partir de la page : il est donc toujours à jour.
+
 ### Déplacer un lieu ou une zone sur le plan
 
 Les toilettes, parkings, bars et textes des zones sont dans `reglages/plan.yml`. Pour déplacer un lieu, faites un clic droit au bon endroit dans Google Maps, copiez les deux nombres et remplacez ceux du fichier.
@@ -66,7 +84,7 @@ Les toilettes, parkings, bars et textes des zones sont dans `reglages/plan.yml`.
 1. `reglages/edition.yml` : le numéro, les deux dates, et `programme_confirme: true` quand le programme est connu.
 2. `reservations.md`, `booking.md`, `boeking.md` : prix, dates, formulaires PDF.
 3. Le nouveau formulaire PDF : déposez-le dans `contenu/documents`, puis changez son nom dans `reglages/formulaire_pdf.yml`. Si la mise en page du PDF a bougé, les positions des réponses sont dans ce même fichier.
-4. `je-suis-brocanteur.md` et ses traductions : les accès au circuit.
+4. `je-suis-brocanteur.md`, `je-suis-chineur.md` et leurs traductions : les horaires et les accès au circuit. `camping.md` : les périodes d'ouverture.
 5. `reglages/dessinateurs.yml` et les pages du programme.
 6. `reglages/affiches.yml` : la nouvelle affiche.
 7. `plan.md` : le nouveau plan, et `reglages/plan.yml` : les lieux.

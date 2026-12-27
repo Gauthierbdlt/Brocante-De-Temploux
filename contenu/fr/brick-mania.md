@@ -4,23 +4,24 @@ titre: Brick Mania
 intro: L'exposition autour de la célèbre brique danoise, dans le cadre de la Brocante de Temploux.
 description: Brick Mania à Temploux, 1000 m² de créations en briques LEGO avec le club BeLUG. Centre sportif, entrée gratuite.
 programme: true
-image: brick-mania/affiche.jpg
-image_texte: "Affiche Brick Mania Temploux 2026 : samedi de 9 h à 19 h, dimanche de 9 h 30 à 18 h, centre sportif de Temploux"
-image_entiere: true
+image: dessins/briques.svg
+image_texte: "Dessin : Temploux construit en briques, avec son église, une Coccinelle rouge et un stand de brocante"
 blocs: [galerie]
+galerie_titre: Ils ont tout construit eux-mêmes
+galerie_legendes: true
 galerie:
-  - { image: brick-mania/image1.jpg, texte: "Le public autour des tables d'exposition" }
-  - { image: brick-mania/image2.jpg, texte: Création en briques }
-  - { image: brick-mania/image3.jpg, texte: Création en briques }
-  - { image: brick-mania/image4.jpg, texte: Circuit et engins en briques }
-  - { image: brick-mania/image5.jpg, texte: Création en briques }
-  - { image: brick-mania/image6.jpg, texte: Création en briques }
-  - { image: brick-mania/image7.jpg, texte: Création en briques }
-  - { image: brick-mania/photo1.jpeg, texte: "Port et bateaux en briques devant une mosaïque" }
-  - { image: brick-mania/photo2.jpeg, texte: Création en briques }
-  - { image: brick-mania/photo3.jpeg, texte: Création en briques }
-  - { image: brick-mania/photo5.jpeg, texte: Création en briques }
-  - { image: brick-mania/image1-2.jpg, texte: Création en briques }
+  - { image: brick-mania/image2.jpg, texte: "Le manoir hanté et ses fantômes" }
+  - { image: brick-mania/photo1.jpeg, texte: "Un port et ses bateaux, devant une mosaïque" }
+  - { image: brick-mania/image4.jpg, texte: "Un GBC : les balles passent de machine en machine" }
+  - { image: brick-mania/image7.jpg, texte: "Le train entre les éoliennes et les vaches" }
+  - { image: brick-mania/image5.jpg, texte: "Une forteresse sur une autre planète" }
+  - { image: brick-mania/photo2.jpeg, texte: "De la banquise au désert en un tour de rails" }
+  - { image: brick-mania/image6.jpg, texte: "Mosaïques et formes géométriques" }
+  - { image: brick-mania/image3.jpg, texte: "Namur en briques, et son Grand Manège" }
+  - { image: brick-mania/photo3.jpeg, texte: "Dernier réglage avant de lancer les balles" }
+  - { image: brick-mania/image1.jpg, texte: "Le public autour des tables" }
+  - { image: brick-mania/photo5.jpeg, texte: "Le stand sous la tonnelle" }
+  - { image: brick-mania/affiche.jpg, texte: "L'affiche de 2026" }
 ---
 | | |
 |---|---|
@@ -30,6 +31,14 @@ galerie:
 | Entrée | Totalement gratuite |
 
 [Voir l'événement sur Facebook](https://fb.me/e/3YHRZqYpd)
+
+## Déjà vu sur les tables
+
+La première édition date de 2023. [La DH y avait repéré](https://www.dhnet.be/regions/namur/2023/08/21/temploux-derriere-les-mythiques-briques-des-milliers-dafols-adults-fans-of-lego-MVBEYS3RNBGUNGU3M7C6KFXVO4/) :
+
+- **Buddy Town**, la ville de Ruben, qui grandit d'année en année ;
+- **une Fiat 500 volante**, signée Benoît Rassart ;
+- **une île tropicale et ses bateaux pirates**, par Hervé Liétanie.
 
 ## Avec le club BeLUG
 
@@ -47,4 +56,4 @@ Une question ? [temploux@belug.be](mailto:temploux@belug.be)
 
 ![Bannière Brick Mania Temploux, entrée gratuite](images/brick-mania/brickmania.jpg)
 
-## En images, à Temploux en 2023
+Les photos de l'exposition ont été prises à Temploux en 2023.

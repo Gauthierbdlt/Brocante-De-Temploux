@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320"><title>Un mégaphone</title>
+<rect width="480" height="320" fill="#cfe8c3"/><g transform="translate(230 160) scale(1.25)"><g transform="rotate(-12)"><path d="M-22 26l12 56h26l-12 -56z" fill="#2b1b33"/><path d="M-70 -24h44v52h-44a14 14 0 01-14 -14v-24a14 14 0 0114 -14z" fill="#fff"/><path d="M-28 -24C10 -28 40 -46 62 -70V74C40 50 10 32 -28 28z" fill="#cf2a1e"/><rect x="58" y="-78" width="13" height="160" rx="6" fill="#2b1b33"/></g><path d="M100 -46l28 -16M108 -12h34M100 24l28 14" stroke="#1f5636" stroke-width="8" stroke-linecap="round"/></g>
+
+</svg>

@@ -18,4 +18,6 @@ galerie:
 
 **Autour de la place centrale**, vous trouverez le poste médical, la police, le stand Info, le Festival BD, la boutique de souvenirs, l'espace Affaire conclue avec VivaCité et la halte-bébé.
 
-Vous exposez ? Lisez le [guide du brocanteur](je-suis-brocanteur.html). Il existe aussi un [plan des secteurs du circuit (PDF)](documents/plan-brocante-expo-a3.pdf).
+Vous venez chiner ? Imprimez le [manuel du chineur](je-suis-chineur.html).
+
+Vous exposez ? Lisez le [manuel du brocanteur](je-suis-brocanteur.html). Il existe aussi un [plan des secteurs du circuit (PDF)](documents/plan-brocante-expo-a3.pdf).

@@ -28,7 +28,7 @@ questions:
           Aan de infostand, aan de voet van de kerk. De klokkentoren is de hele nacht verlicht.
       - question: Waar kan ik eten?
         reponse: |
-          Een tiental eet- en drankstanden zijn verspreid over het circuit, met meer dan 2.000 zitplaatsen in de tenten. In de feestzaal opent ook een restaurant: reserveren is aangeraden.
+          Een tiental eet- en drankstanden zijn verspreid over het circuit, met meer dan 2.000 zitplaatsen in de tenten. In de feestzaal opent ook een restaurant: reserveren is aangeraden. [Bekijk de kramen](eten-en-drinken.html)
       - question: Waar kan ik een baby verschonen of voeden?
         reponse: |
           In de gratis [babyhalte](babyhalte-op-de-vlooienmarkt-van-temploux.html), zaterdag van 11 tot 19 uur en zondag van 11 tot 17 uur.
@@ -39,7 +39,7 @@ questions:
     liste:
       - question: Hoe bereik ik mijn stand?
         reponse: |
-          Via de Chaussée de Nivelles of de Route de Spy, met uw doorgangsbewijs, vanaf vrijdag 18 uur. De [gids voor standhouders](ik-ben-standhouder.html) toont de zones op een plan.
+          Via de Chaussée de Nivelles of de Route de Spy, met uw doorgangsbewijs, vanaf vrijdag 18 uur. De [handleiding voor standhouders](ik-ben-standhouder.html) toont de zones op een plan.
       - question: Hoeveel kost een standplaats?
         reponse: |
           In 2026: € 5,50 per m² voor één dag, € 9,50 per m² voor twee dagen. In een tent € 10 per meter tafel voor één dag en € 18 voor twee dagen.

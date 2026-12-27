@@ -204,6 +204,7 @@ article.cadre { padding-bottom: 80px; }
 article.cadre > * + * { margin-top: 32px; }
 .photo-tete img { width: 100%; max-height: 520px; border-radius: var(--rond); object-fit: cover; }
 .photo-tete.entiere img { width: auto; max-height: none; }
+.photo-tete.dessin img { min-height: 230px; }
 .avis { width: fit-content; max-width: 62em; margin-top: 16px; padding: 12px 20px; border-radius: var(--rond-petit); background: #fff1c9; color: #4d3a08; }
 .texte { max-width: 720px; }
 .texte > * + * { margin-top: 1.05em; }
@@ -231,6 +232,10 @@ article.cadre > * + * { margin-top: 32px; }
 .galerie img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .galerie.entiere { grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); align-items: start; }
 .galerie.entiere img { aspect-ratio: auto; max-height: 620px; object-fit: contain; }
+.galerie-bloc h2, .fiches-bloc h2 { margin: 24px 0 20px; }
+.galerie.legendes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.galerie.legendes span { display: block; padding: 12px 18px 16px; color: var(--encre); font-weight: 600; line-height: 1.35; }
+.galerie.legendes a { text-decoration: none; }
 .mosaique { columns: 4 230px; column-gap: 12px; }
 .mosaique a { margin-bottom: 12px; break-inside: avoid; }
 .mosaique img { width: 100%; }
@@ -240,6 +245,24 @@ article.cadre > * + * { margin-top: 32px; }
 .affiches img { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; }
 .affiches strong { display: block; margin-top: 10px; font: 700 1.25rem Titres, sans-serif; }
 .affiches span { font-size: .9375rem; }
+
+/* Fiches : stands, voitures, campings, musiciens */
+.fiches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px 16px; }
+.fiches:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.fiches li { border-radius: var(--rond); background: var(--doux); overflow: hidden; }
+.fiches img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.fiches li > div { padding: 22px 24px 26px; }
+.fiches p { margin-top: 8px; overflow-wrap: anywhere; }
+.fiches .note { color: var(--rouge-fonce); font-weight: 600; }
+
+/* Les Aviateurs : l'avion, sa banderole et les hublots */
+.envol { padding: clamp(24px, 4vw, 48px) 0 clamp(28px, 5vw, 56px); border-radius: var(--rond); background: linear-gradient(#8fcbe8, #e3f3f4); overflow: hidden; }
+.envol .avion { justify-content: center; margin: 0 20px; }
+.envol .avion img { width: clamp(96px, 17vw, 200px); }
+.envol .banderole { padding: clamp(12px, 2vw, 20px) clamp(18px, 3vw, 34px); }
+.envol .banderole strong { font-size: clamp(1.2rem, 3.6vw, 2.5rem); line-height: 1.1; }
+.hublots { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px clamp(20px, 5vw, 56px); margin-top: clamp(24px, 4vw, 44px); }
+.hublots img { width: clamp(136px, 18vw, 200px); aspect-ratio: 1; border: 12px solid #fff; border-radius: 50%; object-fit: cover; object-position: 50% 20%; box-shadow: 0 0 0 4px var(--rouge), 0 14px 30px rgb(43 27 51 / .2); }
 
 .videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
 .videos a { display: flex; align-items: center; gap: 20px; height: 100%; padding: 12px; border-radius: var(--rond); background: var(--doux); color: var(--texte); text-decoration: none; }
@@ -415,6 +438,9 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .pied-grille { grid-template-columns: 1fr 1fr; }
   .pied-grille > :first-child { grid-column: 1 / -1; }
   .videos img { width: 110px; height: 84px; }
+  .hublots { flex-wrap: nowrap; gap: 14px; padding-inline: 18px; }
+  .hublots li { flex: 1 1 0; }
+  .hublots img { width: 100%; border-width: 6px; }
 }
 @media (max-width: 480px) {
   .formulaire:has(.moitie) { grid-template-columns: 1fr; }
@@ -429,4 +455,26 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-@media print { .entete, .barre, .pied .village, .bandeau-projet { display: none; } }
+/* ---------- Impression : les manuels tiennent sur du papier A4 ---------- */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  .entete, .barre, .pied, .bandeau-projet, .titre-page .boutons, .filtres, .plan-outils, .plan .situer, .plan-fiche { display: none !important; }
+  body { padding: 0; font-size: 10.5pt; line-height: 1.45; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .cadre { width: 100%; }
+  .titre-page { padding-top: 0; }
+  h1 { font-size: 26pt; }
+  h2 { font-size: 16pt; break-after: avoid; }
+  h3 { break-after: avoid; }
+  .texte { max-width: none; }
+  .texte th, .texte td { padding: 6px 12px; }
+  tr, .zones li, .lieux li, .fiches li { break-inside: avoid; }
+  .plan-carte { break-inside: avoid; }
+  .plan-vue { max-height: none; overflow: visible; }
+  .plan-vue svg { width: 100% !important; }
+  .zones { grid-template-columns: 1fr 1fr; }
+  .zones li { padding: 10px; }
+  .zones a, .lieux a[href*="google"] { display: none; }
+  .lieux { columns: 2; }
+  article.cadre { padding-bottom: 0; }
+}
