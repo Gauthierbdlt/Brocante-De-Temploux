@@ -4,65 +4,33 @@
 compte: BE83 0636 9246 1615
 beneficiaire: Gauthier Baudelet
 
-# Le message proposé au comité pour demander le paiement. Entre accolades : {prenom}, {numero}, {montant},
-# {communication}, {compte}, {beneficiaire} et {lien}, l'adresse de la page de paiement.
+# L'e-mail qui demande le paiement. Son habillage est dans modeles/mail-paiement.njk.
+# Entre accolades : {prenom}, {numero}, {montant}, {compte}, {beneficiaire} et {communication}.
 message:
   objet: { fr: "Votre stand à la Brocante de Temploux : paiement, demande {numero}", en: "Your stand at the Temploux Flea Market: payment, request {numero}", nl: "Uw standplaats op de Brocante de Temploux: betaling, aanvraag {numero}" }
-  corps:
-    fr: |
-      Bonjour {prenom},
+  titre: { fr: Votre stand est accepté, en: Your stand has been accepted, nl: Uw standplaats is aanvaard }
+  bonjour: { fr: "Bonjour {prenom},", en: "Hello {prenom},", nl: "Hallo {prenom}," }
+  intro:
+    fr: "Votre demande {numero} est acceptée. Pour réserver votre place, il reste à payer {montant}. La demande de paiement est en pièce jointe."
+    en: "Your request {numero} has been accepted. To book your place, please pay {montant}. The payment request is attached."
+    nl: "Uw aanvraag {numero} is aanvaard. Om uw plaats te reserveren, betaalt u nog {montant}. Het betalingsverzoek vindt u in de bijlage."
+  bouton: { fr: Payer avec un QR code, en: Pay with a QR code, nl: Betalen met een QR-code }
+  virement: { fr: "Ou faites un virement avec ces données :", en: "Or make a bank transfer with these details:", nl: "Of schrijf over met deze gegevens:" }
+  recopier: { fr: "Recopiez bien la communication : elle nous permet de retrouver votre paiement.", en: "Please copy the reference exactly: it lets us find your payment.", nl: "Neem de mededeling precies over: zo vinden wij uw betaling terug." }
+  fin: { fr: "Bien à vous,", en: "Kind regards,", nl: "Met vriendelijke groeten," }
 
-      Votre demande {numero} est acceptée. Pour réserver votre place, il reste à payer {montant}.
-
-      Avec un QR code à scanner dans votre application bancaire :
-      {lien}
-
-      Ou par virement :
-      - Compte : {compte}
-      - Bénéficiaire : {beneficiaire}
-      - Montant : {montant}
-      - Communication : {communication}
-
-      Recopiez bien la communication : elle nous permet de retrouver votre paiement.
-
-      Bien à vous,
-      Brocante de Temploux
-    en: |
-      Hello {prenom},
-
-      Your request {numero} has been accepted. To book your place, please pay {montant}.
-
-      With a QR code to scan in your banking app:
-      {lien}
-
-      Or by bank transfer:
-      - Account: {compte}
-      - Payee: {beneficiaire}
-      - Amount: {montant}
-      - Reference: {communication}
-
-      Please copy the reference exactly: it lets us find your payment.
-
-      Kind regards,
-      Brocante de Temploux
-    nl: |
-      Hallo {prenom},
-
-      Uw aanvraag {numero} is aanvaard. Om uw plaats te reserveren, betaalt u nog {montant}.
-
-      Met een QR-code die u scant in uw bankapp:
-      {lien}
-
-      Of via overschrijving:
-      - Rekening: {compte}
-      - Begunstigde: {beneficiaire}
-      - Bedrag: {montant}
-      - Mededeling: {communication}
-
-      Neem de mededeling precies over: zo vinden wij uw betaling terug.
-
-      Met vriendelijke groeten,
-      Brocante de Temploux
+# Le PDF joint à l'e-mail. Ce n'est pas une facture : il n'a ni numéro de facture ni TVA.
+document:
+  titre: { fr: Demande de paiement, en: Payment request, nl: Betalingsverzoek }
+  fichier: { fr: demande-de-paiement, en: payment-request, nl: betalingsverzoek }
+  pour: { fr: Exposant, en: Exhibitor, nl: Standhouder }
+  de: { fr: Organisateur, en: Organiser, nl: Organisator }
+  jours: { deux_jours: { fr: deux jours, en: both days, nl: twee dagen }, samedi: { fr: samedi, en: Saturday, nl: zaterdag }, dimanche: { fr: dimanche, en: Sunday, nl: zondag } }
+  stand: { fr: "Stand de {facade} m sur {profondeur} m, {jours}", en: "Stand of {facade} m by {profondeur} m, {jours}", nl: "Standplaats van {facade} m bij {profondeur} m, {jours}" }
+  comment: { fr: Comment payer, en: How to pay, nl: Hoe betalen }
+  scanner: { fr: À scanner dans l'application bancaire, en: Scan in your banking app, nl: Scan in uw bankapp }
+  mention: { fr: "Ce document est une demande de paiement, pas une facture.", en: "This document is a payment request, not an invoice.", nl: "Dit document is een betalingsverzoek, geen factuur." }
+  essai: { fr: "ESSAI, NE PAS PAYER", en: "TEST, DO NOT PAY", nl: "TEST, NIET BETALEN" }
 
 # Les textes de la page de paiement
 page:

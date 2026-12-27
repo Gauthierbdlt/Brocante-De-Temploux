@@ -12,7 +12,7 @@ eleventyExcludeFromCollections: true
   <link rel="icon" href="style/icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style/site.css">
   <script src="style/comite.js" type="module"></script>
-  <script type="application/json" id="reglages">{{ { reservations: reservations, prix: site.prix, pdf: formulaire_pdf, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, message: paiement.message, pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } }, edition: (edition.samedi | annee) } | json | safe }}</script>
+  <script type="application/json" id="reglages">{{ { reservations: reservations, prix: site.prix, pdf: formulaire_pdf, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, objet: paiement.message.objet, document: paiement.document, textes: { demande: paiement.page.demande, montant: paiement.page.montant, compte: paiement.page.compte, beneficiaire: paiement.page.beneficiaire, communication: paiement.page.communication, recopier: paiement.message.recopier }, essai: (paiement.compte | compteEssai), association: [site.association, site.rue, site.code_postal + ' ' + site.localite, site.email_reservations], pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } }, edition: (edition.samedi | annee) } | json | safe }}</script>
 </head>
 <body>
 <main class="cadre atelier comite">
@@ -47,11 +47,12 @@ eleventyExcludeFromCollections: true
     </div>
     <div class="comite-barre">
       <p class="compte" role="status"></p>
+      <p class="totaux"></p>
       <p class="boutons"><button class="bouton" type="button" data-exporter>Exporter en Excel</button><button class="bouton clair" type="button" data-actualiser>Actualiser</button><button class="bouton clair" type="button" data-quitter hidden>Se déconnecter</button></p>
     </div>
     <div class="cadre-demandes" tabindex="0" role="region" aria-label="Liste des demandes">
       <table>
-        <thead><tr><th>Numéro</th><th>Nom</th><th>Type</th><th>Jours</th><th>Stand</th><th>Zones voulues</th><th>Place</th><th>Montant</th><th>Statut</th></tr></thead>
+        <thead><tr><th>Numéro</th><th>Nom</th><th>Type</th><th>Jours</th><th>Stand</th><th>Zones voulues</th><th>Place</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -67,13 +68,34 @@ eleventyExcludeFromCollections: true
       <div class="champ moitie"><label for="f-zone">Zone</label><select id="f-zone" name="zone"><option value="">À choisir</option>{% for lettre, z in plan.zones %}<option value="{{ lettre }}">{{ lettre }}, {{ z.rue }}</option>{% endfor %}</select></div>
       <div class="champ moitie"><label for="f-emplacement">Emplacement</label><input id="f-emplacement" name="emplacement" maxlength="60" autocomplete="off"></div>
       <div class="champ"><label for="f-montant">Montant demandé, en euros</label><input id="f-montant" name="montant" type="number" min="0" max="99999" step="0.01" inputmode="decimal"><p class="aide estime"></p></div>
-      <section class="demander-paiement" hidden><h3>Demander le paiement</h3><p>Communication : <strong class="reference"></strong></p>{% if paiement.compte | compteEssai %}<p class="aide">Le compte est inventé, pour les essais. N'envoyez rien à un exposant.</p>{% endif %}<p class="boutons"><a class="bouton clair" data-ecrire>Écrire l'e-mail</a><button class="bouton clair" type="button" data-copier-message>Copier le message</button><a data-voir target="_blank" rel="noopener">Voir la page de paiement</a></p><p class="copie-etat" role="status"></p></section>
+      <div class="champ moitie"><label for="f-demande-le">Paiement demandé le</label><input id="f-demande-le" name="paiement_demande_le" type="date"></div>
+      <div class="champ moitie"><label for="f-paye-le">Payé le</label><input id="f-paye-le" name="paye_le" type="date"></div>
+      <section class="demander-paiement" hidden>
+        <h3>Demande de paiement</h3>
+        <p>Communication : <strong class="reference"></strong></p>
+        {% if paiement.compte | compteEssai %}<p class="aide">Le compte est inventé, pour les essais. N'envoyez rien à un exposant.</p>{% endif %}
+        <div data-a-envoyer>
+          {% if reservations.envoi_automatique %}<p class="boutons"><button class="bouton" type="button" data-envoyer>Envoyer l'e-mail avec le PDF</button></p>
+          {% else %}<ol>
+            <li><button class="lien-efface" type="button" data-copier-message>Copier l'e-mail</button></li>
+            <li><a data-ecrire>Ouvrir votre messagerie</a>, puis coller l'e-mail</li>
+            <li><button class="lien-efface" type="button" data-pdf-paiement>Télécharger le PDF</button> et le joindre à l'e-mail</li>
+            <li><button class="lien-efface" type="button" data-envoye>Noter qu'il est envoyé aujourd'hui</button></li>
+          </ol>{% endif %}
+          <details><summary>Voir l'e-mail</summary><iframe class="apercu-mail" title="Aperçu de l'e-mail" sandbox></iframe></details>
+        </div>
+        <p class="boutons"><button class="bouton" type="button" data-paye>Paiement reçu</button><button class="bouton clair" type="button" data-pdf-paiement>Télécharger le PDF</button><a data-voir target="_blank" rel="noopener">Voir la page de paiement</a></p>
+        <p class="copie-etat" role="status"></p>
+      </section>
       <div class="champ"><label for="f-note">Note du comité, invisible pour l'exposant</label><textarea id="f-note" name="note" rows="3" maxlength="2000"></textarea></div>
       <p class="erreur" role="alert"></p>
       <p class="boutons"><button class="bouton" type="submit">Enregistrer</button><button class="bouton clair" type="button" data-pdf>Télécharger le PDF</button><button class="lien-efface" type="button" data-supprimer>Effacer la demande</button></p>
     </form>
   </dialog>
 </main>
+{% set m = paiement.message %}{% set p = paiement %}{% set essai = paiement.compte | compteEssai %}
+{% for langue in ["fr", "en", "nl"] %}<template data-mail="{{ langue }}">{% include "mail-paiement.njk" %}</template>
+{% endfor %}
 {% include "icones.njk" %}
 </body>
 </html>

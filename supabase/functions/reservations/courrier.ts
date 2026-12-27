@@ -66,3 +66,14 @@ export async function confirmerExposant(d: Demande) {
     htmlContent: habiller(t.titre, `<p>${t.lignes[0]}</p><p style="margin:16px 0;font-size:28px;font-weight:bold;color:#2b1b33">${d.numero}</p><p>${t.lignes[1]}</p>`),
   });
 }
+
+/** À l'exposant, quand le comité a accepté sa demande. « Répondre » écrit au comité. */
+export async function demanderPaiement(d: Demande, objet: string, html: string, pdf: string) {
+  await envoyer({
+    to: [{ email: d.email }],
+    replyTo: { email: COMITE },
+    subject: objet,
+    htmlContent: html,
+    attachment: [{ name: `paiement-${d.numero}.pdf`, content: pdf }],
+  });
+}

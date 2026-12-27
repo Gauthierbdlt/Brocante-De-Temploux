@@ -24,6 +24,8 @@ const priorite = (d) => {
 };
 const euros = (n) => enEuros(n, "fr");
 const metres = (n) => new Intl.NumberFormat("fr-BE").format(n);
+const jourCourt = (d) => new Intl.DateTimeFormat("fr-BE").format(new Date(`${d}T12:00`));
+const paye = (d) => d.paye_le ? `Payé le ${jourCourt(d.paye_le)}` : d.paiement_demande_le ? `Demandé le ${jourCourt(d.paiement_demande_le)}` : "";
 const quand = (d) => new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeStyle: "short" }).format(new Date(d));
 const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -46,13 +48,14 @@ function choisies() {
 }
 
 function afficher() {
-  const lignes = choisies().map((d) => {
+  const visibles = choisies();
+  const lignes = visibles.map((d) => {
     const tr = document.createElement("tr");
     const bouton = Object.assign(document.createElement("button"), { type: "button", textContent: d.numero });
     bouton.addEventListener("click", () => ouvrir(d));
     const statut = Object.assign(document.createElement("span"), { className: `pastille pastille-${d.statut}`, textContent: r.statuts[d.statut] });
     const cases = [bouton, `${d.nom} ${d.prenom}`, r.types[d.situation].titre, r.jours[d.jours], `${metres(d.facade)} × ${metres(d.profondeur)} m`,
-      d.circuits, [d.zone, d.emplacement].filter(Boolean).join(", "), d.montant == null ? `≈ ${euros(estimer(d))}` : euros(d.montant), statut];
+      d.circuits, [d.zone, d.emplacement].filter(Boolean).join(", "), d.montant == null ? `≈ ${euros(estimer(d))}` : euros(d.montant), statut, paye(d)];
     tr.append(...cases.map((c) => { const td = document.createElement("td"); td.append(c); return td; }));
     return tr;
   });
@@ -60,6 +63,10 @@ function afficher() {
   $(".vide", liste).hidden = lignes.length > 0;
   $("[data-exporter]", liste).disabled = !lignes.length;
   $(".compte", liste).textContent = `${lignes.length} ${lignes.length > 1 ? "demandes" : "demande"}`;
+  const recu = (d) => d.statut === "paye" || (d.statut !== "annule" && d.paye_le);
+  const attendu = (d) => ["a_payer", "place"].includes(d.statut) && !recu(d);
+  const total = (lesquelles) => euros(visibles.filter(lesquelles).reduce((somme, d) => somme + (d.montant ?? 0), 0));
+  $(".totaux", liste).textContent = `À recevoir : ${total(attendu)}. Reçu : ${total(recu)}.`;
 }
 
 async function charger() {
@@ -115,7 +122,7 @@ function ouvrir(d) {
     dd.append(v);
     return [dt, dd];
   }));
-  for (const nom of ["situation", "statut", "zone", "emplacement", "montant", "note"]) suivi.elements[nom].value = d[nom] ?? "";
+  for (const nom of ["situation", "statut", "zone", "emplacement", "montant", "paiement_demande_le", "paye_le", "note"]) suivi.elements[nom].value = d[nom] ?? "";
   $(".estime", suivi).textContent = `Estimation avec les prix du site : ${euros(estimer(d))}`;
   $(".erreur", suivi).textContent = "";
   preparerPaiement(d);
@@ -123,23 +130,48 @@ function ouvrir(d) {
   fiche.scrollTop = 0;
 }
 
-// Une fois le montant enregistré et le statut « À payer », le message pour l'exposant est prêt, dans sa langue.
+// Une fois la demande acceptée et son montant enregistré, le PDF et l'e-mail sont prêts, dans la langue de l'exposant.
+const aujourdhui = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date());
+const remplir = (texte, valeurs) => texte.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] ?? tout);
+const pagePaiement = (d) => lienPaiement(new URL(paiement.pages[d.langue], location.href).href, d);
+
+function mailPaiement(d) {
+  const valeurs = { prenom: d.prenom, numero: d.numero, montant: enEuros(d.montant, d.langue), communication: communication(d.numero), compte: paiement.compte, beneficiaire: paiement.beneficiaire };
+  const proteger = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const proteges = Object.fromEntries(Object.entries(valeurs).map(([nom, v]) => [nom, proteger(v)]));
+  const html = remplir($(`template[data-mail="${d.langue}"]`).innerHTML, proteges).replace('"#lien"', () => `"${proteger(pagePaiement(d))}"`);
+  return { objet: remplir(paiement.objet[d.langue], valeurs), html };
+}
+
+async function pdfPaiement(d) {
+  const { creerPdfPaiement } = await import("./pdf-paiement.js");
+  const t = Object.fromEntries(Object.entries({ ...paiement.textes, ...paiement.document }).map(([nom, v]) => [nom, v[d.langue]]));
+  const locale = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" }[d.langue];
+  const nombre = (n) => new Intl.NumberFormat(locale).format(n);
+  const stand = remplir(t.stand, { facade: nombre(d.facade), profondeur: nombre(d.profondeur), jours: paiement.document.jours[d.jours][d.langue] })
+    + (d.emplacement ? `, ${d.emplacement}` : d.zone ? `, zone ${d.zone}` : "");
+  const jour = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(`${d.paiement_demande_le ?? aujourdhui()}T12:00`));
+  return creerPdfPaiement(d, { t, stand, jour, ...paiement });
+}
+
 function preparerPaiement(d) {
   const bloc = $(".demander-paiement", suivi);
-  bloc.hidden = d.statut !== "a_payer" || !montantValable(d.montant);
+  bloc.hidden = !["a_payer", "paye", "place"].includes(d.statut) || !montantValable(d.montant);
   if (bloc.hidden) return;
-  const lien = lienPaiement(new URL(paiement.pages[d.langue], location.href).href, d);
-  const valeurs = { prenom: d.prenom, numero: d.numero, montant: enEuros(d.montant, d.langue), communication: communication(d.numero), compte: paiement.compte, beneficiaire: paiement.beneficiaire, lien };
-  const remplir = (t) => t.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] ?? tout);
-  const message = remplir(paiement.message.corps[d.langue]);
-  $(".reference", bloc).textContent = valeurs.communication;
+  const { objet, html } = mailPaiement(d);
+  $(".reference", bloc).textContent = communication(d.numero);
   $(".copie-etat", bloc).textContent = "";
-  $("[data-voir]", bloc).href = lien;
-  $("[data-ecrire]", bloc).href = `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(remplir(paiement.message.objet[d.langue]))}&body=${encodeURIComponent(message.replace(/\n/g, "\r\n"))}`;
-  $("[data-copier-message]", bloc).onclick = async () => {
-    await navigator.clipboard.writeText(message);
-    $(".copie-etat", bloc).textContent = "Message copié.";
-  };
+  $("[data-a-envoyer]", bloc).hidden = $("[data-paye]", bloc).hidden = d.statut !== "a_payer";
+  $("[data-voir]", bloc).href = pagePaiement(d);
+  $(".apercu-mail", bloc).srcdoc = html;
+  const ecrire = $("[data-ecrire]", bloc);
+  if (ecrire) ecrire.href = `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(objet)}`;
+}
+
+function telecharger(fichier) {
+  const lien = Object.assign(document.createElement("a"), { href: URL.createObjectURL(fichier), download: fichier.name });
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
 }
 
 async function agir(bouton, action) {
@@ -168,6 +200,7 @@ const COLONNES = [
   ["Façade (m)", 11, (d) => d.facade], ["Profondeur (m)", 14, (d) => d.profondeur], ["Surface (m²)", 12, (d) => d.facade * d.profondeur],
   ["Zones voulues", 14, (d) => d.circuits], ["Zone", 7, (d) => d.zone], ["Emplacement", 13, (d) => d.emplacement],
   ["Laissez-passer", 14, (d) => d.laissez_passer], ["Estimation (€)", 14, estimer, "#,##0.00"], ["Montant (€)", 12, (d) => d.montant, "#,##0.00"], ["Communication", 22, (d) => communication(d.numero)],
+  ["Paiement demandé le", 19, (d) => d.paiement_demande_le && new Date(d.paiement_demande_le), "dd/mm/yyyy"], ["Payé le", 12, (d) => d.paye_le && new Date(d.paye_le), "dd/mm/yyyy"],
   ["Remarques", 40, (d) => d.remarque], ["Note du comité", 40, (d) => d.note],
 ];
 async function exporter() {
@@ -198,9 +231,7 @@ $("[data-ferme]", fiche).addEventListener("click", () => fiche.close());
 $("[data-pdf]", fiche).addEventListener("click", (e) => agir(e.target, async () => {
   const { remplirPdf } = await import("./pdf-stand.js");
   const fichier = await remplirPdf(ouverte, pdf[ouverte.langue]);
-  const lien = Object.assign(document.createElement("a"), { href: URL.createObjectURL(fichier), download: fichier.name });
-  lien.click();
-  setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
+  telecharger(fichier);
 }));
 $("[data-supprimer]", fiche).addEventListener("click", (e) => {
   if (!confirm(`Effacer pour toujours la demande ${ouverte.numero} ? Pour un désistement, choisissez plutôt le statut « Annulé ».`)) return;
@@ -210,6 +241,8 @@ suivi.addEventListener("submit", (e) => {
   e.preventDefault();
   // Seuls les champs changés partent, pour ne pas écraser le travail d'un collègue.
   const valeurs = { ...Object.fromEntries(new FormData(suivi)), montant: suivi.elements.montant.value === "" ? null : Number(suivi.elements.montant.value) };
+  for (const nom of ["paiement_demande_le", "paye_le"]) valeurs[nom] ||= null;
+  if (valeurs.statut === "paye" && ouverte.statut !== "paye") valeurs.paye_le ??= aujourdhui();
   const changements = Object.fromEntries(Object.entries(valeurs).filter(([nom, v]) => v !== ouverte[nom]));
   if (valeurs.statut === "a_payer" && !montantValable(valeurs.montant)) {
     $(".erreur", suivi).textContent = "Indiquez le montant à payer avant de choisir « À payer ».";
@@ -228,6 +261,39 @@ suivi.addEventListener("submit", (e) => {
     }
   });
 });
+
+// ---------- Demande de paiement ----------
+const etat = (texte) => { $(".copie-etat", suivi).textContent = texte; };
+const enregistrerPaiement = (bouton, changements) => agir(bouton, async () => {
+  await serveur.modifier(ouverte.numero, changements);
+  fiche.close();
+  await charger();
+});
+for (const bouton of fiche.querySelectorAll("[data-pdf-paiement]")) {
+  bouton.addEventListener("click", () => agir(bouton, async () => telecharger(await pdfPaiement(ouverte))));
+}
+$("[data-paye]", fiche).addEventListener("click", (e) => enregistrerPaiement(e.target, { statut: "paye", paye_le: aujourdhui() }));
+$("[data-envoye]", fiche)?.addEventListener("click", (e) => enregistrerPaiement(e.target, { paiement_demande_le: aujourdhui() }));
+$("[data-copier-message]", fiche)?.addEventListener("click", (e) => agir(e.target, async () => {
+  const { html } = mailPaiement(ouverte);
+  const texte = new DOMParser().parseFromString(html.replace(/<br>/g, "\n").replace(/<\/td><td/g, " </td><td"), "text/html").body.textContent.replace(/\s*\n\s*/g, "\n").trim();
+  await navigator.clipboard.write([new ClipboardItem({
+    "text/html": new Blob([html], { type: "text/html" }),
+    "text/plain": new Blob([`${texte}\n${pagePaiement(ouverte)}`], { type: "text/plain" }),
+  })]);
+  etat("E-mail copié. Collez-le dans votre messagerie.");
+}));
+$("[data-envoyer]", fiche)?.addEventListener("click", (e) => {
+  const dejaEnvoye = ouverte.paiement_demande_le ? ` Il a déjà été demandé le ${jourCourt(ouverte.paiement_demande_le)}.` : "";
+  if (!confirm(`Envoyer la demande de paiement de ${euros(ouverte.montant)} à ${ouverte.email} ?${dejaEnvoye}`)) return;
+  agir(e.target, async () => {
+    const envoye = await serveur.envoyerPaiement(ouverte.numero, { ...mailPaiement(ouverte), fichier: await pdfPaiement(ouverte) });
+    if (!envoye) throw new Error("Le serveur n'est pas encore réglé pour envoyer des e-mails.");
+    fiche.close();
+    await charger();
+  });
+});
+
 connexion.addEventListener("submit", async (e) => {
   e.preventDefault();
   const bouton = $("button", connexion);
