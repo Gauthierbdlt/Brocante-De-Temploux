@@ -2,7 +2,7 @@
 # Un compte inventé, pour les essais : une banque le refuse. Mettez ici le vrai compte (IBAN, 16 caractères
 # pour la Belgique) et tout le site suit. Un compte mal recopié arrête la construction du site.
 compte: BE83 0636 9246 1615
-beneficiaire: Brocante Temploux ASBL
+beneficiaire: Gauthier Baudelet
 
 # Le message proposé au comité pour demander le paiement. Entre accolades : {prenom}, {numero}, {montant},
 # {communication}, {compte}, {beneficiaire} et {lien}, l'adresse de la page de paiement.
