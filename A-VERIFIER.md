@@ -61,7 +61,8 @@
 ## Les newsletters
 
 - **Qui les envoie**, depuis quelle adresse et avec quel outil ?
-- **À qui ?** Le comité a-t-il une liste de visiteurs qui ont accepté de recevoir des nouvelles ?
+- **À qui ?** Le comité a-t-il déjà une liste de visiteurs qui ont accepté de recevoir des nouvelles ?
+- **Inscriptions** : elles arrivent par e-mail à brocante@temploux.be. Qui les ajoute à la liste ?
 - **Liste « À emporter »** des exposants : c'est une proposition, à corriger.
 - **Horaires, règles et programme** : ceux de 2026. À relire avant chaque envoi.
 - Les versions anglaise et néerlandaise sont à relire.
