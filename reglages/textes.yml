@@ -84,6 +84,14 @@ pdf_echec:
   en: "The PDF could not be filled in. Download the blank form and complete it by hand:"
   nl: "De pdf kon niet worden ingevuld. Download het lege formulier en vul het met de hand in:"
 pdf_vide: { fr: Formulaire vide (PDF), en: Blank form (PDF), nl: Leeg formulier (pdf) }
+# Quand reglages/reservations.yml donne un serveur, la demande est enregistrée et reçoit un numéro.
+demande_bouton: { fr: Enregistrer ma demande, en: Submit my request, nl: Mijn aanvraag indienen }
+demande_explication:
+  fr: "Vos réponses sont enregistrées pour traiter votre demande et ne sont lues que par l'organisation. Pour les corriger ou les faire effacer :"
+  en: "Your answers are stored to handle your request and are read only by the organisers. To correct them or have them deleted:"
+  nl: "Uw antwoorden worden bewaard om uw aanvraag te behandelen en alleen door de organisatie gelezen. Om ze te verbeteren of te laten wissen:"
+demande_envoyee: { fr: Votre demande est envoyée, en: Your request has been sent, nl: Uw aanvraag is verstuurd }
+demande_numero: { fr: "Votre numéro de demande :", en: "Your request number:", nl: "Uw aanvraagnummer:" }
 voir_zones: { fr: Voir les zones sur le plan, en: See the zones on the map, nl: De zones op het plan bekijken }
 
 # Bas des newsletters

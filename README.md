@@ -16,6 +16,7 @@ Le site se modifie en changeant des fichiers texte. Pas besoin de savoir program
 | Le menu | `reglages/navigation.yml` |
 | Les questions d'un formulaire, l'objet et le texte de son e-mail | `reglages/formulaires.yml` |
 | Les newsletters | `contenu/newsletters/` |
+| Les types et les statuts des réservations | `reglages/reservations.yml`, voir [RESERVATIONS.md](RESERVATIONS.md) |
 | Les boutons et petits textes répétés | `reglages/textes.yml` |
 | Les stands de nourriture | `contenu/fr/manger-et-boire.md`, partie `fiches:` |
 | Les couleurs | le début de `style/site.css` |
@@ -132,6 +133,7 @@ npm run build    # site complet dans dist/
 - `modeles/` contient la mise en page (Nunjucks), `modeles/blocs/` les éléments réutilisables qu'une page appelle avec `blocs: [galerie]`.
 - La construction s'arrête si une image, une page ou un document lié n'existe pas.
 - Les formulaires préparent un e-mail dans la messagerie du visiteur, sans serveur. Pour brancher un service d'envoi, tout se passe dans `style/site.js`, partie « Formulaires ».
+- La demande de stand peut aussi être enregistrée par un serveur, avec un numéro et une page de suivi : voir [RESERVATIONS.md](RESERVATIONS.md).
 - La demande de stand remplit le PDF officiel dans le navigateur avec [pdf-lib](https://pdf-lib.js.org/) (licence MIT). Cela demande un serveur : `npm run voir` suffit, un double-clic sur la page non.
 - Le plan est un dessin SVG construit à partir de `reglages/plan_fond.json` (rues et bâtiments OpenStreetMap, licence ODbL : gardez la mention sous le plan). Le tracé des zones y est, en mètres.
 - Polices Bricolage Grotesque et Figtree (licence OFL), hébergées avec le site. Aucun cookie, aucun traceur.
