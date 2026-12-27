@@ -80,3 +80,15 @@ contact:
     - { nom: nom, type: text, obligatoire: true, auto: name, titre: { fr: Prénom et nom, en: First and last name, nl: Voor- en achternaam } }
     - { nom: email, type: email, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
     - { nom: message, dans_mail: { fr: Mon message, en: My message, nl: Mijn bericht }, type: textarea, obligatoire: true, titre: { fr: Votre message, en: Your message, nl: Uw bericht } }
+newsletter:
+  vers: contact
+  etiquette: NEWSLETTER
+  objet: "{nom}, {public}"
+  debut:
+    fr: "Je souhaite recevoir la newsletter de la Brocante de Temploux par e-mail."
+    en: "I would like to receive the Temploux Flea Market newsletter by email."
+    nl: "Ik ontvang graag de nieuwsbrief van de Brocante de Temploux per e-mail."
+  champs:
+    - { nom: nom, type: text, obligatoire: true, auto: name, titre: { fr: Prénom et nom, en: First and last name, nl: Voor- en achternaam } }
+    - { nom: email, type: email, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
+    - { nom: public, dans_mail: { fr: Je viens pour, en: I come to, nl: Ik kom om te }, type: choix, obligatoire: true, titre: { fr: Vous venez pour, en: You come to, nl: U komt om te }, choix: [ { fr: Chiner, en: Hunt for treasures, nl: Snuffelen }, { fr: Vendre, en: Sell, nl: Verkopen }, { fr: Les deux, en: Both, nl: Allebei } ] }
