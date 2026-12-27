@@ -75,13 +75,16 @@ pdf_etape3: { fr: "Attendez la confirmation de l'organisation : elle seule rése
 pdf_telecharger: { fr: Télécharger le PDF, en: Download the PDF, nl: Pdf downloaden }
 pdf_partager: { fr: Partager le PDF, en: Share the PDF, nl: Pdf delen }
 pdf_ecrire: { fr: "Écrire l'e-mail", en: Write the email, nl: E-mail schrijven }
-pdf_corps:
-  fr: "Bonjour,\n\nVous trouverez en pièce jointe mon formulaire de réservation pour la Brocante de Temploux.\n\nBien à vous,\n"
-  en: "Hello,\n\nPlease find attached my booking form for the Temploux Flea Market.\n\nKind regards,\n"
-  nl: "Hallo,\n\nIn bijlage vindt u mijn reserveringsformulier voor de Brocante de Temploux.\n\nMet vriendelijke groeten,\n"
+mail_bonjour: { fr: "Bonjour,", en: "Hello,", nl: "Hallo," }
+mail_fin: { fr: "Bien à vous,", en: "Kind regards,", nl: "Met vriendelijke groeten," }
+mail_objet: { fr: "Objet :", en: "Subject:", nl: "Onderwerp:" }
 pdf_echec:
   fr: "Le PDF n'a pas pu être rempli. Téléchargez le formulaire vide et complétez-le à la main :"
   en: "The PDF could not be filled in. Download the blank form and complete it by hand:"
   nl: "De pdf kon niet worden ingevuld. Download het lege formulier en vul het met de hand in:"
 pdf_vide: { fr: Formulaire vide (PDF), en: Blank form (PDF), nl: Leeg formulier (pdf) }
 voir_zones: { fr: Voir les zones sur le plan, en: See the zones on the map, nl: De zones op het plan bekijken }
+
+# Bas des newsletters
+newsletter_en_ligne: { fr: Voir ce message dans le navigateur, en: View this message in your browser, nl: Dit bericht in uw browser bekijken }
+newsletter_desinscription: { fr: Ne plus recevoir ces messages, en: Stop receiving these messages, nl: Deze berichten niet meer ontvangen }

@@ -22,13 +22,14 @@ export default function (config) {
   config.addWatchTarget("style");
 
   // « 21 & 22 août 2027 »
-  config.addFilter("weekend", (edition, langue, avecAnnee = true) => {
+  const weekend = (edition, langue, avecAnnee = true) => {
     const debut = format(edition.samedi, langue, { day: "numeric" });
     const fin = format(edition.dimanche, langue, {
       day: "numeric", month: "long", ...(avecAnnee ? { year: "numeric" } : {}),
     });
     return `${debut} & ${fin}`;
-  });
+  };
+  config.addFilter("weekend", weekend);
   config.addFilter("annee", (d) => jour(d).getUTCFullYear());
   config.addFilter("jourDuMois", (d) => jour(d).getUTCDate());
   config.addFilter("iso", (d) => jour(d).toISOString().slice(0, 10));
@@ -55,6 +56,57 @@ export default function (config) {
   // Choisit le texte dans la bonne langue, sinon le français.
   config.addFilter("tr", (valeur, langue) =>
     valeur && typeof valeur === "object" ? valeur[langue] ?? valeur.fr : valeur);
+
+  // Remplace {dates}, {jours}, {annee}, {numero}, {vendredi}, {samedi} et {dimanche} par ceux de reglages/edition.yml.
+  // Avec une majuscule, {Vendredi} donne « Vendredi 20 août ».
+  const completer = (texte = "", edition, langue) => {
+    const debut = jour(edition.samedi);
+    const long = (d) => format(d, langue, { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
+    const valeurs = {
+      dates: weekend(edition, langue), jours: weekend(edition, langue, false),
+      annee: String(debut.getUTCFullYear()), numero: String(edition.numero),
+      vendredi: long(debut - 864e5), samedi: long(edition.samedi), dimanche: long(edition.dimanche),
+    };
+    return texte.replace(/\{(\p{L}+)\}/gu, (_, nom) => {
+      const valeur = valeurs[nom.toLowerCase()];
+      if (!valeur) throw new Error(`Mot inconnu entre accolades : {${nom}}. Mots possibles : ${Object.keys(valeurs).join(", ")}`);
+      return /^\p{Lu}/u.test(nom) ? valeur[0].toUpperCase() + valeur.slice(1) : valeur;
+    });
+  };
+  config.addFilter("completer", completer);
+
+  // Ce qu'il faut à style/site.js pour rédiger l'e-mail d'un formulaire.
+  config.addFilter("modeleMail", (f, langue, edition, textes) => {
+    const dire = (v) => (v && typeof v === "object" ? v[langue] ?? v.fr : v);
+    const champs = f.champs.filter((c) => c.nom && (!f.resume || f.resume.includes(c.nom)));
+    return {
+      etiquette: `${f.etiquette} ${jour(edition.samedi).getUTCFullYear()}`,
+      objet: f.objet, langue: langue === "fr" ? "" : ` (${langue.toUpperCase()})`, deuxPoints: langue === "fr" ? " :" : ":",
+      bonjour: dire(textes.mail_bonjour), debut: completer(dire(f.debut), edition, langue), fin: dire(textes.mail_fin),
+      champs: champs.map((c) => ({ nom: c.nom, titre: dire(c.dans_mail || c.titre), long: c.type === "textarea" })),
+    };
+  });
+
+  // Newsletters : les messageries ne lisent que les styles écrits dans chaque balise et les adresses complètes.
+  config.addFilter("miseEnPageMail", (html, base) => {
+    const titres = "font-family:Titres,'Trebuchet MS',Arial,sans-serif;color:#2b1b33;";
+    const styles = {
+      h2: `margin:36px 0 12px;${titres}font-size:24px;line-height:1.2;font-weight:700;`,
+      p: "margin:0 0 16px;", ul: "margin:0 0 16px;padding:0 0 0 22px;", ol: "margin:0 0 16px;padding:0 0 0 22px;",
+      li: "margin:0 0 8px;", strong: "color:#2b1b33;", a: "color:#a51f15;word-break:break-word;overflow-wrap:anywhere;",
+    };
+    return html
+      .replace(/<thead>[\s\S]*?<\/thead>\s*/g, "")
+      // Un lien en gras, seul sur sa ligne, devient un bouton.
+      .replace(/<p><strong><a href="([^"]+)">([^<]+)<\/a><\/strong><\/p>/g, (_, lien, texte) =>
+        `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td bgcolor="#cf2a1e" style="border-radius:99px;background:#cf2a1e;"><a href="${lien}" style="display:inline-block;padding:15px 28px;border-radius:99px;color:#ffffff;font-weight:700;line-height:1.2;text-decoration:none;">${texte}</a></td></tr></table>`)
+      .replace(/<p>(<img [^>]+>)<\/p>/g, (_, image) =>
+        image.replace("<img ", '<img width="536" style="display:block;width:100%;max-width:536px;height:auto;margin:0 0 20px;border:0;border-radius:20px;" '))
+      .replace(/<table>/g, '<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f1f8" style="margin:0 0 20px;border-radius:20px;background:#f4f1f8;">')
+      .replace(/<tr>\s*<td>([\s\S]*?)<\/td>\s*<td>/g, '<tr><td class="quand" width="150" valign="top" style="padding:12px 8px 12px 20px;color:#2b1b33;font-weight:700;">$1</td><td class="quoi" valign="top" style="padding:12px 20px 12px 8px;">')
+      .replace(/<(h2|p|ul|ol|li|strong|a)(?=[ >])(?![^>]*style=)/g, (_, balise) => `<${balise} style="${styles[balise]}"`)
+      .replace(/(href|src)="(?!https?:|mailto:|tel:|#)([^"]+)"/g, `$1="${base}$2"`);
+  });
 
   config.addFilter("texteBrut", (html = "") =>
     html.replace(/<(script|style)[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim());
@@ -84,6 +136,12 @@ export default function (config) {
 
   config.addCollection("pages", (api) => api.getAll().filter((p) => p.data.lang && p.data.cle));
 
+  // Les newsletters, celles des exposants d'abord, en français, néerlandais puis anglais.
+  config.addCollection("newsletters", (api) => {
+    const rang = ({ data }) => (data.public === "exposants" ? 0 : 3) + ["fr", "nl", "en"].indexOf(data.lang);
+    return api.getFilteredByGlob("contenu/newsletters/*.md").sort((a, b) => rang(a) - rang(b));
+  });
+
   // Images : largeur, hauteur et chargement différé ajoutés tout seuls. Une image absente arrête la construction.
   config.addTransform("images", async function (html) {
     if (!this.page.outputPath?.endsWith(".html")) return html;
@@ -103,11 +161,11 @@ export default function (config) {
   config.addTransform("typographie", function (html) {
     if (!this.page.outputPath?.endsWith(".html")) return html;
     const francais = /<html lang="fr"/.test(html);
-    return html.replace(/(<(script|style|textarea)[\s\S]*?<\/\2>)|>([^<]+)</g, (tout, bloc, _nom, texte) => {
+    return html.replace(/(<(script|style|textarea)[\s\S]*?<\/\2>)|>([^<]+)(?=<)/g, (tout, bloc, _nom, texte) => {
       if (bloc || !texte) return tout;
       let t = texte.replace(/(\p{L})'(?=[\p{L}«“])/gu, "$1’").replace(/(\d) (€|m²|km|h\b)/g, "$1\u00a0$2");
       if (francais) t = t.replace(/ ([:;!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
-      return `>${t}<`;
+      return `>${t}`;
     });
   });
 
@@ -116,7 +174,9 @@ export default function (config) {
     const casses = [];
     for (const { outputPath, inputPath, content } of results) {
       if (!outputPath?.endsWith(".html")) continue;
-      for (const [, cible] of content.matchAll(/(?:href|src)="([^"#:?]+)(?:#[^"]*)?"/g)) {
+      // Dans une newsletter, les adresses sont complètes : on retire le début pour vérifier la page.
+      const base = content.match(/<meta name="base-newsletter" content="([^"]+)">/)?.[1];
+      for (const [, cible] of (base ? content.replaceAll(`="${base}`, '="') : content).matchAll(/(?:href|src)="([^"#:?]+)(?:#[^"]*)?"/g)) {
         if (!fs.existsSync(path.join(dir.output, decodeURI(cible)))) casses.push(`${cible} (dans ${inputPath})`);
       }
     }

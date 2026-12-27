@@ -1,12 +1,22 @@
 # LES FORMULAIRES
 # type : text, email, tel, number, textarea ou choix. Ajoutez « obligatoire: true » si nécessaire.
 # vers : reservations (e-mail des réservations) ou contact (e-mail général), voir site.yml
+# L'e-mail préparé : « etiquette » et « objet » donnent l'objet, par exemple [BÉNÉVOLE 2027] Marie Dupont, Samedi.
+# L'étiquette reste en français dans les trois langues, pour trier les messages reçus.
+# Entre accolades : le « nom » d'un champ dans « objet », {dates} dans « debut ».
+# « dans_mail » est le titre d'une réponse dans l'e-mail, quand la question elle-même ne convient pas.
 # Le formulaire « stand » remplit le PDF officiel. « cases » donne la case du PDF cochée par chaque choix ;
 # les « nom » des champs correspondent aux positions écrites dans formulaire_pdf.yml.
 stand:
   vers: reservations
   pdf: true
-  sujet: { fr: Réservation d'un emplacement, en: Location booking, nl: Reservering standplaats }
+  etiquette: STAND
+  objet: "{prenom} {nom}, {jours}"
+  resume: [jours, facade, profondeur, circuits, laissez_passer, gsm, email, remarque]
+  debut:
+    fr: "Voici ma demande d'emplacement pour la Brocante de Temploux des {dates}. Le formulaire complété est en pièce jointe."
+    en: "Here is my request for a stand at the Temploux Flea Market on {dates}. The completed form is attached."
+    nl: "Hierbij mijn aanvraag voor een standplaats op de Brocante de Temploux van {dates}. Het ingevulde formulier zit in bijlage."
   champs:
     - { groupe: { fr: Vous, en: You, nl: U } }
     - { nom: situation, type: choix, obligatoire: true, titre: { fr: Vous êtes, en: You are, nl: U bent }, cases: [ancien, nouveau], choix: [ { fr: "Exposant présent l'année précédente", en: "An exhibitor from last year", nl: "Exposant van vorig jaar" }, { fr: "Nouvel exposant", en: "A new exhibitor", nl: "Nieuwe exposant" } ] }
@@ -22,36 +32,51 @@ stand:
     - { nom: tva, type: text, moitie: true, titre: { fr: "Numéro de TVA, si vous en avez un", en: "VAT number, if you have one", nl: "Btw-nummer, indien van toepassing" } }
     - { groupe: { fr: Votre stand, en: Your stand, nl: Uw stand } }
     - { nom: genre, type: choix, obligatoire: true, titre: { fr: Vous vendez, en: You sell, nl: U verkoopt }, cases: [brocante, collections, les_deux], choix: [ { fr: De la brocante, en: Bric-a-brac, nl: Brocante }, { fr: Des collections, en: Collections, nl: Verzamelingen }, { fr: Les deux, en: Both, nl: Allebei } ] }
-    - { nom: jours, type: choix, obligatoire: true, titre: { fr: Quand, en: When, nl: Wanneer }, cases: [deux_jours, samedi, dimanche], prix: [deux_jours, un_jour, un_jour], choix: [ { fr: "Les deux jours", en: "Both days", nl: "Beide dagen" }, { fr: "Samedi seulement, en zone J", en: "Saturday only, in zone J", nl: "Enkel zaterdag, in zone J" }, { fr: "Dimanche seulement, en zone J", en: "Sunday only, in zone J", nl: "Enkel zondag, in zone J" } ] }
+    - { nom: jours, dans_mail: { fr: Jours, en: Days, nl: Dagen }, type: choix, obligatoire: true, titre: { fr: Quand, en: When, nl: Wanneer }, cases: [deux_jours, samedi, dimanche], prix: [deux_jours, un_jour, un_jour], choix: [ { fr: "Les deux jours", en: "Both days", nl: "Beide dagen" }, { fr: "Samedi seulement, en zone J", en: "Saturday only, in zone J", nl: "Enkel zaterdag, in zone J" }, { fr: "Dimanche seulement, en zone J", en: "Sunday only, in zone J", nl: "Enkel zondag, in zone J" } ] }
     - { nom: facade, type: number, moitie: true, obligatoire: true, min: 1, pas: 0.5, titre: { fr: Façade (m), en: Length (m), nl: Lengte (m) } }
-    - { nom: profondeur, type: number, moitie: true, obligatoire: true, min: 1, max: 3, pas: 0.5, titre: { fr: "Profondeur (1 à 3 m)", en: "Depth (1 to 3 m)", nl: "Diepte (1 tot 3 m)" } }
-    - { nom: circuits, type: text, titre: { fr: "Vos trois zones préférées, si vous venez deux jours", en: "Your three preferred zones, if you come both days", nl: "Uw drie voorkeurszones, als u beide dagen komt" }, exemple: { fr: "A, C, D", en: "A, C, D", nl: "A, C, D" }, aide_plan: true }
+    - { nom: profondeur, dans_mail: { fr: Profondeur (m), en: Depth (m), nl: Diepte (m) }, type: number, moitie: true, obligatoire: true, min: 1, max: 3, pas: 0.5, titre: { fr: "Profondeur (1 à 3 m)", en: "Depth (1 to 3 m)", nl: "Diepte (1 tot 3 m)" } }
+    - { nom: circuits, dans_mail: { fr: Zones préférées, en: Preferred zones, nl: Voorkeurszones }, type: text, titre: { fr: "Vos trois zones préférées, si vous venez deux jours", en: "Your three preferred zones, if you come both days", nl: "Uw drie voorkeurszones, als u beide dagen komt" }, exemple: { fr: "A, C, D", en: "A, C, D", nl: "A, C, D" }, aide_plan: true }
     - { nom: collections, type: text, titre: { fr: "Vos collections, trois au maximum, séparées par des virgules", en: "Your collections, three at most, separated by commas", nl: "Uw verzamelingen, maximaal drie, gescheiden door komma's" }, exemple: { fr: "Cartes postales, jouets en tôle", en: "Postcards, tin toys", nl: "Postkaarten, blikken speelgoed" } }
-    - { nom: laissez_passer, type: number, obligatoire: true, min: 0, titre: { fr: "Nombre de laissez-passer, un par véhicule", en: "Number of passes, one per vehicle", nl: "Aantal doorgangsbewijzen, één per voertuig" } }
-    - { nom: remarque, type: textarea, maximum: 200, titre: { fr: "Remarques (riverain, place sous chapiteau, ancien emplacement…)", en: "Remarks (village resident, place in a marquee, previous location…)", nl: "Opmerkingen (inwoner, plaats in een tent, vorige standplaats…)" } }
+    - { nom: laissez_passer, dans_mail: { fr: Laissez-passer, en: Passes, nl: Doorgangsbewijzen }, type: number, obligatoire: true, min: 0, titre: { fr: "Nombre de laissez-passer, un par véhicule", en: "Number of passes, one per vehicle", nl: "Aantal doorgangsbewijzen, één per voertuig" } }
+    - { nom: remarque, dans_mail: { fr: Remarques, en: Remarks, nl: Opmerkingen }, type: textarea, maximum: 200, titre: { fr: "Remarques (riverain, place sous chapiteau, ancien emplacement…)", en: "Remarks (village resident, place in a marquee, previous location…)", nl: "Opmerkingen (inwoner, plaats in een tent, vorige standplaats…)" } }
 partenaire:
   vers: contact
-  sujet: { fr: Proposition de partenariat, en: Partnership proposal, nl: Voorstel tot partnerschap }
+  etiquette: PARTENAIRE
+  objet: "{organisation}, {aide}"
+  debut:
+    fr: "J'aimerais devenir partenaire de la Brocante de Temploux."
+    en: "I would like to become a partner of the Temploux Flea Market."
+    nl: "Ik word graag partner van de Brocante de Temploux."
   champs:
-    - { nom: organisation, type: text, obligatoire: true, auto: organization, titre: { fr: "Votre commerce, entreprise ou association", en: "Your shop, company or association", nl: "Uw zaak, bedrijf of vereniging" } }
-    - { nom: aide, type: choix, titre: { fr: "Ce que vous avez en tête", en: "What you have in mind", nl: "Waaraan u denkt" }, choix: [ { fr: "Un soutien financier", en: "Financial support", nl: "Financiële steun" }, { fr: "Du matériel ou un service", en: "Equipment or a service", nl: "Materiaal of een dienst" }, { fr: "Une animation", en: "An activity", nl: "Een activiteit" }, { fr: "De la visibilité dans un média", en: "Media coverage", nl: "Zichtbaarheid in de media" }, { fr: "Je ne sais pas encore, parlons-en", en: "Not sure yet, let's talk", nl: "Nog niet zeker, laten we praten" } ] }
-    - { nom: message, type: textarea, obligatoire: true, titre: { fr: Votre idée en quelques mots, en: Your idea in a few words, nl: Uw idee in enkele woorden } }
+    - { nom: organisation, dans_mail: { fr: Organisation, en: Organisation, nl: Organisatie }, type: text, obligatoire: true, auto: organization, titre: { fr: "Votre commerce, entreprise ou association", en: "Your shop, company or association", nl: "Uw zaak, bedrijf of vereniging" } }
+    - { nom: aide, dans_mail: { fr: Type d'aide, en: Type of support, nl: Soort steun }, type: choix, titre: { fr: "Ce que vous avez en tête", en: "What you have in mind", nl: "Waaraan u denkt" }, choix: [ { fr: "Un soutien financier", en: "Financial support", nl: "Financiële steun" }, { fr: "Du matériel ou un service", en: "Equipment or a service", nl: "Materiaal of een dienst" }, { fr: "Une animation", en: "An activity", nl: "Een activiteit" }, { fr: "De la visibilité dans un média", en: "Media coverage", nl: "Zichtbaarheid in de media" }, { fr: "Je ne sais pas encore, parlons-en", en: "Not sure yet, let's talk", nl: "Nog niet zeker, laten we praten" } ] }
+    - { nom: message, dans_mail: { fr: Mon idée, en: My idea, nl: Mijn idee }, type: textarea, obligatoire: true, titre: { fr: Votre idée en quelques mots, en: Your idea in a few words, nl: Uw idee in enkele woorden } }
     - { nom: nom, type: text, obligatoire: true, auto: name, titre: { fr: Prénom et nom, en: First and last name, nl: Voor- en achternaam } }
     - { nom: email, type: email, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
     - { nom: telephone, type: tel, auto: tel, titre: { fr: Téléphone, en: Phone, nl: Telefoon } }
 benevole:
   vers: contact
-  sujet: { fr: Je veux aider à la brocante, en: I want to help at the flea market, nl: Ik wil helpen op de brocante }
+  etiquette: BÉNÉVOLE
+  objet: "{nom}, {moment}"
+  debut:
+    fr: "J'aimerais donner un coup de main à la Brocante de Temploux des {dates}."
+    en: "I would like to lend a hand at the Temploux Flea Market on {dates}."
+    nl: "Ik help graag mee op de Brocante de Temploux van {dates}."
   champs:
     - { nom: nom, type: text, obligatoire: true, auto: name, titre: { fr: Prénom et nom, en: First and last name, nl: Voor- en achternaam } }
     - { nom: email, type: email, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
     - { nom: telephone, type: tel, auto: tel, titre: { fr: Téléphone, en: Phone, nl: Telefoon } }
-    - { nom: moment, type: choix, titre: { fr: Quand êtes-vous libre ?, en: When are you free?, nl: Wanneer bent u vrij? }, choix: [ { fr: Tout le week-end, en: All weekend, nl: Het hele weekend }, { fr: Vendredi, en: Friday, nl: Vrijdag }, { fr: Samedi, en: Saturday, nl: Zaterdag }, { fr: Dimanche, en: Sunday, nl: Zondag } ] }
-    - { nom: message, type: textarea, titre: { fr: "Ce que vous aimeriez faire", en: "What you would like to do", nl: "Wat u graag zou doen" } }
+    - { nom: moment, dans_mail: { fr: Disponible, en: Available, nl: Beschikbaar }, type: choix, titre: { fr: Quand êtes-vous libre ?, en: When are you free?, nl: Wanneer bent u vrij? }, choix: [ { fr: Tout le week-end, en: All weekend, nl: Het hele weekend }, { fr: Vendredi, en: Friday, nl: Vrijdag }, { fr: Samedi, en: Saturday, nl: Zaterdag }, { fr: Dimanche, en: Sunday, nl: Zondag } ] }
+    - { nom: message, dans_mail: { fr: Ce que j'aimerais faire, en: What I would like to do, nl: Wat ik graag zou doen }, type: textarea, titre: { fr: "Ce que vous aimeriez faire", en: "What you would like to do", nl: "Wat u graag zou doen" } }
 contact:
   vers: contact
-  sujet: { fr: Question sur la brocante, en: Question about the flea market, nl: Vraag over de brocante }
+  etiquette: QUESTION
+  objet: "{nom}"
+  debut:
+    fr: "J'ai une question sur la Brocante de Temploux."
+    en: "I have a question about the Temploux Flea Market."
+    nl: "Ik heb een vraag over de Brocante de Temploux."
   champs:
     - { nom: nom, type: text, obligatoire: true, auto: name, titre: { fr: Prénom et nom, en: First and last name, nl: Voor- en achternaam } }
     - { nom: email, type: email, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
-    - { nom: message, type: textarea, obligatoire: true, titre: { fr: Votre message, en: Your message, nl: Uw bericht } }
+    - { nom: message, dans_mail: { fr: Mon message, en: My message, nl: Mijn bericht }, type: textarea, obligatoire: true, titre: { fr: Votre message, en: Your message, nl: Uw bericht } }
