@@ -16,6 +16,7 @@ Le site se modifie en changeant des fichiers texte. Pas besoin de savoir program
 | Le menu | `reglages/navigation.yml` |
 | Les questions d'un formulaire, l'objet et le texte de son e-mail | `reglages/formulaires.yml` |
 | Les newsletters | `contenu/newsletters/` |
+| **Le compte bancaire** et l'e-mail qui demande le paiement | `reglages/paiement.yml` |
 | Les types et les statuts des réservations | `reglages/reservations.yml`, voir [RESERVATIONS.md](RESERVATIONS.md) |
 | Les boutons et petits textes répétés | `reglages/textes.yml` |
 | Les stands de nourriture | `contenu/fr/manger-et-boire.md`, partie `fiches:` |

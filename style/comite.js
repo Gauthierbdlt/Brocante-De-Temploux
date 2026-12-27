@@ -1,9 +1,10 @@
 // Page comite.html : la liste des demandes de stand, leur suivi et l'export Excel.
 import { ouvrirServeur } from "./reservations-serveur.js";
 import { ouvrirExemples } from "./reservations-exemples.js";
+import { communication, euros as enEuros, lienPaiement, montantValable } from "./paiement.js";
 
 const $ = (s, ou = document) => ou.querySelector(s);
-const { reservations: r, prix, pdf, edition } = JSON.parse($("#reglages").textContent);
+const { reservations: r, prix, pdf, paiement, edition } = JSON.parse($("#reglages").textContent);
 const serveur = r.serveur ? ouvrirServeur(r.serveur) : ouvrirExemples(edition);
 const connexion = $(".connexion");
 const liste = $(".tableau-demandes");
@@ -20,7 +21,7 @@ const priorite = (d) => {
   const type = r.types[d.situation];
   return (d.jours !== "deux_jours" && type.priorite_un_jour) || type.priorite;
 };
-const euros = (n) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(n);
+const euros = (n) => enEuros(n, "fr");
 const metres = (n) => new Intl.NumberFormat("fr-BE").format(n);
 const quand = (d) => new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeStyle: "short" }).format(new Date(d));
 const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -28,7 +29,8 @@ const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/
 // ---------- Liste ----------
 const filtre = (nom) => $(`.comite-outils [name="${nom}"]`).value;
 function choisies() {
-  const mots = simple(filtre("cherche")).split(/\s+/).filter(Boolean);
+  // La communication d'un virement se cherche avec ou sans ses signes : +++261/2270/00155+++ ou 261227000185.
+  const mots = simple(filtre("cherche").replace(/[+*]{3}|(?<=\d)\/(?=\d)/g, "")).split(/\s+/).filter(Boolean);
   const parDate = (a, b) => new Date(a.recue_le) - new Date(b.recue_le);
   const ordres = {
     priorite: (a, b) => priorite(a) - priorite(b) || parDate(a, b),
@@ -36,7 +38,7 @@ function choisies() {
     nom: (a, b) => a.nom.localeCompare(b.nom, "fr") || a.prenom.localeCompare(b.prenom, "fr"),
   };
   return demandes.filter((d) => {
-    const texte = simple([d.numero, d.prenom, d.nom, d.localite, d.email, d.gsm, d.zone, d.emplacement].join(" "));
+    const texte = simple([d.numero, d.prenom, d.nom, d.localite, d.email, d.gsm, d.zone, d.emplacement, communication(d.numero).replace(/\D/g, "")].join(" "));
     return mots.every((m) => texte.includes(m))
       && ["situation", "statut", "edition"].every((nom) => !filtre(nom) || String(d[nom]) === filtre(nom));
   }).sort(ordres[filtre("ordre")]);
@@ -113,8 +115,28 @@ function ouvrir(d) {
   for (const nom of ["situation", "statut", "zone", "emplacement", "montant", "note"]) suivi.elements[nom].value = d[nom] ?? "";
   $(".estime", suivi).textContent = `Estimation avec les prix du site : ${euros(estimer(d))}`;
   $(".erreur", suivi).textContent = "";
+  preparerPaiement(d);
   fiche.showModal();
   fiche.scrollTop = 0;
+}
+
+// Une fois le montant enregistré et le statut « À payer », le message pour l'exposant est prêt, dans sa langue.
+function preparerPaiement(d) {
+  const bloc = $(".demander-paiement", suivi);
+  bloc.hidden = d.statut !== "a_payer" || !montantValable(d.montant);
+  if (bloc.hidden) return;
+  const lien = lienPaiement(new URL(paiement.pages[d.langue], location.href).href, d);
+  const valeurs = { prenom: d.prenom, numero: d.numero, montant: enEuros(d.montant, d.langue), communication: communication(d.numero), compte: paiement.compte, beneficiaire: paiement.beneficiaire, lien };
+  const remplir = (t) => t.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] ?? tout);
+  const message = remplir(paiement.message.corps[d.langue]);
+  $(".reference", bloc).textContent = valeurs.communication;
+  $(".copie-etat", bloc).textContent = "";
+  $("[data-voir]", bloc).href = lien;
+  $("[data-ecrire]", bloc).href = `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(remplir(paiement.message.objet[d.langue]))}&body=${encodeURIComponent(message.replace(/\n/g, "\r\n"))}`;
+  $("[data-copier-message]", bloc).onclick = async () => {
+    await navigator.clipboard.writeText(message);
+    $(".copie-etat", bloc).textContent = "Message copié.";
+  };
 }
 
 async function agir(bouton, action) {
@@ -142,7 +164,7 @@ const COLONNES = [
   ["Vend", 13, (d) => r.genres[d.genre]], ["Collections", 28, (d) => d.collections], ["Jours", 12, (d) => r.jours[d.jours]],
   ["Façade (m)", 11, (d) => d.facade], ["Profondeur (m)", 14, (d) => d.profondeur], ["Surface (m²)", 12, (d) => d.facade * d.profondeur],
   ["Zones voulues", 14, (d) => d.circuits], ["Zone", 7, (d) => d.zone], ["Emplacement", 13, (d) => d.emplacement],
-  ["Laissez-passer", 14, (d) => d.laissez_passer], ["Estimation (€)", 14, estimer, "#,##0.00"], ["Montant (€)", 12, (d) => d.montant, "#,##0.00"],
+  ["Laissez-passer", 14, (d) => d.laissez_passer], ["Estimation (€)", 14, estimer, "#,##0.00"], ["Montant (€)", 12, (d) => d.montant, "#,##0.00"], ["Communication", 22, (d) => communication(d.numero)],
   ["Remarques", 40, (d) => d.remarque], ["Note du comité", 40, (d) => d.note],
 ];
 async function exporter() {
@@ -186,8 +208,22 @@ suivi.addEventListener("submit", (e) => {
   // Seuls les champs changés partent, pour ne pas écraser le travail d'un collègue.
   const valeurs = { ...Object.fromEntries(new FormData(suivi)), montant: suivi.elements.montant.value === "" ? null : Number(suivi.elements.montant.value) };
   const changements = Object.fromEntries(Object.entries(valeurs).filter(([nom, v]) => v !== ouverte[nom]));
+  if (valeurs.statut === "a_payer" && !montantValable(valeurs.montant)) {
+    $(".erreur", suivi).textContent = "Indiquez le montant à payer avant de choisir « À payer ».";
+    return suivi.elements.montant.focus();
+  }
   if (!Object.keys(changements).length) return fiche.close();
-  agir($("[type=submit]", suivi), async () => { await serveur.modifier(ouverte.numero, changements); fiche.close(); await charger(); });
+  agir($("[type=submit]", suivi), async () => { 
+    await serveur.modifier(ouverte.numero, changements);
+    fiche.close();
+    await charger();
+    // La demande vient de passer « À payer » : la fiche se rouvre sur le message à envoyer.
+    const d = demandes.find((x) => x.numero === ouverte.numero);
+    if (changements.statut === "a_payer" && d && montantValable(d.montant)) {
+      ouvrir(d);
+      $(".demander-paiement", suivi).scrollIntoView({ block: "center" });
+    }
+  });
 });
 connexion.addEventListener("submit", async (e) => {
   e.preventDefault();

@@ -12,7 +12,7 @@ eleventyExcludeFromCollections: true
   <link rel="icon" href="style/icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style/site.css">
   <script src="style/comite.js" type="module"></script>
-  <script type="application/json" id="reglages">{{ { reservations: reservations, prix: site.prix, pdf: formulaire_pdf, edition: (edition.samedi | annee) } | json | safe }}</script>
+  <script type="application/json" id="reglages">{{ { reservations: reservations, prix: site.prix, pdf: formulaire_pdf, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, message: paiement.message, pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } }, edition: (edition.samedi | annee) } | json | safe }}</script>
 </head>
 <body>
 <main class="cadre atelier comite">
@@ -32,7 +32,7 @@ eleventyExcludeFromCollections: true
 
   <section class="tableau-demandes" hidden>
     <div class="comite-outils">
-      <label>Chercher<input type="search" name="cherche" placeholder="Nom, numéro, ville…"></label>
+      <label>Chercher<input type="search" name="cherche" placeholder="Nom, numéro, communication…"></label>
       <label>Type<select name="situation"><option value="">Tous</option>{% for code, t in reservations.types %}<option value="{{ code }}">{{ t.titre }}</option>{% endfor %}</select></label>
       <label>Statut<select name="statut"><option value="">Tous</option>{% for code, titre in reservations.statuts %}<option value="{{ code }}">{{ titre }}</option>{% endfor %}</select></label>
       <label>Année<select name="edition"></select></label>
@@ -60,6 +60,7 @@ eleventyExcludeFromCollections: true
       <div class="champ moitie"><label for="f-zone">Zone</label><select id="f-zone" name="zone"><option value="">À choisir</option>{% for lettre, z in plan.zones %}<option value="{{ lettre }}">{{ lettre }}, {{ z.rue }}</option>{% endfor %}</select></div>
       <div class="champ moitie"><label for="f-emplacement">Emplacement</label><input id="f-emplacement" name="emplacement" maxlength="60" autocomplete="off"></div>
       <div class="champ"><label for="f-montant">Montant demandé, en euros</label><input id="f-montant" name="montant" type="number" min="0" max="99999" step="0.01" inputmode="decimal"><p class="aide estime"></p></div>
+      <section class="demander-paiement" hidden><h3>Demander le paiement</h3><p>Communication : <strong class="reference"></strong></p>{% if paiement.compte | compteEssai %}<p class="aide">Le compte est inventé, pour les essais. N'envoyez rien à un exposant.</p>{% endif %}<p class="boutons"><a class="bouton clair" data-ecrire>Écrire l'e-mail</a><button class="bouton clair" type="button" data-copier-message>Copier le message</button><a data-voir target="_blank" rel="noopener">Voir la page de paiement</a></p><p class="copie-etat" role="status"></p></section>
       <div class="champ"><label for="f-note">Note du comité, invisible pour l'exposant</label><textarea id="f-note" name="note" rows="3" maxlength="2000"></textarea></div>
       <p class="erreur" role="alert"></p>
       <p class="boutons"><button class="bouton" type="submit">Enregistrer</button><button class="bouton clair" type="button" data-pdf>Télécharger le PDF</button><button class="lien-efface" type="button" data-supprimer>Effacer la demande</button></p>

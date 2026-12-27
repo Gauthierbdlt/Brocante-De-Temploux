@@ -11,8 +11,19 @@ Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""
 - **Le numéro** : `261227-001` est la première demande du 27 décembre 2026. Il figure sur le PDF et dans l'objet de l'e-mail. Un numéro effacé n'est jamais redonné.
 - **Le type** : Habitant, Ancien même place, Ancien autre place, Nouveau. L'exposant le choisit, le comité peut le corriger. Il donne l'ordre de priorité, d'après le calendrier de la page « Règles et prix ».
 - **Le statut** : Reçu, Incomplet, À payer, Payé, Placé, Annulé. Le changer n'envoie aucun e-mail.
+- **Demander le paiement** : indiquez le montant, choisissez « À payer », enregistrez. La fiche propose alors un e-mail dans la langue de l'exposant, avec un lien vers sa page de paiement et son QR code. Vous l'envoyez vous-même.
+- **Retrouver un paiement** : copiez la communication du relevé bancaire dans « Chercher », vérifiez le montant, puis passez la demande en « Payé ». Le site ne voit pas les virements arriver.
 - **Excel** : le bouton exporte les demandes affichées. Choisissez un statut ou un type pour n'en exporter qu'une partie.
 - Les titres des types et des statuts se changent dans `reglages/reservations.yml`.
+
+## Le paiement par QR code
+
+- Le compte, le bénéficiaire et le texte de l'e-mail sont dans `reglages/paiement.yml`. **Le compte actuel est inventé**, et la page le dit. Un vrai compte mal recopié arrête la construction du site.
+- La communication structurée vient du numéro : `261227-001` donne `+++261/2270/00155+++`. Ce sont la date, l'ordre du jour sur quatre chiffres, puis le reste de la division par 97 (97 si le reste est 0).
+- Le QR code suit la norme européenne EPC069-12. Il contient le compte, le bénéficiaire, le montant et la communication. Il n'y a ni prestataire ni commission.
+- L'adresse de la page est `payer.html#demande=261227-001&montant=85.50`, aussi en `pay.html` et `betalen.html`. Elle ne contient aucun nom. Quelqu'un peut y changer le montant : comparez toujours le montant reçu avec celui de la demande.
+- **Migration** : rien n'est enregistré pour le paiement, à part `montant` et `statut`. Tout se calcule dans `style/paiement.js` et `style/payer.js`, sans serveur. Un nouveau serveur n'a rien à ajouter.
+- **Avant d'utiliser le vrai compte** : scannez un QR code avec plusieurs applications bancaires et vérifiez que la communication est reprise telle quelle.
 
 ## Comment c'est rangé
 
@@ -28,6 +39,7 @@ comite.html ────────┘                                     └�
 | `style/reservations-serveur.js` | seul fichier du site qui parle au serveur | non |
 | `style/pdf-stand.js` | remplit le PDF officiel | non |
 | `contenu/comite.njk`, `style/comite.js` | page du comité, export Excel | non |
+| `reglages/paiement.yml`, `style/paiement.js`, `style/payer.js` | paiement par QR code | non |
 | `style/reservations-exemples.js` | demandes inventées | non |
 | `supabase/migrations/` | tables, en SQL courant | adapter à la nouvelle base |
 | `supabase/functions/reservations/index.ts` | adresses et vérification des réponses | oui, ou reprendre tel quel avec Deno |
@@ -60,7 +72,7 @@ Le site ne connaît ni la base ni son type : il appelle six adresses. Il suffit 
 1. Créez un projet réservé à la brocante, dans une région européenne.
 2. **SQL Editor** : collez et exécutez le fichier de `supabase/migrations/`.
 3. Installez la fonction : `npx supabase functions deploy reservations --project-ref VOTRE_PROJET`.
-4. **Authentication**, **Users**, **Add user** : créez le compte de chaque membre du comité, puis donnez-lui l'accès dans SQL Editor :
+4. **Authentication**, **Users**, **Add user**, **Create new user** : créez le compte de chaque membre du comité avec un mot de passe provisoire. N'utilisez pas « Send invitation » : le lien de l'e-mail mène à `localhost:3000`, et la page du comité ne permet pas de choisir un mot de passe. Donnez-lui ensuite l'accès dans SQL Editor :
    ```sql
    insert into comite select id from auth.users where email = 'membre@exemple.be';
    ```
