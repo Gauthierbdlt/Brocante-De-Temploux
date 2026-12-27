@@ -1,0 +1,37 @@
+nom: Brocante de Temploux
+# Adresse où le site est publié (avec la barre oblique à la fin)
+adresse_web: https://www.temploux.be/brocante/
+
+# Tant que c'est « true », un bandeau signale que ce site est un projet
+# et les moteurs de recherche ne l'affichent pas. Mettez « false » le jour de la mise en ligne officielle.
+mode_projet: true
+site_officiel: https://www.temploux.be/brocante/
+
+association: Brocante Temploux A.S.B.L.
+rue: Place du 150ème Anniversaire
+code_postal: "5020"
+localite: Temploux
+telephone: +32 (0)81 56 73 17
+telephone_lien: "+3281567317"
+email: brocante@temploux.be
+email_reservations: reservations.brocante@temploux.be
+facebook: https://www.facebook.com/pages/Brocante-de-Temploux/105868004702
+
+gps:
+  adresse: Rue Lieutenant-Colonel Maniette 5, 5020 Namur
+  latitude: 50.482778
+  longitude: 4.749932
+
+chiffres:
+  kilometres: 6
+  exposants: 750
+  benevoles: 900
+  visiteurs_min: 180000
+  visiteurs_max: 200000
+
+# Prix des emplacements, en euros
+prix:
+  un_jour: 5.5
+  deux_jours: 9.5
+  chapiteau_un_jour: 10
+  chapiteau_deux_jours: 18

@@ -1,0 +1,65 @@
+# LES PETITS TEXTES répétés sur tout le site (boutons, pied de page, étiquettes)
+aller_contenu: { fr: Aller au contenu, en: Skip to content, nl: Naar de inhoud }
+menu: { fr: Menu, en: Menu, nl: Menu }
+fermer: { fr: Fermer, en: Close, nl: Sluiten }
+accueil: { fr: Accueil, en: Home, nl: Home }
+venir: { fr: Y aller, en: Getting here, nl: Route }
+programme: { fr: Programme, en: Programme, nl: Programma }
+exposer: { fr: Exposer, en: Exhibit, nl: Exposeren }
+rechercher: { fr: Rechercher, en: Search, nl: Zoeken }
+langue: { fr: Langue, en: Language, nl: Taal }
+reserver: { fr: Réserver un stand, en: Book a stand, nl: Stand reserveren }
+projet: { fr: "Projet de refonte. Le site officiel reste", en: "Redesign project. The official site is still", nl: "Ontwerpvoorstel. De officiële site blijft" }
+contact: { fr: Contact, en: Contact, nl: Contact }
+suivre: { fr: Nous suivre, en: Follow us, nl: Volg ons }
+droits: { fr: Tous droits réservés., en: All rights reserved., nl: Alle rechten voorbehouden. }
+edition: { fr: édition, en: edition, nl: editie }
+agrandir: { fr: Agrandir, en: Enlarge, nl: Vergroten }
+precedente: { fr: Photo précédente, en: Previous photo, nl: Vorige foto }
+suivante: { fr: Photo suivante, en: Next photo, nl: Volgende foto }
+samedi: { fr: Samedi, en: Saturday, nl: Zaterdag }
+dimanche: { fr: Dimanche, en: Sunday, nl: Zondag }
+les-deux: { fr: Samedi et dimanche, en: Saturday and Sunday, nl: Zaterdag en zondag }
+les-deux-apres-midi: { fr: "Samedi et dimanche, l'après-midi uniquement", en: "Saturday and Sunday, afternoons only", nl: "Zaterdag en zondag, enkel in de namiddag" }
+note_dessinateurs: { fr: "", en: "The artists' biographies are in French.", nl: "De biografieën van de tekenaars zijn in het Frans." }
+affiche_de: { fr: Affiche de, en: Poster by, nl: Affiche van }
+affiche: { fr: Affiche, en: Poster, nl: Affiche }
+sur: { fr: sur, en: on, nl: op }
+programme_passe:
+  fr: "Voici le programme de l'édition"
+  en: "This is the programme of the"
+  nl: "Dit is het programma van de editie"
+programme_attente:
+  fr: "Celui de la prochaine brocante sera publié ici dès qu'il sera connu."
+  en: "edition. The next one will be published here as soon as it is known."
+  nl: ". Het volgende verschijnt hier zodra het bekend is."
+agenda: { fr: Ajouter à mon agenda, en: Add to my calendar, nl: In mijn agenda zetten }
+prochaines: { fr: Les prochaines brocantes, en: The next flea markets, nl: De volgende brocantes }
+prochaines_intro:
+  fr: "Toujours le troisième week-end d'août. Vous pouvez déjà réserver vos étés."
+  en: "Always the third weekend of August. You can already plan your summers."
+  nl: "Altijd het derde weekend van augustus. Plan alvast uw zomers."
+obligatoire: { fr: obligatoire, en: required, nl: verplicht }
+envoyer: { fr: "Préparer l'e-mail", en: Prepare the email, nl: E-mail klaarmaken }
+explication_envoi:
+  fr: "Votre messagerie s'ouvre avec le message déjà rempli. Relisez-le, puis envoyez-le. Rien n'est enregistré sur ce site."
+  en: "Your mail app opens with the message already filled in. Check it, then send it. Nothing is stored on this site."
+  nl: "Uw mailprogramma opent met het bericht al ingevuld. Lees het na en verstuur het. Deze site bewaart niets."
+rien_ouvert:
+  fr: "Rien ne s'est ouvert ? Copiez ce message et envoyez-le à"
+  en: "Nothing opened? Copy this message and send it to"
+  nl: "Ging er niets open? Kopieer dit bericht en stuur het naar"
+erreur_champ: { fr: "Remplissez ce champ pour continuer.", en: "Fill in this field to continue.", nl: "Vul dit veld in om verder te gaan." }
+erreur_email: { fr: "Écrivez une adresse complète, par exemple nom@exemple.be.", en: "Enter a full address, for example name@example.com.", nl: "Vul een volledig adres in, bijvoorbeeld naam@voorbeeld.be." }
+choisir: { fr: Choisissez…, en: Choose…, nl: Kies… }
+estimation: { fr: Estimation, en: Estimate, nl: Raming }
+estimation_note:
+  fr: "Calculée avec les prix de 2026. L'organisation confirme le montant."
+  en: "Based on 2026 prices. The organisers confirm the amount."
+  nl: "Berekend met de prijzen van 2026. De organisatie bevestigt het bedrag."
+recherche_champ: { fr: Que cherchez-vous ?, en: What are you looking for?, nl: Wat zoekt u? }
+recherche_exemple: { fr: "Parking, lange, prix…", en: "Parking, baby, price…", nl: "Parking, luier, prijs…" }
+recherche_vide: { fr: "Aucune page trouvée. Essayez un autre mot.", en: "No page found. Try another word.", nl: "Geen pagina gevonden. Probeer een ander woord." }
+devenir_partenaire: { fr: Devenir partenaire, en: Become a partner, nl: Partner worden }
+merci_partenaires: { fr: "Ils soutiennent la brocante", en: "They support the flea market", nl: "Zij steunen de brocante" }
+introuvable: { fr: Cette page n'est plus sur le stand., en: This page is no longer on the stand., nl: Deze pagina ligt niet meer op de kraam. }

@@ -1,44 +1,89 @@
-# Brocante de Temploux
+# Site de la Brocante de Temploux
 
-Site responsive pour la Brocante de Temploux avec espace brocanteur, staff et organisation. La vitrine publique reste dans `index.html`; l’espace connecté est servi par `espace.html`.
+Le site se modifie en changeant des fichiers texte. Pas besoin de savoir programmer.
 
-## Développement local
+## Je veux changer…
 
-1. Utiliser Node.js 20.19+ ou 22.12+.
-2. Copier `.env.example` vers `.env.local`, puis remplacer les deux valeurs d’exemple par l’URL du projet et la clé publishable fournie.
-3. Lancer `npm install`, puis `npm run dev`.
-4. Avant la première connexion, appliquer `supabase/migrations/202610180001_init_temploux.sql` depuis l’éditeur SQL du projet Supabase.
-5. Dans Supabase > Authentication > URL Configuration, autoriser `http://localhost:5173/espace.html` comme URL de redirection. Ajouter le domaine Cloudflare quand il sera créé.
+| Quoi | Quel fichier |
+|---|---|
+| **Les dates et le numéro de l'édition** | `reglages/edition.yml` |
+| Le texte d'une page en français | `contenu/fr/` puis le fichier de la page |
+| La même page en anglais ou en néerlandais | `contenu/en/` ou `contenu/nl/` |
+| L'adresse, le téléphone, les e-mails, les prix du calculateur | `reglages/site.yml` |
+| Les partenaires et leurs logos | `reglages/partenaires.yml` |
+| Les dessinateurs du Festival BD | `reglages/dessinateurs.yml` |
+| Les photos, les affiches, les vidéos | `reglages/photos.yml`, `affiches.yml`, `videos.yml` |
+| Le menu | `reglages/navigation.yml` |
+| Les questions d'un formulaire | `reglages/formulaires.yml` |
+| Les boutons et petits textes répétés | `reglages/textes.yml` |
+| Les couleurs | le début de `style/site.css` |
 
-Le projet URL et la clé `sb_publishable_…` sont des valeurs de configuration destinées au navigateur. La sécurité des données repose sur les politiques RLS de la migration. Ne jamais ajouter une clé `service_role` ou une clé `sb_secret_…` au frontend, à une variable `VITE_…` ou au dépôt.
+Le nom du fichier est l'adresse de la page : `contenu/fr/camping.md` donne `camping.html`.
 
-## Comptes et rôles
+## Modifier un texte depuis GitHub, sans rien installer
 
-Les nouveaux comptes deviennent brocanteurs et doivent fournir prénom, nom, e-mail et téléphone. Après inscription et confirmation de l’adresse, le code brocanteur est généré automatiquement.
+1. Ouvrez le fichier sur GitHub, par exemple `contenu/fr/camping.md`.
+2. Cliquez sur le crayon, en haut à droite du fichier.
+3. Changez le texte, puis cliquez sur **Commit changes**.
+4. Attendez une minute : le site se met à jour tout seul, une fois l'hébergement branché (voir plus bas).
 
-Les rôles staff et admin sont attribués par l’organisation, jamais par le formulaire public. Pour promouvoir le premier administrateur après avoir créé son compte, exécuter dans l’éditeur SQL Supabase (en remplaçant l’adresse) :
+Une croix rouge à côté de votre modification signifie qu'il y a une erreur. Le site en ligne n'est pas touché. Cliquez sur la croix : le message dit quel fichier corriger.
 
-```sql
-update public.profiles set role = 'admin' where email = 'adresse-admin@example.be';
+### Écrire dans une page
+
+En haut du fichier, entre les deux lignes `---`, se trouvent le titre et l'introduction. En dessous, le texte :
+
+```
+## Un sous-titre
+
+Un paragraphe avec du **gras** et un [lien vers une page](camping.html).
+
+- une liste
+- à puces
+
+![Ce qu'on voit sur la photo](images/camping.jpg)
 ```
 
-Pour accorder le rôle staff, remplacer `admin` par `staff`. Les politiques de lignes RLS limitent les profils, réservations et affectations visibles selon le rôle.
+Trois pièges à éviter :
 
-## Réservations
+- gardez les espaces au début des lignes dans les fichiers `.yml` et dans le haut des pages ;
+- si un texte du haut de page contient `:` ou `#`, mettez-le entre guillemets `"…"` ;
+- ne changez pas la ligne `cle:`, elle relie les trois langues.
 
-La migration prépare l’édition 2027, fermée par défaut. L’administrateur ajoute d’abord les zones, leurs adresses et les tarifs confirmés, identifie le circuit réservé aux réservations d’un seul jour, puis peut ouvrir les inscriptions depuis l’espace Zones & stands. Les demandes sont sauvegardées par une fonction SQL atomique qui contrôle la capacité avant insertion. Le stand précis peut ensuite être attribué par l’organisation. Les priorités riverains/anciens exposants ne sont pas automatisées dans cette version; l’équipe doit les appliquer lors de l’examen des demandes.
+### Ajouter une photo
 
-Le paiement n’est pas activé. Les réservations restent au statut « demande envoyée » jusqu’à mise à jour par un administrateur. Aucune confirmation de paiement automatique n’est configurée.
+1. Ouvrez `contenu/images/photos` sur GitHub, puis **Add file**, **Upload files**. Restez sous 500 Ko par photo.
+2. Ajoutez une ligne dans `reglages/photos.yml` en copiant la précédente.
 
-Le plan affiché par la vitrine est encore schématique. Importer le plan officiel et renseigner les positions des stands avant d’annoncer une carte interactive comme exacte.
+Pour un PDF, déposez-le dans `contenu/documents` et faites un lien vers `documents/nom-du-fichier.pdf`.
 
-## Rapports
+## Chaque année
 
-- Export CSV des inscriptions avec code brocanteur et coordonnées, réservé à l’administration.
-- Export CSV des missions et bénévoles, réservé à l’administration.
-- Impression navigateur vers PDF pour une première version des rapports.
-- Prévision des recettes calculée depuis les réservations actives; les dépenses de l’événement ne sont pas encore modélisées.
+1. `reglages/edition.yml` : le numéro, les deux dates, et `programme_confirme: true` quand le programme est connu.
+2. `reservations.md`, `booking.md`, `boeking.md` : prix, dates, formulaires PDF.
+3. `reglages/dessinateurs.yml` et les pages du programme.
+4. `reglages/affiches.yml` : la nouvelle affiche.
+5. `plan.md` : le nouveau plan.
 
-## Cloudflare
+## Le jour de la mise en ligne officielle
 
-Quand le compte Cloudflare sera prêt, connecter le dépôt à Cloudflare Pages : commande de build `npm run build`, répertoire de sortie `dist`. Ajouter `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` aux variables de build du projet. Les clés publiques Supabase peuvent être visibles par les navigateurs; les clés secrètes doivent rester côté serveur.
+Dans `reglages/site.yml`, mettez `mode_projet: false`. Le bandeau « Projet de refonte » disparaît et Google peut trouver le site.
+
+## Pour l'informaticien
+
+Site statique généré par [Eleventy](https://www.11ty.dev/). Node.js 20.19 ou plus récent.
+
+```
+npm install
+npm run voir     # aperçu sur http://localhost:8080
+npm run build    # site complet dans dist/
+```
+
+- Hébergement : n'importe quel serveur de fichiers. Avec Cloudflare Pages : commande `npm run build`, dossier `dist`. On peut aussi copier `dist/` par FTP dans `/brocante/`.
+- Toutes les adresses sont à plat (`index.html`, `xxx.html`) et reprennent celles de l'ancien site, y compris en anglais et en néerlandais.
+- `modeles/` contient la mise en page (Nunjucks), `modeles/blocs/` les éléments réutilisables qu'une page appelle avec `blocs: [galerie]`.
+- La construction s'arrête si une image, une page ou un document lié n'existe pas.
+- Les formulaires préparent un e-mail dans la messagerie du visiteur, sans serveur. Pour brancher un service d'envoi, tout se passe dans `style/site.js`, partie « Formulaires ».
+- Polices Bricolage Grotesque et Figtree (licence OFL), hébergées avec le site. Aucun cookie, aucun traceur.
+
+Les points à faire confirmer par le comité sont dans [A-VERIFIER.md](A-VERIFIER.md).

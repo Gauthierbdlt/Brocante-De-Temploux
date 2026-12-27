@@ -1,0 +1,11 @@
+<div class="dates">
+  <div class="calendrier">
+    <h3>{{ edition.samedi | mois(lang) }} {{ edition.samedi | annee }}</h3>
+    <div class="jours" aria-hidden="true">{% for j in lang | initialesJours %}<span class="initiale">{{ j }}</span>{% endfor %}{% for j in edition.samedi | calendrier %}<span{% if j == (edition.samedi | jourDuMois) or j == (edition.dimanche | jourDuMois) %} class="choisi"{% endif %}>{{ j }}</span>{% endfor %}</div>
+    <a class="bouton clair" href="brocante.ics" download><svg class="ico" aria-hidden="true"><use href="#i-agenda"/></svg>{{ textes.agenda | tr(lang) }}</a>
+  </div>
+  <ol class="liste">
+    <li class="active"><strong>{{ edition | weekend(lang) }}</strong><span>{{ edition.numero | ordinal(lang) }} {{ textes.edition | tr(lang) }}</span></li>
+    {% for e in edition.suivantes %}<li><strong>{{ e | weekend(lang) }}</strong><span>{{ (edition.numero + loop.index) | ordinal(lang) }} {{ textes.edition | tr(lang) }}</span></li>{% endfor %}
+  </ol>
+</div>

@@ -1,0 +1,42 @@
+# LES FORMULAIRES
+# type : text, email, tel, number, textarea ou choix. Ajoutez « obligatoire: true » si nécessaire.
+# vers : reservations (e-mail des réservations) ou contact (e-mail général), voir site.yml
+stand:
+  vers: reservations
+  sujet: { fr: Demande de stand, en: Stand request, nl: Aanvraag stand }
+  calcul: true
+  champs:
+    - { nom: situation, type: choix, obligatoire: true, titre: { fr: Vous êtes, en: You are, nl: U bent }, choix: [ { fr: "Riverain", en: "Village resident", nl: "Inwoner van Temploux" }, { fr: "Exposant de l'an passé, même emplacement", en: "Last year's exhibitor, same location", nl: "Exposant van vorig jaar, zelfde plaats" }, { fr: "Exposant de l'an passé, autre emplacement", en: "Last year's exhibitor, new location", nl: "Exposant van vorig jaar, andere plaats" }, { fr: "Nouvel exposant", en: "New exhibitor", nl: "Nieuwe exposant" } ] }
+    - { nom: formule, type: choix, obligatoire: true, titre: { fr: Formule, en: Option, nl: Formule }, prix: [deux_jours, un_jour, un_jour, chapiteau_deux_jours, chapiteau_un_jour], choix: [ { fr: "2 jours en rue", en: "2 days, street", nl: "2 dagen, straat" }, { fr: "Samedi en rue", en: "Saturday, street", nl: "Zaterdag, straat" }, { fr: "Dimanche en rue", en: "Sunday, street", nl: "Zondag, straat" }, { fr: "2 jours sous chapiteau", en: "2 days, marquee", nl: "2 dagen, tent" }, { fr: "Samedi sous chapiteau", en: "Saturday, marquee", nl: "Zaterdag, tent" } ] }
+    - { nom: surface, type: number, obligatoire: true, titre: { fr: "Surface en m² (ou mètres de table sous chapiteau)", en: "Area in m² (or metres of table in the marquee)", nl: "Oppervlakte in m² (of meter tafel in de tent)" } }
+    - { nom: objets, type: textarea, obligatoire: true, titre: { fr: "Ce que vous vendez", en: "What you sell", nl: "Wat u verkoopt" }, exemple: { fr: "Jouets anciens, vaisselle, livres…", en: "Old toys, crockery, books…", nl: "Oud speelgoed, servies, boeken…" } }
+    - { nom: nom, type: text, obligatoire: true, auto: name, titre: { fr: Prénom et nom, en: First and last name, nl: Voor- en achternaam } }
+    - { nom: email, type: email, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
+    - { nom: telephone, type: tel, obligatoire: true, auto: tel, titre: { fr: Téléphone, en: Phone, nl: Telefoon } }
+    - { nom: remarque, type: textarea, titre: { fr: Une remarque, en: Anything else, nl: Opmerking } }
+partenaire:
+  vers: contact
+  sujet: { fr: Proposition de partenariat, en: Partnership proposal, nl: Voorstel tot partnerschap }
+  champs:
+    - { nom: organisation, type: text, obligatoire: true, auto: organization, titre: { fr: "Votre commerce, entreprise ou association", en: "Your shop, company or association", nl: "Uw zaak, bedrijf of vereniging" } }
+    - { nom: aide, type: choix, titre: { fr: "Ce que vous avez en tête", en: "What you have in mind", nl: "Waaraan u denkt" }, choix: [ { fr: "Un soutien financier", en: "Financial support", nl: "Financiële steun" }, { fr: "Du matériel ou un service", en: "Equipment or a service", nl: "Materiaal of een dienst" }, { fr: "Une animation", en: "An activity", nl: "Een activiteit" }, { fr: "De la visibilité dans un média", en: "Media coverage", nl: "Zichtbaarheid in de media" }, { fr: "Je ne sais pas encore, parlons-en", en: "Not sure yet, let's talk", nl: "Nog niet zeker, laten we praten" } ] }
+    - { nom: message, type: textarea, obligatoire: true, titre: { fr: Votre idée en quelques mots, en: Your idea in a few words, nl: Uw idee in enkele woorden } }
+    - { nom: nom, type: text, obligatoire: true, auto: name, titre: { fr: Prénom et nom, en: First and last name, nl: Voor- en achternaam } }
+    - { nom: email, type: email, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
+    - { nom: telephone, type: tel, auto: tel, titre: { fr: Téléphone, en: Phone, nl: Telefoon } }
+benevole:
+  vers: contact
+  sujet: { fr: Je veux aider à la brocante, en: I want to help at the flea market, nl: Ik wil helpen op de brocante }
+  champs:
+    - { nom: nom, type: text, obligatoire: true, auto: name, titre: { fr: Prénom et nom, en: First and last name, nl: Voor- en achternaam } }
+    - { nom: email, type: email, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
+    - { nom: telephone, type: tel, auto: tel, titre: { fr: Téléphone, en: Phone, nl: Telefoon } }
+    - { nom: moment, type: choix, titre: { fr: Quand êtes-vous libre ?, en: When are you free?, nl: Wanneer bent u vrij? }, choix: [ { fr: Tout le week-end, en: All weekend, nl: Het hele weekend }, { fr: Vendredi, en: Friday, nl: Vrijdag }, { fr: Samedi, en: Saturday, nl: Zaterdag }, { fr: Dimanche, en: Sunday, nl: Zondag } ] }
+    - { nom: message, type: textarea, titre: { fr: "Ce que vous aimeriez faire", en: "What you would like to do", nl: "Wat u graag zou doen" } }
+contact:
+  vers: contact
+  sujet: { fr: Question sur la brocante, en: Question about the flea market, nl: Vraag over de brocante }
+  champs:
+    - { nom: nom, type: text, obligatoire: true, auto: name, titre: { fr: Prénom et nom, en: First and last name, nl: Voor- en achternaam } }
+    - { nom: email, type: email, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
+    - { nom: message, type: textarea, obligatoire: true, titre: { fr: Votre message, en: Your message, nl: Uw bericht } }

@@ -1,0 +1,17 @@
+---
+permalink: brocante.ics
+eleventyExcludeFromCollections: true
+---
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Brocante de Temploux//FR
+BEGIN:VEVENT
+UID:brocante-{{ edition.samedi | annee }}@temploux.be
+DTSTAMP:{{ edition.samedi | iso | replace("-", "") }}T000000Z
+DTSTART:{{ edition.samedi | iso | replace("-", "") }}T050000Z
+DTEND:{{ edition.dimanche | iso | replace("-", "") }}T160000Z
+SUMMARY:{{ edition.numero }}e {{ site.nom }}
+LOCATION:Temploux\, 5020 Namur\, Belgique
+URL:{{ site.adresse_web }}
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,3 @@
+<div class="galerie{% if galerie_entiere %} entiere{% endif %}">
+  {% for g in galerie %}<a href="images/{{ g.image }}" data-photo><img src="images/{{ g.image }}" alt="{{ g.texte }}"></a>{% endfor %}
+</div>

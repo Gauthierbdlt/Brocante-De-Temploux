@@ -1,0 +1,2 @@
+{% for g in questions %}<section class="faq"><h2>{{ g.theme }}</h2>
+<div class="liste">{% for q in g.liste %}<details><summary>{{ q.question }}</summary><div>{{ q.reponse | paragraphes | safe }}</div></details>{% endfor %}</div></section>{% endfor %}

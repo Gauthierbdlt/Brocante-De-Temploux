@@ -1,0 +1,3 @@
+<ul class="videos">
+  {% for v in videos %}<li><a href="{{ v.lien }}"><img src="images/videos/{{ v.image }}" alt=""><span><strong>{{ v.titre | tr(lang) }}</strong><small>{{ v.source }}</small></span></a></li>{% endfor %}
+</ul>
