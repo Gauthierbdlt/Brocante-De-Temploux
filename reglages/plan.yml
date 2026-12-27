@@ -38,7 +38,7 @@ lieux:
       - { ou: [50.48448, 4.76130], signe: bus, titre: { fr: "Bus vers Namur", en: "Bus to Namur", nl: "Bus naar Namen" }, texte: { fr: "Ligne 23, arrêt rue des Trappes. Horaires au stand Info.", en: "Line 23, Rue des Trappes stop. Timetable at the Info stand.", nl: "Lijn 23, halte Rue des Trappes. Dienstregeling aan de infostand." } }
   - genre: wc
     signe: WC
-    titre: { fr: Toilettes (WC), en: Toilets (WC), nl: Toiletten (WC) }
+    titre: { fr: Toilettes, en: Toilets, nl: Toiletten }
     points:
       - { ou: [50.48576, 4.74835], titre: { fr: "Rue Visart de Bocarmé, près du cimetière", en: "Rue Visart de Bocarmé, near the cemetery", nl: "Rue Visart de Bocarmé, bij de begraafplaats" } }
       - { ou: [50.48399, 4.73809], titre: { fr: "Coin route de Spy et rue Saint-Antoine", en: "Corner of Route de Spy and Rue Saint-Antoine", nl: "Hoek Route de Spy en Rue Saint-Antoine" } }

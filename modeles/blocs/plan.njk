@@ -1,5 +1,5 @@
 {% set f = plan_fond %}{% set pt = plan.textes %}
-{% macro signe(s, x, y) %}<g transform="translate({{ x }} {{ y }})"><circle r="25"/>{% if s in ["couverts", "bus", "tente", "eglise", "entree"] %}<use href="#i-{{ s }}" x="-16" y="-16" width="32" height="32"/>{% else %}<text dy=".36em" aria-hidden="true">{{ s }}</text>{% endif %}</g>{% endmacro %}
+{% macro signe(s, x, y) %}<g transform="translate({{ x }} {{ y }})"><circle r="25"/>{% if s in ["couverts", "bus", "tente", "eglise", "entree"] %}<use href="#i-{{ s }}" x="-16" y="-16" width="32" height="32"/>{% else %}<text dy=".36em">{{ s }}</text>{% endif %}</g>{% endmacro %}
 <section class="plan" id="plan-interactif" data-origine="{{ [f.origine.latitude, f.origine.longitude, f.origine.mx, f.origine.my] | json }}" data-cadre="{{ f.cadre | json }}" data-loin="{{ pt.loin | tr(lang) }}" data-refus="{{ pt.refus | tr(lang) }}">
   {% if plan_titre %}<h2>{{ plan_titre }}</h2>{% endif %}
   <fieldset class="filtres" hidden><legend>{{ pt.legende | tr(lang) }}</legend>
@@ -14,7 +14,7 @@
         {% for z, c in f.circuits %}<path class="trace teinte-{{ plan.zones[z].couleur }}" data-genre="zone" data-pour="zone-{{ z }}" d="{{ c.trace }}"/>{% endfor %}
         <g class="noms" aria-hidden="true">{% for r in f.noms %}<text x="{{ r.x }}" y="{{ r.y }}" transform="rotate({{ r.angle }} {{ r.x }} {{ r.y }})">{{ r.nom }}</text>{% endfor %}</g>
         {% for l in plan.lieux %}{% if not plan_genres or l.genre in plan_genres %}{% set g = loop.index %}
-        <g class="lieu {{ l.genre }}" data-genre="{{ l.genre }}">{% for p in l.points %}{% set xy = p.ou | surPlan(f.origine) %}<a href="#lieu-{{ g }}-{{ loop.index }}" aria-label="{{ l.titre | tr(lang) }} : {{ p.titre | tr(lang) }}">{{ signe(p.signe or l.signe, xy[0], xy[1]) }}</a>{% endfor %}</g>
+        <g class="lieu {{ l.genre }}" data-genre="{{ l.genre }}">{% for p in l.points %}{% set xy = p.ou | surPlan(f.origine) %}<a href="#lieu-{{ g }}-{{ loop.index }}" aria-label="{% if l.signe == "WC" %}WC, {% endif %}{{ l.titre | tr(lang) }} : {{ p.titre | tr(lang) }}">{{ signe(p.signe or l.signe, xy[0], xy[1]) }}</a>{% endfor %}</g>
         {% endif %}{% endfor %}
         <g data-genre="zone">{% for z, c in f.circuits %}{% set xy = [c.latitude, c.longitude] | surPlan(f.origine) %}<a class="lettre teinte-{{ plan.zones[z].couleur }}" href="#zone-{{ z }}" aria-label="{{ pt.zone | tr(lang) }} {{ z }} : {{ plan.zones[z].rue }}"><g transform="translate({{ xy[0] }} {{ xy[1] }})"><rect x="-32" y="-32" width="64" height="64" rx="18"/><text dy=".36em">{{ z }}</text></g></a>{% endfor %}</g>
         <g class="moi" hidden><circle class="halo" r="60"/><circle r="17"/><title>{{ pt.vous | tr(lang) }}</title></g>
