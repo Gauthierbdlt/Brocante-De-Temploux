@@ -495,6 +495,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 @media (max-width: 960px) { .atelier-message { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Demande de stand : numéro reçu ---------- */
+.avis-test { margin-bottom: 28px; }
 .numero-demande { margin-top: 12px; }
 .numero-demande strong { display: block; font: 750 2rem/1.2 Titres, sans-serif; font-variant-numeric: tabular-nums; }
 

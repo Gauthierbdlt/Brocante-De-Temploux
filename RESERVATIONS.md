@@ -2,7 +2,9 @@
 
 Une demande faite sur le site reçoit un numéro, arrive dans un tableau et part au comité avec son PDF. Le comité suit tout dans `comite.html` et l'exporte vers Excel.
 
-**Tant que `serveur` est vide dans `reglages/reservations.yml`, rien n'est enregistré.** Le formulaire marche sans numéro et `comite.html` montre des demandes inventées.
+**État actuel : un test.** Les demandes vont dans un projet Supabase d'essai, destiné à disparaître. Un avis le dit au-dessus du formulaire tant que `mode_projet` est à `true` dans `reglages/site.yml`. Pour reprendre ce travail avec un autre serveur, lisez « Passer au serveur de temploux.be ».
+
+Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""`) : rien n'est enregistré, le formulaire marche sans numéro et `comite.html` montre des demandes inventées.
 
 ## Pour le comité
 
@@ -63,7 +65,7 @@ Le site ne connaît ni la base ni son type : il appelle six adresses. Il suffit 
    insert into comite select id from auth.users where email = 'membre@exemple.be';
    ```
 5. Dans `reglages/reservations.yml` : `serveur: https://VOTRE_PROJET.supabase.co/functions/v1/reservations`.
-6. Dans `reserver-un-stand.md`, `book-a-stand.md` et `stand-reserveren.md`, relisez l'introduction : elle dit encore d'envoyer le PDF soi-même.
+6. Une fois les e-mails automatiques en route, dans `reserver-un-stand.md`, `book-a-stand.md` et `stand-reserveren.md`, changez l'introduction : elle dit encore d'envoyer le PDF soi-même.
 
 Pour que les e-mails partent seuls avec le PDF, créez un compte [Brevo](https://www.brevo.com/fr/), validez l'adresse d'envoi, puis ajoutez dans **Edge Functions**, **Secrets** :
 

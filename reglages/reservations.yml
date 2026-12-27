@@ -2,7 +2,8 @@
 # « serveur » est l'adresse qui enregistre les demandes.
 # Vide : rien n'est enregistré, l'exposant envoie son PDF lui-même et comite.html montre des exemples inventés.
 # Pour changer de base de données, seule cette adresse change (voir RESERVATIONS.md).
-serveur: ""
+# Projet Supabase de test, à remplacer par le serveur de temploux.be.
+serveur: https://jqqmyapqswiwizyppimw.supabase.co/functions/v1/reservations
 
 # Le type de réservant et son ordre de priorité, d'après le calendrier de la page « Règles et prix ».
 # Le mot avant « : » est enregistré dans la base : ne le changez pas, changez seulement le titre.
