@@ -77,11 +77,12 @@ eleventyExcludeFromCollections: true
         <div data-a-envoyer>
           {% if reservations.envoi_automatique %}<p class="boutons"><button class="bouton" type="button" data-envoyer>Envoyer l'e-mail avec le PDF</button></p>
           {% else %}<ol>
-            <li><a class="bouton" data-ecrire>Préparer l'e-mail</a> Votre messagerie s'ouvre avec le texte déjà écrit, et le PDF se télécharge.</li>
+            <li><button class="bouton" type="button" data-ecrire>Préparer l'e-mail</button> L'e-mail mis en forme est copié, le PDF se télécharge et votre messagerie s'ouvre.</li>
+            <li>Cliquez dans le message vide et collez : ⌘ V sur un Mac, Ctrl + V sur Windows.</li>
             <li>Joignez le PDF, qui est dans vos téléchargements, puis envoyez.</li>
             <li><button class="lien-efface" type="button" data-envoye>Noter qu'il est envoyé aujourd'hui</button></li>
           </ol>{% endif %}
-          <details><summary>Version illustrée de l'e-mail</summary>{% if not reservations.envoi_automatique %}<p>Une messagerie ne s'ouvre qu'avec du texte simple. Pour envoyer cette version, <button class="lien-efface" type="button" data-copier-message>copiez-la</button> et collez-la à la place du texte.</p>{% endif %}<iframe class="apercu-mail" title="Aperçu de l'e-mail" sandbox></iframe></details>
+          <details><summary>Voir l'e-mail</summary><iframe class="apercu-mail" title="Aperçu de l'e-mail" sandbox></iframe></details>
         </div>
         <p class="boutons"><button class="bouton" type="button" data-paye>Paiement reçu</button><button class="bouton clair" type="button" data-pdf-paiement>Télécharger le PDF</button><a data-voir target="_blank" rel="noopener">Voir la page de paiement</a></p>
         <p class="copie-etat" role="status"></p>
