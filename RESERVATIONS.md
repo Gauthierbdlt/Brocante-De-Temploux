@@ -1,0 +1,84 @@
+# Les réservations de stands
+
+Une demande faite sur le site reçoit un numéro, arrive dans un tableau et part au comité avec son PDF. Le comité suit tout dans `comite.html` et l'exporte vers Excel.
+
+**État actuel : un test.** Les demandes vont dans un projet Supabase d'essai, destiné à disparaître. Un avis le dit au-dessus du formulaire tant que `mode_projet` est à `true` dans `reglages/site.yml`. Pour reprendre ce travail avec un autre serveur, lisez « Passer au serveur de temploux.be ».
+
+Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""`) : rien n'est enregistré, le formulaire marche sans numéro et `comite.html` montre des demandes inventées.
+
+## Pour le comité
+
+- **Le numéro** : `261227-001` est la première demande du 27 décembre 2026. Il figure sur le PDF et dans l'objet de l'e-mail. Un numéro effacé n'est jamais redonné.
+- **Le type** : Habitant, Ancien même place, Ancien autre place, Nouveau. L'exposant le choisit, le comité peut le corriger. Il donne l'ordre de priorité, d'après le calendrier de la page « Règles et prix ».
+- **Le statut** : Reçu, Incomplet, À payer, Payé, Placé, Annulé. Le changer n'envoie aucun e-mail.
+- **Excel** : le bouton exporte les demandes affichées. Choisissez un statut ou un type pour n'en exporter qu'une partie.
+- Les titres des types et des statuts se changent dans `reglages/reservations.yml`.
+
+## Comment c'est rangé
+
+```
+Formulaire du site ─┐
+                    ├─ style/reservations-serveur.js ── serveur ── base de données
+comite.html ────────┘                                     └─ e-mails
+```
+
+| Fichier | Rôle | À refaire en quittant Supabase |
+|---|---|---|
+| `reglages/reservations.yml` | adresse du serveur, types, statuts | changer `serveur` |
+| `style/reservations-serveur.js` | seul fichier du site qui parle au serveur | non |
+| `style/pdf-stand.js` | remplit le PDF officiel | non |
+| `contenu/comite.njk`, `style/comite.js` | page du comité, export Excel | non |
+| `style/reservations-exemples.js` | demandes inventées | non |
+| `supabase/migrations/` | tables, en SQL courant | adapter à la nouvelle base |
+| `supabase/functions/reservations/index.ts` | adresses et vérification des réponses | oui, ou reprendre tel quel avec Deno |
+| `supabase/functions/reservations/base.ts` | seul fichier serveur qui connaît Supabase | oui |
+| `supabase/functions/reservations/courrier.ts` | e-mails, par Brevo | selon le service d'envoi |
+
+## Passer au serveur de temploux.be
+
+Le site ne connaît ni la base ni son type : il appelle six adresses. Il suffit qu'un serveur (PHP, Node ou autre, avec MySQL ou autre) réponde de la même façon.
+
+| Appel | Envoie | Répond |
+|---|---|---|
+| `POST /demandes` | les réponses et `reference` | `{ "numero": "261227-001" }` |
+| `POST /demandes/{numero}/envoi` | `reference`, `pdf` (base64) | `{ "envoye": true }`, ou `false` si l'exposant doit envoyer son PDF lui-même |
+| `POST /connexion` | `email`, `mot_de_passe` | `{ "jeton": "…" }` |
+| `GET /demandes` | jeton | la liste de toutes les demandes |
+| `PATCH /demandes/{numero}` | jeton, champs changés parmi `situation`, `statut`, `zone`, `emplacement`, `montant`, `note` | `{ "numero": "…" }` |
+| `DELETE /demandes/{numero}` | jeton | `{ "numero": "…" }` |
+
+- Tout est en JSON. Les noms des champs sont ceux des colonnes de la table `demandes`. `edition`, `facade`, `profondeur`, `laissez_passer` et `montant` sont renvoyés comme des nombres, les dates au format ISO.
+- Le jeton voyage dans l'en-tête `Authorization: Bearer …`. Sans jeton valable, répondre 401.
+- Une erreur répond avec un code 4xx ou 5xx et `{ "erreur": "message" }`.
+- `reference` est un secret tiré au hasard par la page de l'exposant. Même référence dans les 24 heures et statut encore « reçu » : la demande est corrigée et garde son numéro.
+- Si le serveur est sur un autre domaine que le site, il doit accepter les appels venus du site (CORS).
+
+Étapes : exporter la table `demandes` et `compteurs` depuis Supabase, les importer, mettre la nouvelle adresse dans `serveur`, essayer une demande, puis supprimer le projet Supabase et le dossier `supabase/`.
+
+## Mettre Supabase en route
+
+1. Créez un projet réservé à la brocante, dans une région européenne.
+2. **SQL Editor** : collez et exécutez le fichier de `supabase/migrations/`.
+3. Installez la fonction : `npx supabase functions deploy reservations --project-ref VOTRE_PROJET`.
+4. **Authentication**, **Users**, **Add user** : créez le compte de chaque membre du comité, puis donnez-lui l'accès dans SQL Editor :
+   ```sql
+   insert into comite select id from auth.users where email = 'membre@exemple.be';
+   ```
+5. Dans `reglages/reservations.yml` : `serveur: https://VOTRE_PROJET.supabase.co/functions/v1/reservations`.
+6. Une fois les e-mails automatiques en route, dans `reserver-un-stand.md`, `book-a-stand.md` et `stand-reserveren.md`, changez l'introduction : elle dit encore d'envoyer le PDF soi-même.
+
+Pour que les e-mails partent seuls avec le PDF, créez un compte [Brevo](https://www.brevo.com/fr/), validez l'adresse d'envoi, puis ajoutez dans **Edge Functions**, **Secrets** :
+
+| Nom | Valeur |
+|---|---|
+| `BREVO_CLE` | la clé API de Brevo |
+| `EMAIL_EXPEDITEUR` | l'adresse validée |
+| `EMAIL_COMITE` | qui reçoit les demandes. Pendant les essais, mettez la vôtre |
+
+Le comité reçoit le PDF en pièce jointe. L'exposant reçoit une confirmation avec son numéro, sans pièce jointe : il a déjà téléchargé son PDF, et le site ne peut ainsi pas servir à envoyer un fichier à un inconnu.
+
+## Données personnelles
+
+- Le navigateur ne lit jamais les tables : seule la fonction y a accès, et seules les personnes de la table `comite` voient les demandes.
+- Le comité doit décider combien de temps il garde les demandes. « Effacer la demande » l'efface pour toujours du tableau, pas des e-mails ni des fichiers Excel déjà exportés.
+- Un fichier Excel exporté contient des adresses et des numéros de téléphone : ne le publiez pas.

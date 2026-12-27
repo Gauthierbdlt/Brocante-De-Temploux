@@ -66,3 +66,11 @@
 - **Liste « À emporter »** des exposants : c'est une proposition, à corriger.
 - **Horaires, règles et programme** : ceux de 2026. À relire avant chaque envoi.
 - Les versions anglaise et néerlandaise sont à relire.
+
+## Les réservations
+
+- **Habitant** : la priorité vaut-elle pour tout Temploux, ou seulement pour les rues du circuit ? Le site actuel dit « riverains » en français et « habitants » en anglais et en néerlandais.
+- **Types et statuts** proposés dans `reglages/reservations.yml` : conviennent-ils ?
+- **Qui a accès** à la page du comité, et combien de temps garder les demandes ?
+- **E-mails** : quelle adresse envoie, et laquelle reçoit les demandes avec leur PDF ?
+- **temploux.be** : qui gère le serveur, et avec quelle base de données ? RESERVATIONS.md décrit ce qu'il devra faire.

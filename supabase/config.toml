@@ -1,0 +1,5 @@
+project_id = "brocante-temploux"
+
+# La fonction vérifie elle-même qui l'appelle : un exposant n'a pas de compte.
+[functions.reservations]
+verify_jwt = false

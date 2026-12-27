@@ -19,6 +19,7 @@ export default function (config) {
   config.addPassthroughCopy({ style: "style" });
   config.addPassthroughCopy({ cloudflare: "/" });
   config.addPassthroughCopy({ "node_modules/pdf-lib/dist/pdf-lib.min.js": "style/pdf-lib.min.js" });
+  config.addPassthroughCopy({ "node_modules/write-excel-file/bundle/write-excel-file.min.js": "style/write-excel-file.min.js" });
   config.addWatchTarget("style");
 
   // « 21 & 22 août 2027 »

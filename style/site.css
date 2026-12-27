@@ -494,3 +494,41 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .copie-objet { color: var(--encre); font-weight: 650; }
 .atelier-etat { min-height: 1.6em; color: var(--pre-fonce); font-weight: 650; }
 @media (max-width: 960px) { .atelier-message { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Demande de stand : numéro reçu ---------- */
+.avis-test { margin-bottom: 28px; }
+.numero-demande { margin-top: 12px; }
+.numero-demande strong { display: block; font: 750 2rem/1.2 Titres, sans-serif; font-variant-numeric: tabular-nums; }
+
+/* ---------- Page comite.html : les réservations ---------- */
+.comite { max-width: 1400px; }
+.comite [hidden] { display: none; }
+.comite .avis, .connexion { margin-top: 24px; }
+.comite-erreur { margin-top: 16px; }
+.tableau-demandes { padding: 0; margin: 0; }
+.comite-outils { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 16px; margin-top: 32px; color: var(--encre); font-weight: 600; }
+.comite-outils input, .comite select { width: 100%; min-height: 48px; margin-top: 6px; padding: 8px 14px; border: 1.5px solid var(--bord); border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; font-weight: 400; }
+.comite-barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 24px 0 16px; }
+.comite-barre .compte { color: var(--encre); font: 700 1.4rem/1.2 Titres, sans-serif; }
+.comite .bouton:disabled { opacity: .6; }
+.cadre-demandes { overflow-x: auto; border: 1px solid var(--trait); border-radius: var(--rond-petit); }
+.cadre-demandes table { width: 100%; border-collapse: collapse; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.cadre-demandes th, .cadre-demandes td { padding: 10px 14px; border-bottom: 1px solid var(--trait); text-align: left; white-space: nowrap; }
+.cadre-demandes th { background: var(--doux); color: var(--encre); font-weight: 650; }
+.cadre-demandes tbody tr:last-child td { border-bottom: 0; }
+.cadre-demandes tbody tr:hover { background: var(--doux); }
+.cadre-demandes td button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--rouge-fonce); font: inherit; font-weight: 650; text-decoration: underline; cursor: pointer; }
+.pastille { display: inline-block; padding: 3px 12px; border-radius: 99px; background: var(--trait); color: var(--encre); font-size: .9375rem; font-weight: 600; }
+.pastille-incomplet, .pastille-a_payer { background: #ffe39a; }
+.pastille-paye, .pastille-place { background: #d3ebcb; }
+.pastille-annule { background: none; box-shadow: inset 0 0 0 1.5px var(--bord); }
+.fiche-demande { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 28px; border: 0; border-radius: var(--rond); background: var(--fond); color: var(--texte); overflow-y: auto; }
+.fiche-demande::backdrop { background: rgb(43 27 51 / .5); }
+.fiche-demande .formulaire { max-width: none; gap: 20px; }
+.fiche-demande header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.fiche-demande dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; padding: 18px 22px; border-radius: var(--rond-petit); background: var(--doux); }
+.fiche-demande dt { color: var(--encre); font-weight: 600; }
+.fiche-demande dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.lien-efface { min-height: 44px; padding: 0; border: 0; background: none; color: var(--rouge-fonce); font: inherit; text-decoration: underline; cursor: pointer; }
+@media (max-width: 960px) { .comite-outils { grid-template-columns: 1fr 1fr; } .comite-outils label:first-child { grid-column: 1 / -1; } }
+@media (max-width: 480px) { .fiche-demande { padding: 20px; } .fiche-demande dl { grid-template-columns: 1fr; gap: 0; } .fiche-demande dd { margin-bottom: 8px; } }

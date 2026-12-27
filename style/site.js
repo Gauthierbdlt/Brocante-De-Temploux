@@ -45,61 +45,31 @@ if (vues.length && visionneuse) {
   });
 }
 
-// Demande de stand : écrit les réponses dans le PDF officiel, sur l'appareil du visiteur.
-// Les positions viennent de reglages/formulaire_pdf.yml.
-async function remplirPdf(form) {
-  const reglage = JSON.parse(form.dataset.pdf);
-  if (!window.PDFLib) await new Promise((ok, non) => {
-    document.head.append(Object.assign(document.createElement("script"), { src: "style/pdf-lib.min.js", onload: ok, onerror: non }));
-  });
-  const reponse = await fetch(`documents/${reglage.fichier}`);
-  if (!reponse.ok) throw new Error(reponse.status);
-  const pdf = await PDFLib.PDFDocument.load(await reponse.arrayBuffer());
-  const page = pdf.getPage(0);
-  const haut = page.getHeight();
-  const police = await pdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
-  const color = PDFLib.rgb(0.08, 0.16, 0.5);
+// Demande de stand : les réponses, avec le nom court de chaque choix (« codes » dans reglages/formulaires.yml).
+const lireDemande = (form) => ({
+  edition: Number(form.dataset.annee),
+  langue: document.documentElement.lang,
+  ...Object.fromEntries([...new FormData(form)].map(([nom, valeur]) =>
+    [nom, $(`[name="${nom}"]:checked`, form)?.dataset.code ?? valeur.trim()])),
+});
 
-  // Cette police ne connaît que les lettres d'Europe de l'Ouest : « ł » devient « l », le reste « ? ».
-  const connues = new Set(police.getCharacterSet());
-  const lisible = (t) => [...t.replace(/\s+/g, " ").trim().replace(/ł/g, "l").replace(/Ł/g, "L")].map((c) =>
-    connues.has(c.codePointAt(0)) ? c : [...c.normalize("NFD")].filter((x) => connues.has(x.codePointAt(0))).join("") || "?").join("");
-  const ecrire = (nom, texte, corps = 10) => {
-    const [x, y, largeur] = reglage.textes[nom];
-    const t = lisible(texte);
-    if (!t) return;
-    const size = Math.min(corps, (corps * largeur) / police.widthOfTextAtSize(t, corps));
-    page.drawText(t, { x, y: haut - y, size, font: police, color });
-  };
-
-  const valeur = (nom) => form.elements[nom].value;
-  for (const nom of ["nom", "prenom", "rue", "numero", "code_postal", "localite", "telephone", "gsm", "tva", "email", "facade", "profondeur", "laissez_passer"]) ecrire(nom, valeur(nom));
-  ecrire("annee", form.dataset.annee);
-  if ($("[name=jours]:checked", form).dataset.case === "deux_jours") ecrire("circuits", valeur("circuits"));
-  valeur("collections").split(/[,;]/).map((c) => c.trim()).filter(Boolean).slice(0, 3).forEach((c, i) => ecrire(`collection_${i + 1}`, c));
-
-  // Remarques : trois lignes, la dernière rétrécit s'il reste du texte.
-  const lignes = ["", "", ""];
-  let n = 0;
-  for (const mot of lisible(valeur("remarque")).split(" ")) {
-    const essai = `${lignes[n]} ${mot}`.trim();
-    if (n < 2 && police.widthOfTextAtSize(essai, 8.5) > reglage.textes.remarque_1[2]) lignes[++n] = mot;
-    else lignes[n] = essai;
+// Enregistre la demande si un serveur est réglé. En cas de panne, l'exposant envoie son PDF lui-même, sans numéro.
+async function enregistrer(form, demande) {
+  if (!form.dataset.serveur) return null;
+  try {
+    const { ouvrirServeur } = await import("./reservations-serveur.js");
+    const serveur = ouvrirServeur(form.dataset.serveur);
+    form.dataset.reference ||= [...crypto.getRandomValues(new Uint8Array(16))].map((o) => o.toString(16).padStart(2, "0")).join("");
+    const { numero } = await serveur.deposer({ ...demande, reference: form.dataset.reference });
+    return { numero, envoyer: (fichier) => serveur.envoyerPdf(numero, form.dataset.reference, fichier).catch((e) => (console.error(e), false)) };
+  } catch (erreur) {
+    console.error(erreur);
+    return null;
   }
-  lignes.forEach((l, i) => ecrire(`remarque_${i + 1}`, l, 8.5));
-
-  for (const choix of $$("[data-case]:checked", form)) {
-    const [x, y] = reglage.cases[choix.dataset.case];
-    const trait = (a, b) => page.drawLine({ start: { x: x - 4, y: haut - y + a }, end: { x: x + 4, y: haut - y + b }, thickness: 1.8, color });
-    trait(4, -4);
-    trait(-4, 4);
-  }
-  const nom = lisible(valeur("nom")).normalize("NFD").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-  return new File([await pdf.save()], `reservation-temploux-${form.dataset.annee}-${nom}.pdf`, { type: "application/pdf" });
 }
 
 // L'e-mail préparé : un objet qui se trie facilement et un texte aéré. Les mots viennent de reglages/formulaires.yml.
-function composerMail(form) {
+function composerMail(form, numero = "") {
   const m = JSON.parse(form.dataset.mail);
   const valeur = (nom) => form.elements[nom].value.trim();
   const objet = m.objet.replace(/\{(\w+)\}/g, (_, nom) => valeur(nom)).replace(/^[\s,]+|[\s,]+$/g, "");
@@ -108,7 +78,7 @@ function composerMail(form) {
   const longs = remplis.filter((c) => c.long).map((c) => `${c.titre}${m.deuxPoints}\n${valeur(c.nom)}`);
   const signature = [form.elements.prenom && valeur("prenom"), valeur("nom")].filter(Boolean).join(" ");
   return {
-    sujet: `[${m.etiquette}] ${objet}${m.langue}`,
+    sujet: `[${m.etiquette}] ${numero && `${numero} `}${objet}${m.langue}`,
     corps: [m.bonjour, m.debut, courts.join("\n"), ...longs, `${m.fin}\n${signature}`].filter(Boolean).join("\n\n"),
   };
 }
@@ -122,16 +92,24 @@ async function preparerPdf(form) {
   bouton.disabled = true;
   pret.hidden = echec.hidden = true;
   try {
-    const fichier = await remplirPdf(form);
+    const demande = lireDemande(form);
+    const { remplirPdf } = await import("./pdf-stand.js");
+    const depot = await enregistrer(form, demande);
+    const fichier = await remplirPdf({ ...demande, numero: depot?.numero }, JSON.parse(form.dataset.pdf));
+    const envoye = Boolean(depot && await depot.envoyer(fichier));
     const lien = $(".telecharger", pret);
     if (lien.href) URL.revokeObjectURL(lien.href);
     lien.href = URL.createObjectURL(fichier);
     lien.download = fichier.name;
-    const mail = composerMail(form);
+    const mail = composerMail(form, depot?.numero);
     $(".ecrire", pret).href = lienMail(form, mail);
     const partager = $(".partager", pret);
     partager.hidden = !navigator.canShare?.({ files: [fichier] });
     partager.onclick = () => navigator.share({ files: [fichier], title: mail.sujet }).catch(() => {});
+    $(".numero-demande", pret).hidden = !depot;
+    $(".numero-demande strong", pret).textContent = depot?.numero ?? "";
+    $(".titre-pdf", pret).hidden = $(".etape-mail", pret).hidden = envoye;
+    $(".titre-envoye", pret).hidden = !envoye;
     pret.hidden = false;
     pret.focus();
   } catch (erreur) {

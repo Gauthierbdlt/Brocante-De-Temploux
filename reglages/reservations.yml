@@ -1,0 +1,25 @@
+# LES RÉSERVATIONS DE STANDS
+# « serveur » est l'adresse qui enregistre les demandes.
+# Vide : rien n'est enregistré, l'exposant envoie son PDF lui-même et comite.html montre des exemples inventés.
+# Pour changer de base de données, seule cette adresse change (voir RESERVATIONS.md).
+# Projet Supabase de test, à remplacer par le serveur de temploux.be.
+serveur: https://jqqmyapqswiwizyppimw.supabase.co/functions/v1/reservations
+
+# Le type de réservant et son ordre de priorité, d'après le calendrier de la page « Règles et prix ».
+# Le mot avant « : » est enregistré dans la base : ne le changez pas, changez seulement le titre.
+types:
+  riverain: { titre: Habitant, priorite: 1 }
+  ancien: { titre: "Ancien, même place", priorite: 2 }
+  ancien_change: { titre: "Ancien, autre place", priorite: 3 }
+  nouveau: { titre: Nouveau, priorite: 4, priorite_un_jour: 5 }
+
+statuts:
+  recu: Reçu
+  incomplet: Incomplet
+  a_payer: À payer
+  paye: Payé
+  place: Placé
+  annule: Annulé
+
+jours: { deux_jours: Deux jours, samedi: Samedi, dimanche: Dimanche }
+genres: { brocante: Brocante, collections: Collections, les_deux: Les deux }
