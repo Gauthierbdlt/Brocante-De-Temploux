@@ -18,7 +18,7 @@
   <meta property="og:title" content="{{ titre_onglet or titre }}">
   <meta property="og:description" content="{{ description or intro }}">
   <meta property="og:url" content="{{ site.adresse_web }}{{ url_page }}">
-  <meta property="og:image" content="{{ site.adresse_web }}images/{{ image or 'photos/3.jpg' }}">
+  <meta property="og:image" content="{{ site.adresse_web }}images/{{ image if image and '.svg' not in image else 'photos/3.jpg' }}">
   <link rel="icon" href="style/icone.svg" type="image/svg+xml">
   <link rel="preload" href="polices/titres.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style/site.css">

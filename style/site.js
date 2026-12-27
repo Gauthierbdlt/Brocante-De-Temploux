@@ -15,6 +15,9 @@ document.addEventListener("keydown", (e) => {
 $$("[data-ouvre]").forEach((b) => b.addEventListener("click", () => document.getElementById(b.dataset.ouvre).showModal()));
 $$("dialog").forEach((d) => d.addEventListener("click", (e) => (e.target === d || e.target.closest("[data-ferme]")) && d.close()));
 
+// Manuels : impression ou enregistrement en PDF
+$$("[data-imprimer]").forEach((b) => { b.hidden = false; b.addEventListener("click", () => print()); });
+
 // Photos en grand
 const vues = $$("[data-photo]");
 const visionneuse = $("#visionneuse");

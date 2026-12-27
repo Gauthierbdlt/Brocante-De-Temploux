@@ -28,7 +28,7 @@ questions:
           At the Info stand, at the foot of the church. The bell tower is lit all night.
       - question: Where can I eat?
         reponse: |
-          Around ten food and drink stands are spread along the circuit, with more than 2,000 seats in the marquees. A restaurant also opens in the village hall: booking is recommended.
+          Around ten food and drink stands are spread along the circuit, with more than 2,000 seats in the marquees. A restaurant also opens in the village hall: booking is recommended. [See the stands](food-and-drink.html)
       - question: Where can I change or feed a baby?
         reponse: |
           At the free [baby stop](baby-stop-at-the-temploux-flea-market.html), Saturday 11 a.m. to 7 p.m. and Sunday 11 a.m. to 5 p.m.
@@ -39,7 +39,7 @@ questions:
     liste:
       - question: How do I reach my stand?
         reponse: |
-          By the Chaussée de Nivelles or the Route de Spy, with your pass, from Friday 6 p.m. The [exhibitors' guide](i-am-an-exhibitor.html) shows the zones on a map.
+          By the Chaussée de Nivelles or the Route de Spy, with your pass, from Friday 6 p.m. The [exhibitor's manual](i-am-an-exhibitor.html) shows the zones on a map.
       - question: How much does a location cost?
         reponse: |
           In 2026: €5.50 per m² for one day, €9.50 per m² for two days. In a marquee, €10 per metre of table for one day and €18 for two days.

@@ -1,7 +1,7 @@
 # LE MENU
 # Chaque nom sous « pages » est la « cle » écrite en haut du fichier de la page.
 - titre: { fr: Visiter, en: Visit, nl: Bezoeken }
-  pages: [venir, plan, camping, halte-bebe, boutique, faq]
+  pages: [chineur, venir, plan, manger, camping, halte-bebe, boutique, faq]
 - titre: { fr: Programme, en: Programme, nl: Programma }
   pages: [programme, festival-bd, brick-mania, coxa-nostra, aviateurs]
 - titre: { fr: Exposer, en: Exhibit, nl: Exposeren }

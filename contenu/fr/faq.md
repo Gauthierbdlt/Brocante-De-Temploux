@@ -28,7 +28,7 @@ questions:
           Au stand Info, au pied de l'église. Le clocher est éclairé toute la nuit.
       - question: Où manger ?
         reponse: |
-          Une petite dizaine de stands de nourriture et de boissons sont répartis sur le circuit, avec plus de 2.000 places assises sous chapiteaux. Un restaurant ouvre aussi dans la salle des fêtes : mieux vaut réserver.
+          Une petite dizaine de stands de nourriture et de boissons sont répartis sur le circuit, avec plus de 2.000 places assises sous chapiteaux. Un restaurant ouvre aussi dans la salle des fêtes : mieux vaut réserver. [Voir les stands](manger-et-boire.html)
       - question: Où changer ou nourrir un bébé ?
         reponse: |
           À la [halte-bébé](halte-bebe-a-la-brocante-de-temploux.html), gratuite, le samedi de 11 h à 19 h et le dimanche de 11 h à 17 h.
@@ -39,7 +39,7 @@ questions:
     liste:
       - question: Comment rejoindre mon stand ?
         reponse: |
-          Par la chaussée de Nivelles ou la route de Spy, avec votre laissez-passer, dès le vendredi 18 h. Le [guide du brocanteur](je-suis-brocanteur.html) montre les zones sur un plan.
+          Par la chaussée de Nivelles ou la route de Spy, avec votre laissez-passer, dès le vendredi 18 h. Le [manuel du brocanteur](je-suis-brocanteur.html) montre les zones sur un plan.
       - question: Combien coûte un emplacement ?
         reponse: |
           En 2026 : 5,50 € par m² pour un jour, 9,50 € par m² pour deux jours. Sous chapiteau, 10 € par mètre de table pour un jour et 18 € pour deux jours.

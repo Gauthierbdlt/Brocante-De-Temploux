@@ -10,8 +10,8 @@ bouton_visite: Préparer ma visite
 
 choix_titre: Vous venez pour…
 choix:
-  - { titre: Chiner, texte: "Vaisselle, jouets, livres, plaques émaillées", lien: contact-et-autres-informations.html, image: photos/65.jpg }
-  - { titre: Vendre, texte: "Le guide du brocanteur, de la réservation au départ", lien: je-suis-brocanteur.html, image: photos/39.jpg }
+  - { titre: Chiner, texte: "Le manuel du chineur, de l'aube à la pause frites", lien: je-suis-chineur.html, image: photos/65.jpg }
+  - { titre: Vendre, texte: "Le manuel du brocanteur, de la réservation au départ", lien: je-suis-brocanteur.html, image: photos/39.jpg }
   - { titre: Passer la journée en famille, texte: "Briques, BD et halte-bébé", lien: programme.html, image: brick-mania/image4.jpg }
   - { titre: Donner un coup de main, texte: "Rejoindre les 900 bénévoles", lien: devenir-benevole.html, image: village/dscf0093.jpg }
 

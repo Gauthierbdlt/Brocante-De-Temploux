@@ -9,8 +9,8 @@ intro: Zes kilometer kramen in de dorpsstraten, met 750 exposanten en 900 vrijwi
 bouton_visite: Mijn bezoek plannen
 choix_titre: U komt om…
 choix:
-  - { titre: Te snuffelen, texte: "Servies, speelgoed, boeken, emaillen borden", lien: contact-of-meer-informatie.html, image: photos/65.jpg }
-  - { titre: Te verkopen, texte: "De gids voor standhouders, van reservatie tot vertrek", lien: ik-ben-standhouder.html, image: photos/39.jpg }
+  - { titre: Te snuffelen, texte: "De handleiding voor kopers, van dageraad tot frietjes", lien: ik-ben-bezoeker.html, image: photos/65.jpg }
+  - { titre: Te verkopen, texte: "De handleiding voor standhouders, van reservatie tot vertrek", lien: ik-ben-standhouder.html, image: photos/39.jpg }
   - { titre: Een dag met het gezin, texte: "Blokjes, strips en babyhalte", lien: programma.html, image: brick-mania/image4.jpg }
   - { titre: Een handje te helpen, texte: "Word een van de 900 vrijwilligers", lien: vrijwilliger-worden.html, image: village/dscf0093.jpg }
 deroule_titre: Van vrijdagavond tot zondagavond

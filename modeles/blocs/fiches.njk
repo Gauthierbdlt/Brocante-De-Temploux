@@ -1,0 +1,6 @@
+<section class="fiches-bloc">
+  {% if fiches_titre %}<h2>{{ fiches_titre }}</h2>{% endif %}
+  <ul class="fiches">
+    {% for f in fiches %}<li>{% if f.image %}<img src="images/{{ f.image }}" alt="">{% endif %}<div><h3>{{ f.titre }}</h3>{% if f.note %}<p class="note">{{ f.note }}</p>{% endif %}{{ f.texte | paragraphes | safe }}</div></li>{% endfor %}
+  </ul>
+</section>

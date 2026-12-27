@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320"><title>Une Coccinelle rouge</title>
+<rect width="480" height="320" fill="#bfe4f6"/><path d="M0 238C120 222 340 222 480 238V320H0z" fill="#2b1b33" opacity=".1"/><g transform="translate(54 122) scale(1.24)"><ellipse cx="150" cy="131" rx="150" ry="7" fill="#2b1b33" opacity=".18"/><path d="M20 100C18 78 32 64 56 59L100 53C112 26 138 11 166 11C206 11 234 34 252 62C274 70 286 84 286 100z" fill="#cf2a1e"/>
+<path d="M112 53C121 33 138 23 158 22V53zM167 22C190 23 210 35 222 53H167z" fill="#d6eef7"/><path d="M162 22V97M108 58C106 74 108 88 112 97" stroke="#a51f15" stroke-width="2.500" fill="none"/>
+<path d="M104 60H236" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/><rect x="142" y="67" width="14" height="4" rx="2" fill="#fff"/>
+<path d="M22 104C22 74 42 63 66 63C92 63 108 80 112 104zM186 104C190 80 206 65 232 65C262 65 282 80 286 104z" fill="#a51f15"/><rect x="104" y="98" width="92" height="7" rx="3" fill="#2b1b33"/>
+<ellipse cx="33" cy="76" rx="8" ry="10" fill="#fff"/><ellipse cx="32" cy="76" rx="5" ry="7" fill="#ffe39a"/><rect x="6" y="90" width="22" height="7" rx="3.500" fill="#cfc7d6"/><rect x="274" y="90" width="22" height="7" rx="3.500" fill="#cfc7d6"/><ellipse cx="277" cy="80" rx="5" ry="7" fill="#ffc52e"/><circle cx="66" cy="106" r="25" fill="#2b1b33"/><circle cx="66" cy="106" r="15.5" fill="#fff"/><circle cx="66" cy="106" r="10.5" fill="#e9e4ee"/><circle cx="66" cy="106" r="4.5" fill="#8c8096"/><circle cx="232" cy="106" r="25" fill="#2b1b33"/><circle cx="232" cy="106" r="15.5" fill="#fff"/><circle cx="232" cy="106" r="10.5" fill="#e9e4ee"/><circle cx="232" cy="106" r="4.5" fill="#8c8096"/></g>
+
+</svg>

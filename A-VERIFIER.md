@@ -6,6 +6,7 @@
 - **Permanence téléphonique** : 17 h à 19 h en français, 17 h 30 à 19 h en anglais et en néerlandais.
 - **Concours** : la page parle encore du dimanche 17 août et de 46 ans de brocante, donc de l'édition 2025. Le lot y est un coffre, puis un bronze.
 - **Gaillarde d'argent** : le site dit « dimanche 8 septembre 2018 », mais le 8 septembre 2018 était un samedi. Le jour a été retiré.
+- **Festival BD** : dédicaces de 14 h à 18 h sur le site, de 14 h à 17 h dans le règlement PDF.
 - **Numéro de l'édition** : les pages anglaise et néerlandaise annonçaient la 46e au lieu de la 47e en 2026.
 
 ## Ce qui dépend de l'édition 2027
@@ -18,9 +19,22 @@
 
 - Les pages « Partenaires », « Devenir bénévole » et la FAQ. Le comité veut-il recevoir ces demandes par e-mail ?
 - La page « Demander un stand » complète le PDF officiel. L'exposant l'envoie lui-même aux réservations.
-- La page « Je suis brocanteur » et le plan interactif.
+- Les manuels « Je suis brocanteur » et « Je suis chineur », et le plan interactif. Les listes d'objets à emporter et les conseils d'achat sont des conseils généraux, à relire.
 - La FAQ ne contient que des réponses trouvées sur le site actuel, plus l'entrée gratuite, annoncée par la presse.
 - Questions encore sans réponse, à ajouter à la FAQ : chiens, accès en chaise roulante, toilettes, paiement par carte, prix des parkings, parking vélos.
+
+## Les stands de nourriture et de boissons
+
+- Qui tient chaque stand, et que sert-il ? Le site ne présente que ceux trouvés dans la presse, sur le plan 2026 et sur le site de l'association des parents. Il manque les menus, les prix, les heures et de vraies photos.
+- Le restaurant de la salle des fêtes et le restaurant-brasserie du plan 2026 sont-ils le même ? Quel numéro pour réserver ?
+- Paiement par carte et retrait d'argent : relevés sur le plan 2026.
+
+## Les Aviateurs, Coxa Nostra, Brick Mania et les campings
+
+- **Les Aviateurs** : textes tirés de L'Avenir (2025), de la RTBF (2026) et de Temploux Infos n° 440. Le groupe peut-il les relire, donner ses prochaines dates, ses liens d'écoute et des photos en grand format ? Les siennes font 300 pixels au plus.
+- **Coxa Nostra** : histoire tirée de Temploux Infos n° 440. Faire relire par le club et demander des photos des voitures. Les dessins les remplacent en attendant.
+- **Brick Mania** : les légendes décrivent ce qu'on voit sur les photos de 2023. Le club BeLUG peut corriger.
+- **Campings des environs** : adresses et périodes de 2026, prises sur leurs sites. À appeler avant la mise en ligne officielle.
 
 ## Ce qui n'a pas été repris
 
