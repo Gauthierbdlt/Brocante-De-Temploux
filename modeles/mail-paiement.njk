@@ -19,7 +19,7 @@
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;"><tr><td bgcolor="#cf2a1e" style="border-radius:99px;background:#cf2a1e;"><a href="#lien" style="display:inline-block;padding:15px 28px;border-radius:99px;color:#ffffff;font-weight:700;line-height:1.2;text-decoration:none;">{{ m.bouton | tr(langue) }}</a></td></tr></table>
     <p style="margin:0 0 12px;">{{ m.virement | tr(langue) }}</p>
     <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f1f8" style="margin:0 0 24px;background:#f4f1f8;font-size:16px;">
-      {% for nom in ["montant", "compte", "beneficiaire", "communication"] %}<tr><td valign="top" style="padding:10px 6px 10px 14px;">{{ p.page[nom] | tr(langue) }}</td><td valign="top" style="padding:10px 14px 10px 6px;color:#2b1b33;font-weight:700;">{{ "{" + nom + "}" }}</td></tr>
+      {% for nom in ["montant", "compte", "beneficiaire", "communication"] %}<tr><td valign="top" style="padding:10px 6px 10px 14px;color:#51445a;">{{ p.page[nom] | tr(langue) }}</td><td valign="top" style="padding:10px 14px 10px 6px;color:#2b1b33;font-weight:700;">{{ "{" + nom + "}" }}</td></tr>
       {% endfor %}
     </table>
     <p style="margin:0 0 16px;">{{ m.recopier | tr(langue) }}</p>
