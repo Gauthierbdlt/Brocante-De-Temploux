@@ -1,6 +1,6 @@
 {#- Mise en page des newsletters. Tableaux et styles dans les balises : c'est ce que les messageries savent lire.
     Le texte se change dans contenu/newsletters/, pas ici. -#}
-{%- set base = site.adresse_projet if site.mode_projet else site.adresse_web -%}
+{%- set base = adresse_apercu or (site.adresse_projet if site.mode_projet else site.adresse_web) -%}
 {%- set adresse = site.email_reservations if public == "exposants" else site.email -%}
 <!doctype html>
 <html lang="{{ lang }}">

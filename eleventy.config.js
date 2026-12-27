@@ -134,6 +134,10 @@ export default function (config) {
       data.lang ? `${path.basename(data.page.inputPath, path.extname(data.page.inputPath))}.html` : data.permalink,
   });
 
+  // Sur un aperçu Cloudflare, les newsletters montrent les photos de cet aperçu, pas celles du site en ligne.
+  const { CF_PAGES_URL, CF_PAGES_BRANCH } = process.env;
+  config.addGlobalData("adresse_apercu", CF_PAGES_URL && CF_PAGES_BRANCH !== "main" ? `${CF_PAGES_URL}/` : "");
+
   config.addCollection("pages", (api) => api.getAll().filter((p) => p.data.lang && p.data.cle));
 
   // Les newsletters, celles des exposants d'abord, en français, néerlandais puis anglais.
