@@ -21,10 +21,18 @@ export function ouvrirServeur(adresse) {
     // Comité
     connecter: async (email, motDePasse) => (jeton = (await appeler("POST", "/connexion", { email, mot_de_passe: motDePasse })).jeton),
     reprendre: (ancienJeton) => (jeton = ancienJeton),
+    choisirMotDePasse: (motDePasse) => appeler("POST", "/mot-de-passe", { mot_de_passe: motDePasse }),
     lister: () => appeler("GET", "/demandes"),
     modifier: (numero, changements) => appeler("PATCH", une(numero), changements),
     supprimer: (numero) => appeler("DELETE", une(numero)),
   };
+}
+
+// Le lien d'une invitation, ou d'un mot de passe oublié, ramène sur comite.html avec un jeton après le « # » de l'adresse.
+export function lireInvitation(ancre) {
+  const p = new URLSearchParams(ancre.replace(/^#/, ""));
+  if (p.has("error")) return { perimee: true };
+  return p.has("access_token") && ["invite", "recovery"].includes(p.get("type")) ? { jeton: p.get("access_token") } : null;
 }
 
 const enBase64 = (fichier) => new Promise((ok, non) => {

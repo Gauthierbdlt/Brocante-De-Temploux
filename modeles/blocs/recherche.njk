@@ -2,7 +2,7 @@
   <label for="mot">{{ textes.recherche_champ | tr(lang) }}</label>
   <input id="mot" type="search" placeholder="{{ textes.recherche_exemple | tr(lang) }}" autocomplete="off">
   <ul class="liste" aria-live="polite">
-    {% for p in collections.pages %}{% if p.data.lang == lang and p.data.cle != "recherche" %}<li data-texte="{{ p.data.titre }} {{ p.data.intro }} {{ p.content | texteBrut }} {{ p.data.questions | json if p.data.questions }}"><a href="{{ p.data.cle | lien(lang, collections.pages) }}"><strong>{{ p.data.menu or p.data.titre }}</strong><span>{{ p.data.intro }}</span></a></li>{% endif %}{% endfor %}
+    {% for p in collections.pages %}{% if p.data.lang == lang and p.data.cle != "recherche" and not p.data.hors_recherche %}<li data-texte="{{ p.data.titre }} {{ p.data.intro }} {{ p.content | texteBrut }} {{ p.data.questions | json if p.data.questions }}"><a href="{{ p.data.cle | lien(lang, collections.pages) }}"><strong>{{ p.data.menu or p.data.titre }}</strong><span>{{ p.data.intro }}</span></a></li>{% endif %}{% endfor %}
   </ul>
   <p class="vide" hidden></p>
 </div>

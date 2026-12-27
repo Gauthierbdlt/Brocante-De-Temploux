@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { load as lireYaml } from "js-yaml";
 import { imageSizeFromFile } from "image-size/fromFile";
+import { COMPTE_ESSAI, compteValable } from "./style/paiement.js";
 
 const LOCALES = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" };
 const jour = (d) => new Date(d);
@@ -20,6 +21,8 @@ export default function (config) {
   config.addPassthroughCopy({ cloudflare: "/" });
   config.addPassthroughCopy({ "node_modules/pdf-lib/dist/pdf-lib.min.js": "style/pdf-lib.min.js" });
   config.addPassthroughCopy({ "node_modules/write-excel-file/bundle/write-excel-file.min.js": "style/write-excel-file.min.js" });
+  // En .js : beaucoup de serveurs ne reconnaissent pas .mjs.
+  config.addPassthroughCopy({ "node_modules/qrcode-generator/dist/qrcode.mjs": "style/qrcode.js" });
   config.addWatchTarget("style");
 
   // « 21 & 22 août 2027 »
@@ -75,6 +78,13 @@ export default function (config) {
     });
   };
   config.addFilter("completer", completer);
+
+  // Vrai pour le compte inventé. Un autre compte doit avoir des chiffres de contrôle justes.
+  config.addFilter("compteEssai", (compte) => {
+    if (compte === COMPTE_ESSAI) return true;
+    if (!compteValable(String(compte))) throw new Error(`Le compte « ${compte} » de reglages/paiement.yml n'est pas un IBAN correct. Recopiez-le depuis un relevé bancaire.`);
+    return false;
+  });
 
   // Ce qu'il faut à style/site.js pour rédiger l'e-mail d'un formulaire.
   config.addFilter("modeleMail", (f, langue, edition, textes) => {

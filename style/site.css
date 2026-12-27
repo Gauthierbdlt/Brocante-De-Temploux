@@ -532,3 +532,24 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .lien-efface { min-height: 44px; padding: 0; border: 0; background: none; color: var(--rouge-fonce); font: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 960px) { .comite-outils { grid-template-columns: 1fr 1fr; } .comite-outils label:first-child { grid-column: 1 / -1; } }
 @media (max-width: 480px) { .fiche-demande { padding: 20px; } .fiche-demande dl { grid-template-columns: 1fr; gap: 0; } .fiche-demande dd { margin-bottom: 8px; } }
+
+.demander-paiement { grid-column: 1 / -1; padding: 18px 22px; border-radius: var(--rond-petit); background: #fff1c9; color: #4d3a08; }
+.demander-paiement .boutons { margin-top: 12px; }
+.demander-paiement .bouton { background: var(--fond); }
+
+/* ---------- Page de paiement ---------- */
+.paiement { padding: 0; }
+.paiement [hidden] { display: none; }
+.sans-lien { margin-top: 24px; max-width: 62ch; }
+.a-payer { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 32px 56px; align-items: start; margin-top: 32px; }
+.a-payer h2 { font-size: 1.65rem; }
+.paiement-qr { display: grid; gap: 16px; }
+.paiement-qr .bouton { width: 100%; }
+.qr { width: 100%; max-width: 380px; height: auto; border: 1px solid var(--trait); border-radius: var(--rond-petit); background: #fff; image-rendering: pixelated; }
+.a-payer dl { margin: 16px 0 0; }
+.a-payer dl > div { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--trait); }
+.a-payer dt { grid-column: 1; }
+.a-payer dd { grid-column: 1; margin: 0; color: var(--encre); font-size: 1.2rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.a-payer dl button { grid-column: 2; grid-row: 1 / 3; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 99px; background: var(--doux); color: var(--encre); font: inherit; font-weight: 600; cursor: pointer; }
+.a-payer dl button:hover { background: var(--trait); }
+@media (max-width: 760px) { .a-payer { grid-template-columns: minmax(0, 1fr); } }

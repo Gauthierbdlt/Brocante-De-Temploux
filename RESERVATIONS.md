@@ -11,8 +11,19 @@ Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""
 - **Le numéro** : `261227-001` est la première demande du 27 décembre 2026. Il figure sur le PDF et dans l'objet de l'e-mail. Un numéro effacé n'est jamais redonné.
 - **Le type** : Habitant, Ancien même place, Ancien autre place, Nouveau. L'exposant le choisit, le comité peut le corriger. Il donne l'ordre de priorité, d'après le calendrier de la page « Règles et prix ».
 - **Le statut** : Reçu, Incomplet, À payer, Payé, Placé, Annulé. Le changer n'envoie aucun e-mail.
+- **Demander le paiement** : indiquez le montant, choisissez « À payer », enregistrez. La fiche propose alors un e-mail dans la langue de l'exposant, avec un lien vers sa page de paiement et son QR code. Vous l'envoyez vous-même.
+- **Retrouver un paiement** : copiez la communication du relevé bancaire dans « Chercher », vérifiez le montant, puis passez la demande en « Payé ». Le site ne voit pas les virements arriver.
 - **Excel** : le bouton exporte les demandes affichées. Choisissez un statut ou un type pour n'en exporter qu'une partie.
 - Les titres des types et des statuts se changent dans `reglages/reservations.yml`.
+
+## Le paiement par QR code
+
+- Le compte, le bénéficiaire et le texte de l'e-mail sont dans `reglages/paiement.yml`. **Le compte actuel est inventé**, et la page le dit. Un vrai compte mal recopié arrête la construction du site.
+- La communication structurée vient du numéro : `261227-001` donne `+++261/2270/00155+++`. Ce sont la date, l'ordre du jour sur quatre chiffres, puis le reste de la division par 97 (97 si le reste est 0).
+- Le QR code suit la norme européenne EPC069-12. Il contient le compte, le bénéficiaire, le montant et la communication. Il n'y a ni prestataire ni commission.
+- L'adresse de la page est `payer.html#demande=261227-001&montant=85.50`, aussi en `pay.html` et `betalen.html`. Elle ne contient aucun nom. Quelqu'un peut y changer le montant : comparez toujours le montant reçu avec celui de la demande.
+- **Migration** : rien n'est enregistré pour le paiement, à part `montant` et `statut`. Tout se calcule dans `style/paiement.js` et `style/payer.js`, sans serveur. Un nouveau serveur n'a rien à ajouter.
+- **Avant d'utiliser le vrai compte** : scannez un QR code avec plusieurs applications bancaires et vérifiez que la communication est reprise telle quelle.
 
 ## Comment c'est rangé
 
@@ -28,6 +39,7 @@ comite.html ────────┘                                     └�
 | `style/reservations-serveur.js` | seul fichier du site qui parle au serveur | non |
 | `style/pdf-stand.js` | remplit le PDF officiel | non |
 | `contenu/comite.njk`, `style/comite.js` | page du comité, export Excel | non |
+| `reglages/paiement.yml`, `style/paiement.js`, `style/payer.js` | paiement par QR code | non |
 | `style/reservations-exemples.js` | demandes inventées | non |
 | `supabase/migrations/` | tables, en SQL courant | adapter à la nouvelle base |
 | `supabase/functions/reservations/index.ts` | adresses et vérification des réponses | oui, ou reprendre tel quel avec Deno |
@@ -36,19 +48,21 @@ comite.html ────────┘                                     └�
 
 ## Passer au serveur de temploux.be
 
-Le site ne connaît ni la base ni son type : il appelle six adresses. Il suffit qu'un serveur (PHP, Node ou autre, avec MySQL ou autre) réponde de la même façon.
+Le site ne connaît ni la base ni son type : il appelle sept adresses. Il suffit qu'un serveur (PHP, Node ou autre, avec MySQL ou autre) réponde de la même façon.
 
 | Appel | Envoie | Répond |
 |---|---|---|
 | `POST /demandes` | les réponses et `reference` | `{ "numero": "261227-001" }` |
 | `POST /demandes/{numero}/envoi` | `reference`, `pdf` (base64) | `{ "envoye": true }`, ou `false` si l'exposant doit envoyer son PDF lui-même |
 | `POST /connexion` | `email`, `mot_de_passe` | `{ "jeton": "…" }` |
+| `POST /mot-de-passe` | jeton reçu par invitation, `mot_de_passe` | `{ "enregistre": true }` |
 | `GET /demandes` | jeton | la liste de toutes les demandes |
 | `PATCH /demandes/{numero}` | jeton, champs changés parmi `situation`, `statut`, `zone`, `emplacement`, `montant`, `note` | `{ "numero": "…" }` |
 | `DELETE /demandes/{numero}` | jeton | `{ "numero": "…" }` |
 
 - Tout est en JSON. Les noms des champs sont ceux des colonnes de la table `demandes`. `edition`, `facade`, `profondeur`, `laissez_passer` et `montant` sont renvoyés comme des nombres, les dates au format ISO.
 - Le jeton voyage dans l'en-tête `Authorization: Bearer …`. Sans jeton valable, répondre 401.
+- Le lien d'une invitation mène à `comite.html#access_token=…&type=invite`, ou `type=recovery` pour un mot de passe oublié. Un autre format se change dans `lireInvitation`, dans `style/reservations-serveur.js`.
 - Une erreur répond avec un code 4xx ou 5xx et `{ "erreur": "message" }`.
 - `reference` est un secret tiré au hasard par la page de l'exposant. Même référence dans les 24 heures et statut encore « reçu » : la demande est corrigée et garde son numéro.
 - Si le serveur est sur un autre domaine que le site, il doit accepter les appels venus du site (CORS).
@@ -58,14 +72,27 @@ Le site ne connaît ni la base ni son type : il appelle six adresses. Il suffit 
 ## Mettre Supabase en route
 
 1. Créez un projet réservé à la brocante, dans une région européenne.
-2. **SQL Editor** : collez et exécutez le fichier de `supabase/migrations/`.
+2. **SQL Editor** : collez et exécutez les fichiers de `supabase/migrations/`, dans l'ordre.
 3. Installez la fonction : `npx supabase functions deploy reservations --project-ref VOTRE_PROJET`.
-4. **Authentication**, **Users**, **Add user** : créez le compte de chaque membre du comité, puis donnez-lui l'accès dans SQL Editor :
-   ```sql
-   insert into comite select id from auth.users where email = 'membre@exemple.be';
-   ```
+4. **Authentication**, **URL Configuration**, **Site URL** : mettez l'adresse complète de la page du comité, par exemple `https://brocante-de-temploux.pages.dev/comite.html`. Sans cela, les invitations mènent à `localhost:3000`, une adresse qui n'existe pas.
+   Dans **Authentication**, **Sign In / Providers**, coupez aussi **Allow new users to sign up** : les invitations marchent toujours, et personne ne crée de compte sans vous.
 5. Dans `reglages/reservations.yml` : `serveur: https://VOTRE_PROJET.supabase.co/functions/v1/reservations`.
 6. Une fois les e-mails automatiques en route, dans `reserver-un-stand.md`, `book-a-stand.md` et `stand-reserveren.md`, changez l'introduction : elle dit encore d'envoyer le PDF soi-même.
+
+### Inviter une personne du comité
+
+**Authentication**, **Users**, **Add user**, **Send invitation** : la personne reçoit un e-mail, clique, choisit son mot de passe et voit les demandes. N'invitez que des membres du comité : l'invitation donne l'accès à toutes les demandes.
+
+- Le lien ne sert qu'une fois. S'il est périmé, effacez la personne dans **Users** et invitez-la de nouveau.
+- Mot de passe oublié : dans **Users**, ouvrez la personne et choisissez **Send password recovery**.
+- Pour retirer l'accès, effacez la personne dans **Users**.
+- Sans service d'envoi à vous (**Authentication**, **Emails**, **SMTP**), Supabase n'envoie que quelques e-mails par heure.
+- Un compte créé avec **Create new user** n'a pas l'accès d'office. Donnez-le dans SQL Editor :
+  ```sql
+  insert into comite select id from auth.users where email = 'membre@exemple.be';
+  ```
+
+### Envoyer les e-mails des demandes
 
 Pour que les e-mails partent seuls avec le PDF, créez un compte [Brevo](https://www.brevo.com/fr/), validez l'adresse d'envoi, puis ajoutez dans **Edge Functions**, **Secrets** :
 

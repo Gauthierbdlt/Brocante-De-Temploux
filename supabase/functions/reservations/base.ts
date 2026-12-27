@@ -69,6 +69,17 @@ export async function connecter(email: string, motDePasse: string): Promise<stri
   return (await estDuComite(user.id)) ? access_token : null;
 }
 
+/** Renvoie « faux » si le mot de passe est refusé. Le jeton doit déjà être vérifié. */
+export async function choisirMotDePasse(jeton: string, motDePasse: string): Promise<boolean> {
+  const reponse = await fetch(`${adresse}/auth/v1/user`, {
+    method: "PUT",
+    headers: { apikey: clePublique, Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ password: motDePasse }),
+  });
+  if (reponse.status >= 500) throw new Error(`Connexion : ${reponse.status}`);
+  return reponse.ok;
+}
+
 export async function jetonValable(jeton: string): Promise<boolean> {
   if (!jeton) return false;
   const reponse = await fetch(`${adresse}/auth/v1/user`, {

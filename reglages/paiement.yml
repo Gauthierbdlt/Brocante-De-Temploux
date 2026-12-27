@@ -1,0 +1,82 @@
+# LE PAIEMENT DES STANDS PAR VIREMENT
+# Un compte inventé, pour les essais : une banque le refuse. Mettez ici le vrai compte (IBAN, 16 caractères
+# pour la Belgique) et tout le site suit. Un compte mal recopié arrête la construction du site.
+compte: BE00 0000 0000 0000
+beneficiaire: Brocante Temploux ASBL
+
+# Le message proposé au comité pour demander le paiement. Entre accolades : {prenom}, {numero}, {montant},
+# {communication}, {compte}, {beneficiaire} et {lien}, l'adresse de la page de paiement.
+message:
+  objet: { fr: "Votre stand à la Brocante de Temploux : paiement, demande {numero}", en: "Your stand at the Temploux Flea Market: payment, request {numero}", nl: "Uw standplaats op de Brocante de Temploux: betaling, aanvraag {numero}" }
+  corps:
+    fr: |
+      Bonjour {prenom},
+
+      Votre demande {numero} est acceptée. Pour réserver votre place, il reste à payer {montant}.
+
+      Avec un QR code à scanner dans votre application bancaire :
+      {lien}
+
+      Ou par virement :
+      - Compte : {compte}
+      - Bénéficiaire : {beneficiaire}
+      - Montant : {montant}
+      - Communication : {communication}
+
+      Recopiez bien la communication : elle nous permet de retrouver votre paiement.
+
+      Bien à vous,
+      Brocante de Temploux
+    en: |
+      Hello {prenom},
+
+      Your request {numero} has been accepted. To book your place, please pay {montant}.
+
+      With a QR code to scan in your banking app:
+      {lien}
+
+      Or by bank transfer:
+      - Account: {compte}
+      - Payee: {beneficiaire}
+      - Amount: {montant}
+      - Reference: {communication}
+
+      Please copy the reference exactly: it lets us find your payment.
+
+      Kind regards,
+      Brocante de Temploux
+    nl: |
+      Hallo {prenom},
+
+      Uw aanvraag {numero} is aanvaard. Om uw plaats te reserveren, betaalt u nog {montant}.
+
+      Met een QR-code die u scant in uw bankapp:
+      {lien}
+
+      Of via overschrijving:
+      - Rekening: {compte}
+      - Begunstigde: {beneficiaire}
+      - Bedrag: {montant}
+      - Mededeling: {communication}
+
+      Neem de mededeling precies over: zo vinden wij uw betaling terug.
+
+      Met vriendelijke groeten,
+      Brocante de Temploux
+
+# Les textes de la page de paiement
+page:
+  sans_lien: { fr: "Ouvrez cette page avec le lien reçu de l'organisation : il contient votre numéro de demande et le montant.", en: "Open this page with the link you received from the organisers: it contains your request number and the amount.", nl: "Open deze pagina via de link van de organisatie: die bevat uw aanvraagnummer en het bedrag." }
+  essai: { fr: "Page en test, avec un compte inventé. Ne payez rien.", en: "Test page, with a made-up account. Do not pay anything.", nl: "Testpagina, met een verzonnen rekening. Betaal niets." }
+  scanner: { fr: "Scannez avec votre application bancaire", en: "Scan with your banking app", nl: "Scan met uw bankapp" }
+  scanner_aide: { fr: "Le montant et la communication se remplissent tout seuls. Vérifiez, puis confirmez.", en: "The amount and the reference fill in by themselves. Check, then confirm.", nl: "Het bedrag en de mededeling worden vanzelf ingevuld. Controleer en bevestig." }
+  telephone: { fr: "Vous lisez cette page sur votre téléphone ? Enregistrez l'image, puis ouvrez-la dans votre application bancaire si elle le permet, ou copiez les données ci-dessous.", en: "Reading this on your phone? Save the image and open it in your banking app if it allows this, or copy the details below.", nl: "Leest u dit op uw telefoon? Bewaar de afbeelding en open ze in uw bankapp als dat kan, of kopieer de gegevens hieronder." }
+  enregistrer: { fr: "Enregistrer le QR code", en: "Save the QR code", nl: "QR-code bewaren" }
+  virement: { fr: "Ou faites un virement", en: "Or make a bank transfer", nl: "Of schrijf over" }
+  demande: { fr: Demande, en: Request, nl: Aanvraag }
+  montant: { fr: Montant, en: Amount, nl: Bedrag }
+  compte: { fr: Compte, en: Account, nl: Rekening }
+  beneficiaire: { fr: Bénéficiaire, en: Payee, nl: Begunstigde }
+  communication: { fr: Communication, en: Reference, nl: Mededeling }
+  copier: { fr: Copier, en: Copy, nl: Kopiëren }
+  copie: { fr: Copié, en: Copied, nl: Gekopieerd }

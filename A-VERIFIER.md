@@ -74,3 +74,6 @@
 - **Qui a accès** à la page du comité, et combien de temps garder les demandes ?
 - **E-mails** : quelle adresse envoie, et laquelle reçoit les demandes avec leur PDF ?
 - **temploux.be** : qui gère le serveur, et avec quelle base de données ? RESERVATIONS.md décrit ce qu'il devra faire.
+- **Paiement** : quel compte (IBAN) et quel nom de bénéficiaire ? Le site montre un compte inventé.
+- **Délai de paiement** : combien de jours, et que devient la place sans paiement ?
+- **Annulation** : l'exposant est-il remboursé, et jusqu'à quand ?
