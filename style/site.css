@@ -452,9 +452,6 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .logos { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .logos img { width: 72px; height: 72px; margin: 10px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-}
 /* ---------- Impression : les manuels tiennent sur du papier A4 ---------- */
 @media print {
   @page { size: A4; margin: 14mm; }
@@ -478,3 +475,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .lieux { columns: 2; }
   article.cadre { padding-bottom: 0; }
 }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media print { .entete, .barre, .pied .village, .bandeau-projet { display: none; } }

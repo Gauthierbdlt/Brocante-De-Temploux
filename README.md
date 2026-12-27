@@ -51,13 +51,6 @@ Trois pièges à éviter :
 - si un texte du haut de page contient `:` ou `#`, mettez-le entre guillemets `"…"` ;
 - ne changez pas la ligne `cle:`, elle relie les trois langues.
 
-### Ajouter une photo
-
-1. Ouvrez `contenu/images/photos` sur GitHub, puis **Add file**, **Upload files**. Restez sous 500 Ko par photo.
-2. Ajoutez une ligne dans `reglages/photos.yml` en copiant la précédente.
-
-Pour un PDF, déposez-le dans `contenu/documents` et faites un lien vers `documents/nom-du-fichier.pdf`.
-
 ### Présenter un stand, une voiture ou un camping
 
 Les pages « Manger et boire », « Coxa Nostra », « Camping » et « Les Aviateurs » affichent des fiches. Elles sont en haut du fichier de la page, sous `fiches:`. Pour en ajouter une, copiez ces quatre lignes et changez les textes :
@@ -74,6 +67,13 @@ Une vraie photo remplace un dessin sans rien changer d'autre. Les dessins sont d
 ### Les deux manuels
 
 « Je suis chineur » et « Je suis brocanteur » ont un bouton d'impression. Le PDF est fait par le navigateur à partir de la page : il est donc toujours à jour.
+
+### Ajouter une photo
+
+1. Ouvrez `contenu/images/photos` sur GitHub, puis **Add file**, **Upload files**. Restez sous 500 Ko par photo.
+2. Ajoutez une ligne dans `reglages/photos.yml` en copiant la précédente.
+
+Pour un PDF, déposez-le dans `contenu/documents` et faites un lien vers `documents/nom-du-fichier.pdf`.
 
 ### Déplacer un lieu ou une zone sur le plan
 
