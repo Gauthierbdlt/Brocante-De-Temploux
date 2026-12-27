@@ -12,7 +12,7 @@ eleventyExcludeFromCollections: true
   <link rel="icon" href="style/icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style/site.css">
   <script src="style/comite.js" type="module"></script>
-  <script type="application/json" id="reglages">{{ { reservations: reservations, prix: site.prix, pdf: formulaire_pdf, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, objet: paiement.message.objet, document: paiement.document, textes: { demande: paiement.page.demande, montant: paiement.page.montant, compte: paiement.page.compte, beneficiaire: paiement.page.beneficiaire, communication: paiement.page.communication, recopier: paiement.message.recopier }, essai: (paiement.compte | compteEssai), association: [site.association, site.rue, site.code_postal + ' ' + site.localite, site.email_reservations], pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } }, edition: (edition.samedi | annee) } | json | safe }}</script>
+  <script type="application/json" id="reglages">{{ { reservations: reservations, prix: site.prix, pdf: formulaire_pdf, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, message: paiement.message, document: paiement.document, textes: { demande: paiement.page.demande, montant: paiement.page.montant, compte: paiement.page.compte, beneficiaire: paiement.page.beneficiaire, communication: paiement.page.communication, recopier: paiement.message.recopier }, essai: (paiement.compte | compteEssai), association: [site.association, site.rue, site.code_postal + ' ' + site.localite, site.email_reservations], pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } }, edition: (edition.samedi | annee) } | json | safe }}</script>
 </head>
 <body>
 <main class="cadre atelier comite">
@@ -77,12 +77,11 @@ eleventyExcludeFromCollections: true
         <div data-a-envoyer>
           {% if reservations.envoi_automatique %}<p class="boutons"><button class="bouton" type="button" data-envoyer>Envoyer l'e-mail avec le PDF</button></p>
           {% else %}<ol>
-            <li><button class="lien-efface" type="button" data-copier-message>Copier l'e-mail</button></li>
-            <li><a data-ecrire>Ouvrir votre messagerie</a>, puis coller l'e-mail</li>
-            <li><button class="lien-efface" type="button" data-pdf-paiement>Télécharger le PDF</button> et le joindre à l'e-mail</li>
+            <li><a class="bouton" data-ecrire>Préparer l'e-mail</a> Votre messagerie s'ouvre avec le texte déjà écrit, et le PDF se télécharge.</li>
+            <li>Joignez le PDF, qui est dans vos téléchargements, puis envoyez.</li>
             <li><button class="lien-efface" type="button" data-envoye>Noter qu'il est envoyé aujourd'hui</button></li>
           </ol>{% endif %}
-          <details><summary>Voir l'e-mail</summary><iframe class="apercu-mail" title="Aperçu de l'e-mail" sandbox></iframe></details>
+          <details><summary>Version illustrée de l'e-mail</summary>{% if not reservations.envoi_automatique %}<p>Une messagerie ne s'ouvre qu'avec du texte simple. Pour envoyer cette version, <button class="lien-efface" type="button" data-copier-message>copiez-la</button> et collez-la à la place du texte.</p>{% endif %}<iframe class="apercu-mail" title="Aperçu de l'e-mail" sandbox></iframe></details>
         </div>
         <p class="boutons"><button class="bouton" type="button" data-paye>Paiement reçu</button><button class="bouton clair" type="button" data-pdf-paiement>Télécharger le PDF</button><a data-voir target="_blank" rel="noopener">Voir la page de paiement</a></p>
         <p class="copie-etat" role="status"></p>
