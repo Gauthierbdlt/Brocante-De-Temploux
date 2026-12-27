@@ -76,4 +76,5 @@
 - **temploux.be** : qui gère le serveur, et avec quelle base de données ? RESERVATIONS.md décrit ce qu'il devra faire.
 - **Paiement** : quel compte (IBAN) et quel nom de bénéficiaire ? Le site montre un compte inventé.
 - **Délai de paiement** : combien de jours, et que devient la place sans paiement ?
+- **Facture** : l'ASBL doit-elle faire de vraies factures, surtout aux exposants qui ont un numéro de TVA ? Le site envoie une demande de paiement, sans TVA. À voir avec le comptable.
 - **Annulation** : l'exposant est-il remboursé, et jusqu'à quand ?

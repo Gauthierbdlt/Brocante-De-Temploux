@@ -13,7 +13,7 @@ const base = createClient(adresse, cle("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE
 
 export type Demande = Record<string, string | number | null>;
 
-const VISIBLES = "numero,recue_le,modifiee_le,edition,langue,situation,prenom,nom,rue,numero_maison,code_postal,localite,gsm,telephone,email,tva,genre,jours,facade,profondeur,circuits,collections,laissez_passer,remarque,statut,zone,emplacement,montant,note";
+const VISIBLES = "numero,recue_le,modifiee_le,edition,langue,situation,prenom,nom,rue,numero_maison,code_postal,localite,gsm,telephone,email,tva,genre,jours,facade,profondeur,circuits,collections,laissez_passer,remarque,statut,zone,emplacement,montant,paiement_demande_le,paye_le,note";
 const PAR_PAGE = 1000;
 
 // deno-lint-ignore no-explicit-any
@@ -28,6 +28,10 @@ export async function sousLaLimite(quoi: string, maximum: number): Promise<boole
 
 export async function trouverParReference(reference: string): Promise<Demande | null> {
   return verifier(await base.from("demandes").select(`${VISIBLES},envois`).eq("reference", reference).maybeSingle());
+}
+
+export async function trouver(numero: string): Promise<Demande | null> {
+  return verifier(await base.from("demandes").select(VISIBLES).eq("numero", numero).maybeSingle());
 }
 
 export async function creer(demande: Demande, reference: string): Promise<string> {

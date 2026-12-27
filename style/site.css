@@ -535,7 +535,12 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 
 .demander-paiement { grid-column: 1 / -1; padding: 18px 22px; border-radius: var(--rond-petit); background: #fff1c9; color: #4d3a08; }
 .demander-paiement .boutons { margin-top: 12px; }
-.demander-paiement .bouton { background: var(--fond); }
+.demander-paiement .clair { background: var(--fond); }
+.demander-paiement ol { margin: 12px 0 0; padding-left: 24px; list-style: decimal; }
+.demander-paiement details { margin-top: 12px; }
+.demander-paiement summary { min-height: 44px; padding: 8px 0; font-weight: 600; cursor: pointer; }
+.apercu-mail { display: block; width: 100%; height: 560px; border: 0; border-radius: var(--rond-petit); background: #fff; }
+.totaux { margin-right: auto; font-variant-numeric: tabular-nums; }
 
 /* ---------- Page de paiement ---------- */
 .paiement { padding: 0; }

@@ -24,6 +24,8 @@ export function ouvrirServeur(adresse) {
     choisirMotDePasse: (motDePasse) => appeler("POST", "/mot-de-passe", { mot_de_passe: motDePasse }),
     lister: () => appeler("GET", "/demandes"),
     modifier: (numero, changements) => appeler("PATCH", une(numero), changements),
+    envoyerPaiement: async (numero, { objet, html, fichier }) =>
+      (await appeler("POST", `${une(numero)}/paiement`, { objet, html, pdf: await enBase64(fichier) })).envoye,
     supprimer: (numero) => appeler("DELETE", une(numero)),
   };
 }

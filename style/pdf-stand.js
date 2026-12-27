@@ -1,9 +1,9 @@
 // Écrit une demande de stand dans le PDF officiel. Sert au formulaire et à la page du comité.
 // Les positions viennent de reglages/formulaire_pdf.yml.
+import { chargerPdfLib, lisiblePar } from "./pdf-outils.js";
+
 export async function remplirPdf(demande, reglage) {
-  if (!window.PDFLib) await new Promise((ok, non) => {
-    document.head.append(Object.assign(document.createElement("script"), { src: new URL("pdf-lib.min.js", import.meta.url), onload: ok, onerror: non }));
-  });
+  const PDFLib = await chargerPdfLib();
   const reponse = await fetch(`documents/${reglage.fichier}`);
   if (!reponse.ok) throw new Error(reponse.status);
   const pdf = await PDFLib.PDFDocument.load(await reponse.arrayBuffer());
@@ -12,10 +12,7 @@ export async function remplirPdf(demande, reglage) {
   const police = await pdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
   const color = PDFLib.rgb(0.08, 0.16, 0.5);
 
-  // Cette police ne connaît que les lettres d'Europe de l'Ouest : « ł » devient « l », le reste « ? ».
-  const connues = new Set(police.getCharacterSet());
-  const lisible = (t) => [...t.replace(/\s+/g, " ").trim().replace(/ł/g, "l").replace(/Ł/g, "L")].map((c) =>
-    connues.has(c.codePointAt(0)) ? c : [...c.normalize("NFD")].filter((x) => connues.has(x.codePointAt(0))).join("") || "?").join("");
+  const lisible = lisiblePar(police);
   const ecrire = (nom, texte, corps = 10) => {
     const [x, y, largeur] = reglage.textes[nom];
     const t = lisible(texte);

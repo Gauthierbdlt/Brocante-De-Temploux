@@ -5,6 +5,10 @@
 # Projet Supabase de test, à remplacer par le serveur de temploux.be.
 serveur: https://jqqmyapqswiwizyppimw.supabase.co/functions/v1/reservations
 
+# Mettez « true » quand le serveur sait envoyer les e-mails (compte Brevo réglé, voir RESERVATIONS.md).
+# La page du comité montre alors un bouton « Envoyer ». Sinon, elle prépare l'e-mail et vous l'envoyez.
+envoi_automatique: false
+
 # Le type de réservant et son ordre de priorité, d'après le calendrier de la page « Règles et prix ».
 # Le mot avant « : » est enregistré dans la base : ne le changez pas, changez seulement le titre.
 types:

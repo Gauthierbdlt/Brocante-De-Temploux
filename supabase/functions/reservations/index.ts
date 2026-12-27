@@ -1,6 +1,6 @@
 // Reçoit les demandes de stand et les donne au comité. Les adresses et les réponses sont décrites dans RESERVATIONS.md.
 import * as base from "./base.ts";
-import { confirmerExposant, courrierPret, prevenirComite } from "./courrier.ts";
+import { confirmerExposant, courrierPret, demanderPaiement, prevenirComite } from "./courrier.ts";
 
 const PDF_MAX = 3_000_000; // caractères, soit environ 2 Mo
 const DELAI_CORRECTION = 24 * 3600 * 1000;
@@ -30,6 +30,11 @@ const email: Regle = (v, nom) => {
   const t = String(v ?? "").trim();
   return t.length <= 200 && /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(t) ? t : refuser(nom);
 };
+const date: Regle = (v, nom) => {
+  if (v === null || v === "") return null;
+  const t = String(v);
+  return /^20\d\d-\d\d-\d\d$/.test(t) && new Date(`${t}T00:00:00Z`).toJSON()?.startsWith(t) ? t : refuser(nom);
+};
 
 const situation = choix("riverain", "ancien", "ancien_change", "nouveau");
 const DEMANDE: Record<string, Regle> = {
@@ -44,9 +49,11 @@ const SUIVI: Record<string, Regle> = {
   situation, statut: choix("recu", "incomplet", "a_payer", "paye", "place", "annule"),
   zone: texte(10), emplacement: texte(60), note: texte(2000),
   montant: (v, nom) => v === null || v === "" ? null : nombre(0, 99999)(v, nom),
+  paiement_demande_le: date, paye_le: date,
 };
 
 // ---------- Outils ----------
+const PDF = /^JVBER[A-Za-z0-9+/]+=*$/; // « %PDF » en base64
 const ENTETES = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type",
@@ -101,7 +108,7 @@ async function envoyer(req: Request, numero: string) {
   const demande = await base.trouverParReference(await lireReference(corps));
   if (!demande || demande.numero !== numero) throw new Refus(404, "Demande introuvable");
   const pdf = String(corps.pdf ?? "");
-  if (!/^JVBER[A-Za-z0-9+/]+=*$/.test(pdf)) throw new Refus(400, "PDF illisible"); // « %PDF » en base64
+  if (!PDF.test(pdf)) throw new Refus(400, "PDF illisible");
   if (!courrierPret || Number(demande.envois) >= 3) return repondre({ envoye: false });
 
   await base.modifier(numero, { envois: Number(demande.envois) + 1 });
@@ -133,6 +140,22 @@ async function choisirMotDePasse(req: Request, jeton: string) {
   return repondre({ enregistre: true });
 }
 
+// Le message et le PDF sont prêts dans comite.html : le serveur les envoie à l'exposant et note la date.
+async function reclamerPaiement(req: Request, numero: string) {
+  const corps = await lireCorps(req);
+  const objet = String(texte(200, true)(corps.objet, "objet")).replace(/\n/g, " ");
+  const { html, pdf } = corps;
+  if (typeof html !== "string" || !html || html.length > 100_000) throw new Refus(400, "Message illisible");
+  if (typeof pdf !== "string" || !PDF.test(pdf)) throw new Refus(400, "PDF illisible");
+  const demande = await base.trouver(numero);
+  if (!demande) throw new Refus(404, "Demande introuvable");
+  if (demande.statut !== "a_payer") throw new Refus(409, "Cette demande n'est pas « À payer »");
+  if (!courrierPret) return repondre({ envoye: false });
+  await demanderPaiement(demande, objet, html, pdf);
+  await base.modifier(numero, { paiement_demande_le: new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date()) });
+  return repondre({ envoye: true });
+}
+
 async function suivre(req: Request, numero: string) {
   const corps = await lireCorps(req);
   const changements = Object.fromEntries(Object.entries(corps).map(([nom, v]) =>
@@ -153,10 +176,11 @@ async function router(req: Request): Promise<Response> {
   if (appel === "POST connexion") return await connecter(req);
 
   // À partir d'ici, réservé au comité.
-  if (!["POST mot-de-passe", "GET demandes", "PATCH demandes/n", "DELETE demandes/n"].includes(appel)) throw new Refus(404, "Adresse inconnue");
+  if (!["POST mot-de-passe", "POST demandes/n/paiement", "GET demandes", "PATCH demandes/n", "DELETE demandes/n"].includes(appel)) throw new Refus(404, "Adresse inconnue");
   const jeton = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
   if (!await base.jetonValable(jeton)) throw new Refus(401, "Connectez-vous");
-  if (req.method === "POST") return await choisirMotDePasse(req, jeton);
+  if (quoi === "mot-de-passe") return await choisirMotDePasse(req, jeton);
+  if (req.method === "POST") return await reclamerPaiement(req, numero);
   if (req.method === "GET") return repondre(await base.lister());
   if (req.method === "PATCH") return await suivre(req, numero);
   if (!await base.supprimer(numero)) throw new Refus(404, "Demande introuvable");
