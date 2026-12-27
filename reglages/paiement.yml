@@ -40,6 +40,8 @@ page:
   scanner_aide: { fr: "Le montant et la communication se remplissent tout seuls. Vérifiez, puis confirmez.", en: "The amount and the reference fill in by themselves. Check, then confirm.", nl: "Het bedrag en de mededeling worden vanzelf ingevuld. Controleer en bevestig." }
   telephone: { fr: "Vous lisez cette page sur votre téléphone ? Enregistrez l'image, puis ouvrez-la dans votre application bancaire si elle le permet, ou copiez les données ci-dessous.", en: "Reading this on your phone? Save the image and open it in your banking app if it allows this, or copy the details below.", nl: "Leest u dit op uw telefoon? Bewaar de afbeelding en open ze in uw bankapp als dat kan, of kopieer de gegevens hieronder." }
   enregistrer: { fr: "Enregistrer le QR code", en: "Save the QR code", nl: "QR-code bewaren" }
+  pdf: { fr: "Télécharger la demande de paiement (PDF)", en: "Download the payment request (PDF)", nl: "Betalingsverzoek downloaden (PDF)" }
+  pdf_rate: { fr: "Le PDF n'a pas pu être créé. Rechargez la page et réessayez.", en: "The PDF could not be created. Reload the page and try again.", nl: "De pdf kon niet worden gemaakt. Laad de pagina opnieuw en probeer het nog eens." }
   virement: { fr: "Ou faites un virement", en: "Or make a bank transfer", nl: "Of schrijf over" }
   demande: { fr: Demande, en: Request, nl: Aanvraag }
   montant: { fr: Montant, en: Amount, nl: Bedrag }

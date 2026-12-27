@@ -151,12 +151,8 @@ function mailPaiement(d) {
 async function pdfPaiement(d) {
   const { creerPdfPaiement } = await import("./pdf-paiement.js");
   const t = Object.fromEntries(Object.entries({ ...paiement.textes, ...paiement.document }).map(([nom, v]) => [nom, v[d.langue]]));
-  const locale = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" }[d.langue];
-  const nombre = (n) => new Intl.NumberFormat(locale).format(n);
-  const stand = remplir(t.stand, { facade: nombre(d.facade), profondeur: nombre(d.profondeur), jours: paiement.document.jours[d.jours][d.langue] })
-    + (d.emplacement ? `, ${d.emplacement}` : d.zone ? `, zone ${d.zone}` : "");
-  const jour = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(`${d.paiement_demande_le ?? aujourdhui()}T12:00`));
-  return creerPdfPaiement(d, { t, stand, jour, ...paiement });
+  t.jours = Object.fromEntries(Object.entries(paiement.document.jours).map(([nom, v]) => [nom, v[d.langue]]));
+  return creerPdfPaiement(d, { t, ...paiement });
 }
 
 function preparerPaiement(d) {

@@ -5,6 +5,7 @@ import { communication, contenuQr, euros, montantValable } from "./paiement.js";
 const bloc = document.querySelector(".paiement");
 const $ = (s) => bloc.querySelector(s);
 const { compte, beneficiaire } = bloc.dataset;
+let demande = null;
 
 function afficher() {
   const parametres = new URLSearchParams(location.hash.slice(1));
@@ -17,7 +18,15 @@ function afficher() {
   $(".a-payer").hidden = !pret;
   // Changer de langue garde la demande.
   document.querySelectorAll("a[hreflang]").forEach((a) => (a.hash = location.hash));
+  demande = null;
+  $(".erreur").textContent = "";
   if (!pret) return;
+  // Le nom et le stand sont facultatifs : un ancien lien donne le même PDF, sans eux.
+  const lire = (nom) => (parametres.get(nom) ?? "").slice(0, 170);
+  demande = {
+    numero, montant, langue: document.documentElement.lang, prenom: "", nom: lire("nom"), jours: lire("jours"),
+    facade: Number(lire("facade")) || 0, profondeur: Number(lire("profondeur")) || 0, zone: lire("zone"), emplacement: lire("emplacement"),
+  };
 
   const qr = qrcode(0, "M");
   qrcode.stringToBytes = (t) => [...new TextEncoder().encode(t)];
@@ -41,4 +50,22 @@ bloc.addEventListener("click", async (e) => {
   const avant = bouton.textContent;
   bouton.textContent = bloc.dataset.copie;
   setTimeout(() => (bouton.textContent = avant), 2000);
+});
+
+$("[data-pdf-paiement]").addEventListener("click", async (e) => {
+  const bouton = e.currentTarget;
+  const { edition, ...reglages } = JSON.parse(document.getElementById("reglages-pdf").textContent);
+  bouton.disabled = true;
+  $(".erreur").textContent = "";
+  try {
+    const { creerPdfPaiement } = await import("./pdf-paiement.js");
+    const fichier = await creerPdfPaiement({ ...demande, edition }, reglages);
+    const lien = Object.assign(document.createElement("a"), { href: URL.createObjectURL(fichier), download: fichier.name });
+    lien.click();
+    setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
+  } catch (erreur) {
+    console.error(erreur);
+    $(".erreur").textContent = reglages.t.rate;
+  }
+  bouton.disabled = false;
 });

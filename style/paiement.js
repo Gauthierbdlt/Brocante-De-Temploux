@@ -27,8 +27,13 @@ export const contenuQr = ({ compte, beneficiaire, montant, numero }) =>
 /** Le montant d'une demande, s'il peut être payé par virement. */
 export const montantValable = (montant) => Number.isFinite(montant) && montant >= 0.01 && montant <= 99999.99;
 
-/** L'adresse de la page de paiement. Ce qui suit « # » reste dans le navigateur. */
-export const lienPaiement = (page, { numero, montant }) =>
-  `${page}#${new URLSearchParams({ demande: numero, montant: montant.toFixed(2) })}`;
+/**
+ * L'adresse de la page de paiement. Ce qui suit « # » reste dans le navigateur.
+ * Le nom et le stand ne servent qu'au PDF. La formule « lien_paiement » de Baserow écrit la même adresse.
+ */
+export const lienPaiement = (page, { numero, montant, prenom, nom, facade, profondeur, jours, zone, emplacement }) =>
+  `${page}#${new URLSearchParams({
+    demande: numero, montant: montant.toFixed(2), nom: `${prenom} ${nom}`, facade, profondeur, jours, zone: zone ?? "", emplacement: emplacement ?? "",
+  })}`;
 
 export const euros = (n, langue) => new Intl.NumberFormat({ fr: "fr-BE", en: "en-GB", nl: "nl-BE" }[langue], { style: "currency", currency: "EUR" }).format(n);

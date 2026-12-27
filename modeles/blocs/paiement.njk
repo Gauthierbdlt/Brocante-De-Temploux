@@ -9,6 +9,8 @@
       <p>{{ p.scanner_aide | tr(lang) }}</p>
       <p class="aide">{{ p.telephone | tr(lang) }}</p>
       <p><a class="bouton clair enregistrer-qr">{{ p.enregistrer | tr(lang) }}</a></p>
+      <p><button class="bouton clair" type="button" data-pdf-paiement>{{ p.pdf | tr(lang) }}</button></p>
+      <p class="erreur" role="alert"></p>
     </div>
     <div>
       <h2>{{ p.virement | tr(lang) }}</h2>
@@ -19,4 +21,16 @@
     </div>
   </div>
 </section>
+{% set d = paiement.document %}
+<script type="application/json" id="reglages-pdf">{{ {
+  compte: paiement.compte, beneficiaire: paiement.beneficiaire, essai: (paiement.compte | compteEssai), edition: (edition.samedi | annee),
+  association: [site.association, site.rue, site.code_postal + " " + site.localite, site.email_reservations],
+  t: {
+    demande: (p.demande | tr(lang)), montant: (p.montant | tr(lang)), compte: (p.compte | tr(lang)), beneficiaire: (p.beneficiaire | tr(lang)),
+    communication: (p.communication | tr(lang)), recopier: (paiement.message.recopier | tr(lang)), titre: (d.titre | tr(lang)), fichier: (d.fichier | tr(lang)),
+    pour: (d.pour | tr(lang)), de: (d.de | tr(lang)), stand: (d.stand | tr(lang)), comment: (d.comment | tr(lang)), scanner: (d.scanner | tr(lang)),
+    mention: (d.mention | tr(lang)), essai: (d.essai | tr(lang)), rate: (p.pdf_rate | tr(lang)),
+    jours: { deux_jours: (d.jours.deux_jours | tr(lang)), samedi: (d.jours.samedi | tr(lang)), dimanche: (d.jours.dimanche | tr(lang)) }
+  }
+} | json | safe }}</script>
 <script src="style/payer.js" type="module"></script>

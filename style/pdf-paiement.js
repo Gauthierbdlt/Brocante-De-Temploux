@@ -6,8 +6,19 @@ import { chargerPdfLib, lisiblePar } from "./pdf-outils.js";
 const GAUCHE = 56;
 const DROITE = 539; // une page A4 fait 595 points de large
 
-/** `t` contient les textes dans la langue de l'exposant, `stand` décrit l'emplacement en une ligne. */
-export async function creerPdfPaiement(d, { t, stand, jour, compte, beneficiaire, essai, association }) {
+/** L'emplacement en une ligne, dans la langue de l'exposant. Rien si le lien de paiement ne le donne pas. */
+function decrireStand(d, t, locale) {
+  if (!d.facade || !d.profondeur || !t.jours[d.jours]) return "";
+  const nombre = (n) => new Intl.NumberFormat(locale).format(n);
+  const valeurs = { facade: nombre(d.facade), profondeur: nombre(d.profondeur), jours: t.jours[d.jours] };
+  return t.stand.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] ?? tout) + (d.emplacement ? `, ${d.emplacement}` : d.zone ? `, zone ${d.zone}` : "");
+}
+
+/** `t` contient les textes de reglages/paiement.yml dans la langue de l'exposant. L'adresse de l'exposant peut manquer. */
+export async function creerPdfPaiement(d, { t, compte, beneficiaire, essai, association }) {
+  const locale = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" }[d.langue];
+  const stand = decrireStand(d, t, locale);
+  const jour = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(d.paiement_demande_le ? new Date(`${d.paiement_demande_le}T12:00`) : new Date());
   const { PDFDocument, StandardFonts, rgb } = await chargerPdfLib();
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([595, 842]);
@@ -40,14 +51,16 @@ export async function creerPdfPaiement(d, { t, stand, jour, compte, beneficiaire
     ecrire(titre, x, 212, { corps: 10 });
     lignes.filter(Boolean).forEach((l, i) => ecrire(l, x, 230 + i * 16, { largeur: 225, ...(i === 0 && fort) }));
   };
-  bloc(t.pour, [`${d.prenom} ${d.nom}`, `${d.rue} ${d.numero_maison}`, `${d.code_postal} ${d.localite}`, d.tva], GAUCHE);
+  const ligne = (...mots) => mots.filter(Boolean).join(" ");
+  const exposant = [ligne(d.prenom, d.nom), ligne(d.rue, d.numero_maison), ligne(d.code_postal, d.localite), d.tva];
+  if (exposant.some(Boolean)) bloc(t.pour, exposant, GAUCHE);
   bloc(t.de, association, 310);
 
   const cadre = (y, hauteur) => page.drawRectangle({ x: GAUCHE, y: 842 - y - hauteur, width: DROITE - GAUCHE, height: hauteur, color: doux });
   const montant = euros(d.montant, d.langue);
   cadre(316, 74);
   ecrire(`Brocante de Temploux ${d.edition}`, 72, 345, { corps: 12, largeur: 330, ...fort });
-  ecrire(stand, 72, 365, { largeur: 330 });
+  if (stand) ecrire(stand, 72, 365, { largeur: 330 });
   ecrire(montant, 523, 358, { corps: 20, largeur: 110, aDroite: true, ...fort });
 
   ecrire(t.comment, GAUCHE, 432, { corps: 15, ...fort });
