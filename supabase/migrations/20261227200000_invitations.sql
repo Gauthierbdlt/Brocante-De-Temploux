@@ -3,7 +3,10 @@
 create function public.accueillir_invite() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.comite (utilisateur) values (new.id) on conflict do nothing;
+  -- Le compte doit naître de l'invitation : quelqu'un a pu s'inscrire avant, avec l'adresse d'un autre et son propre mot de passe.
+  if new.invited_at - new.created_at < interval '1 minute' then
+    insert into public.comite (utilisateur) values (new.id) on conflict do nothing;
+  end if;
   return new;
 end $$;
 revoke execute on function public.accueillir_invite() from public, anon, authenticated;

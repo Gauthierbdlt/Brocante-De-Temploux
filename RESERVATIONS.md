@@ -75,6 +75,7 @@ Le site ne connaît ni la base ni son type : il appelle sept adresses. Il suffit
 2. **SQL Editor** : collez et exécutez les fichiers de `supabase/migrations/`, dans l'ordre.
 3. Installez la fonction : `npx supabase functions deploy reservations --project-ref VOTRE_PROJET`.
 4. **Authentication**, **URL Configuration**, **Site URL** : mettez l'adresse complète de la page du comité, par exemple `https://brocante-de-temploux.pages.dev/comite.html`. Sans cela, les invitations mènent à `localhost:3000`, une adresse qui n'existe pas.
+   Dans **Authentication**, **Sign In / Providers**, coupez aussi **Allow new users to sign up** : les invitations marchent toujours, et personne ne crée de compte sans vous.
 5. Dans `reglages/reservations.yml` : `serveur: https://VOTRE_PROJET.supabase.co/functions/v1/reservations`.
 6. Une fois les e-mails automatiques en route, dans `reserver-un-stand.md`, `book-a-stand.md` et `stand-reserveren.md`, changez l'introduction : elle dit encore d'envoyer le PDF soi-même.
 
