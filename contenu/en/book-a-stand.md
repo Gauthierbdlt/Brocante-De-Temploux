@@ -1,9 +1,9 @@
 ---
 cle: reserver
 titre: Request a stand
-intro: Tell us who you are and what you sell. The organisers will reply and confirm your place.
-description: Request a location at the Temploux Flea Market and estimate its price by area.
+intro: Answer the questions and the site fills in the official PDF form. All you have to do is send it.
+description: Fill in the Temploux Flea Market booking PDF online and estimate the price of your stand.
 blocs: [formulaire]
 formulaire: stand
 ---
-Before you start, read [the rules, priorities and prices](booking.html). This request is not yet a booking: only the organisers' confirmation counts.
+Before you start, read [the rules, priorities and prices](booking.html). The form is the 2026 one. This request is not yet a booking: only the organisers' confirmation counts.

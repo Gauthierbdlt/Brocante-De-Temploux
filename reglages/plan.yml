@@ -1,0 +1,91 @@
+# LE PLAN INTERACTIF
+# Le dessin des rues est dans plan_fond.json (on n'y touche pas). Ici : les zones et les lieux affichés dessus.
+# Pour déplacer un lieu : clic droit au bon endroit dans Google Maps, copiez les deux nombres
+# (latitude, longitude) et collez-les ici, entre crochets.
+
+# Les zones viennent du plan des secteurs du comité. « limites » décrit où la zone commence et finit.
+# couleur : 0 rouge, 1 bleu, 2 jaune, 3 vert, 4 mauve.
+# a_confirmer: true affiche « Limite à confirmer par le comité ».
+zones:
+  A: { couleur: 0, rue: "Rue Arsène Grosjean et début de la route de Spy", limites: { fr: "De la chaussée de Nivelles jusqu'un peu après la rue de Geugnet", en: "From the Chaussée de Nivelles to just past Rue de Geugnet", nl: "Van de Chaussée de Nivelles tot net voorbij de Rue de Geugnet" }, a_confirmer: true }
+  B: { couleur: 1, rue: "Route de Spy", limites: { fr: "D'un peu après la rue de Geugnet jusqu'à la rue Saint-Antoine", en: "From just past Rue de Geugnet to Rue Saint-Antoine", nl: "Van net voorbij de Rue de Geugnet tot de Rue Saint-Antoine" }, a_confirmer: true }
+  C: { couleur: 2, rue: "Rue Saint-Fargeau Ponthierry", limites: { fr: "De la place Jacques Madelin à la chaussée de Nivelles", en: "From Place Jacques Madelin to the Chaussée de Nivelles", nl: "Van de Place Jacques Madelin tot de Chaussée de Nivelles" } }
+  D: { couleur: 3, rue: "Rue Lieutenant-Colonel Maniette", limites: { fr: "De la place Jacques Madelin vers la rue Saint-Antoine", en: "From Place Jacques Madelin towards Rue Saint-Antoine", nl: "Van de Place Jacques Madelin richting Rue Saint-Antoine" }, a_confirmer: true }
+  E: { couleur: 4, rue: "Rue Lieutenant-Colonel Maniette", limites: { fr: "La fin de la rue, du côté de la rue Saint-Antoine", en: "The end of the street, on the Rue Saint-Antoine side", nl: "Het einde van de straat, aan de kant van de Rue Saint-Antoine" }, a_confirmer: true }
+  F: { couleur: 1, rue: "Rue Visart de Bocarmé", limites: { fr: "De la place Jacques Madelin à la rue Arsène Grosjean", en: "From Place Jacques Madelin to Rue Arsène Grosjean", nl: "Van de Place Jacques Madelin tot de Rue Arsène Grosjean" } }
+  G: { couleur: 0, rue: "Rue Saint-Antoine", limites: { fr: "De la route de Spy à la rue Lieutenant-Colonel Maniette", en: "From Route de Spy to Rue Lieutenant-Colonel Maniette", nl: "Van de Route de Spy tot de Rue Lieutenant-Colonel Maniette" } }
+  H: { couleur: 2, rue: "Rue Sainte-Wivinne", limites: { fr: "Le haut de la rue, du côté de la route de Spy", en: "The top of the street, on the Route de Spy side", nl: "Het begin van de straat, aan de kant van de Route de Spy" }, a_confirmer: true }
+  I: { couleur: 3, rue: "Rue de Geugnet", limites: { fr: "Toute la rue", en: "The whole street", nl: "De hele straat" } }
+  J: { couleur: 4, rue: "Route de Spy", limites: { fr: "De la rue Saint-Antoine à la rue Bout du Village", en: "From Rue Saint-Antoine to Rue Bout du Village", nl: "Van de Rue Saint-Antoine tot de Rue Bout du Village" }, note: { fr: "La seule zone pour exposer un seul jour", en: "The only zone for one-day stands", nl: "De enige zone voor standplaatsen van één dag" } }
+  M: { couleur: 1, rue: "Rue Commandant Materne", limites: { fr: "De la rue Saint-Fargeau Ponthierry à la chaussée de Nivelles", en: "From Rue Saint-Fargeau Ponthierry to the Chaussée de Nivelles", nl: "Van de Rue Saint-Fargeau Ponthierry tot de Chaussée de Nivelles" } }
+
+# Les lieux. « signe » est une lettre courte, ou une icône : couverts, bus, tente, eglise, entree.
+lieux:
+  - genre: entree
+    signe: entree
+    titre: { fr: Entrées des exposants, en: Exhibitor entrances, nl: Ingangen voor exposanten }
+    points:
+      - { ou: [50.48695, 4.75560], titre: { fr: "Entrée chaussée de Nivelles", en: "Chaussée de Nivelles entrance", nl: "Ingang Chaussée de Nivelles" }, texte: { fr: "Au carrefour avec la rue Arsène Grosjean et la rue Saint-Fargeau Ponthierry. Accès de 2024, à confirmer pour la prochaine édition.", en: "At the junction with Rue Arsène Grosjean and Rue Saint-Fargeau Ponthierry. 2024 access, to be confirmed for the next edition.", nl: "Op het kruispunt met de Rue Arsène Grosjean en de Rue Saint-Fargeau Ponthierry. Toegang van 2024, te bevestigen voor de volgende editie." } }
+      - { ou: [50.48295, 4.73215], titre: { fr: "Entrée route de Spy", en: "Route de Spy entrance", nl: "Ingang Route de Spy" }, texte: { fr: "En venant de Spy, avant la rue Bout du Village. Accès de 2024, à confirmer pour la prochaine édition.", en: "Coming from Spy, before Rue Bout du Village. 2024 access, to be confirmed for the next edition.", nl: "Vanuit Spy, voor de Rue Bout du Village. Toegang van 2024, te bevestigen voor de volgende editie." } }
+  - genre: lieux
+    signe: i
+    titre: { fr: Info et animations, en: Info and activities, nl: Info en activiteiten }
+    points:
+      - { ou: [50.48345, 4.75045], signe: i, titre: { fr: "Place Jacques Madelin, au pied de l'église", en: "Place Jacques Madelin, at the foot of the church", nl: "Place Jacques Madelin, aan de voet van de kerk" }, texte: { fr: "Stand Info (081 56 73 17), poste médical (0496 23 15 23), police, Festival BD, boutique, Affaire conclue avec VivaCité et halte-bébé.", en: "Info stand (081 56 73 17), first-aid post (0496 23 15 23), police, Comic Strip Festival, shop, Affaire conclue with VivaCité and baby stop.", nl: "Infostand (081 56 73 17), medische post (0496 23 15 23), politie, Stripfestival, winkel, Affaire conclue met VivaCité en babyhalte." } }
+      - { ou: [50.48698, 4.74757], signe: "★", titre: { fr: "Centre sportif", en: "Sports centre", nl: "Sportcentrum" }, texte: { fr: "Brick Mania tout le week-end et meeting Volkswagen de Coxa Nostra le dimanche.", en: "Brick Mania all weekend and the Coxa Nostra Volkswagen meeting on Sunday.", nl: "Brick Mania het hele weekend en de Volkswagenmeeting van Coxa Nostra op zondag." } }
+      - { ou: [50.48373, 4.74608], signe: eglise, titre: { fr: "Chapelle Sainte-Wivinne", en: "Sainte-Wivinne chapel", nl: "Kapel Sainte-Wivinne" }, texte: { fr: "Une chapelle du 18e siècle.", en: "An 18th-century chapel.", nl: "Een kapel uit de 18e eeuw." } }
+      - { ou: [50.48747, 4.75236], signe: tente, titre: { fr: Camping, en: Campsite, nl: Camping }, texte: { fr: "Il n'est pas géré par la brocante. Les contacts sont sur la page Camping.", en: "Not run by the flea market. Contacts are on the Campsite page.", nl: "Niet beheerd door de brocante. De contactgegevens staan op de pagina Camping." } }
+      - { ou: [50.48448, 4.76130], signe: bus, titre: { fr: "Bus vers Namur", en: "Bus to Namur", nl: "Bus naar Namen" }, texte: { fr: "Ligne 23, arrêt rue des Trappes. Horaires au stand Info.", en: "Line 23, Rue des Trappes stop. Timetable at the Info stand.", nl: "Lijn 23, halte Rue des Trappes. Dienstregeling aan de infostand." } }
+  - genre: wc
+    signe: WC
+    titre: { fr: Toilettes, en: Toilets, nl: Toiletten }
+    points:
+      - { ou: [50.48576, 4.74835], titre: { fr: "Rue Visart de Bocarmé, près du cimetière", en: "Rue Visart de Bocarmé, near the cemetery", nl: "Rue Visart de Bocarmé, bij de begraafplaats" } }
+      - { ou: [50.48399, 4.73809], titre: { fr: "Coin route de Spy et rue Saint-Antoine", en: "Corner of Route de Spy and Rue Saint-Antoine", nl: "Hoek Route de Spy en Rue Saint-Antoine" } }
+      - { ou: [50.48277, 4.74899], titre: { fr: "Rue Maniette, près de la place", en: "Rue Maniette, near the square", nl: "Rue Maniette, bij het plein" } }
+      - { ou: [50.48064, 4.74524], titre: { fr: "Rue Maniette, près de la rue Sainte-Wivinne", en: "Rue Maniette, near Rue Sainte-Wivinne", nl: "Rue Maniette, bij de Rue Sainte-Wivinne" } }
+      - { ou: [50.48482, 4.75549], titre: { fr: "Coin rue Commandant Materne et rue des Fosses", en: "Corner of Rue Commandant Materne and Rue des Fosses", nl: "Hoek Rue Commandant Materne en Rue des Fosses" } }
+      - { ou: [50.48415, 4.75440], titre: { fr: "Domaine de l'Escaille", en: "Domaine de l'Escaille", nl: "Domaine de l'Escaille" } }
+  - genre: manger
+    signe: couverts
+    titre: { fr: Manger et boire, en: Food and drink, nl: Eten en drinken }
+    points:
+      - { ou: [50.48695, 4.75470], titre: { fr: "Rue Arsène Grosjean, côté chaussée de Nivelles", en: "Rue Arsène Grosjean, Chaussée de Nivelles end", nl: "Rue Arsène Grosjean, kant Chaussée de Nivelles" } }
+      - { ou: [50.48640, 4.75235], titre: { fr: "Rue Arsène Grosjean", en: "Rue Arsène Grosjean", nl: "Rue Arsène Grosjean" } }
+      - { ou: [50.48559, 4.74756], titre: { fr: "Carrefour du cimetière", en: "Cemetery junction", nl: "Kruispunt aan de begraafplaats" } }
+      - { ou: [50.48438, 4.73765], titre: { fr: "Coin route de Spy et rue Saint-Antoine", en: "Corner of Route de Spy and Rue Saint-Antoine", nl: "Hoek Route de Spy en Rue Saint-Antoine" } }
+      - { ou: [50.48083, 4.74059], titre: { fr: "Rue Saint-Antoine", en: "Rue Saint-Antoine", nl: "Rue Saint-Antoine" } }
+      - { ou: [50.48207, 4.74768], titre: { fr: "Rue Lieutenant-Colonel Maniette", en: "Rue Lieutenant-Colonel Maniette", nl: "Rue Lieutenant-Colonel Maniette" } }
+      - { ou: [50.48285, 4.75105], titre: { fr: "Autour de l'église", en: "Around the church", nl: "Rond de kerk" }, texte: { fr: "Plusieurs stands, et un restaurant-brasserie.", en: "Several stands, and a restaurant.", nl: "Verschillende kramen, en een restaurant-brasserie." } }
+      - { ou: [50.48500, 4.75474], titre: { fr: "Coin rue Saint-Fargeau Ponthierry et rue Commandant Materne", en: "Corner of Rue Saint-Fargeau Ponthierry and Rue Commandant Materne", nl: "Hoek Rue Saint-Fargeau Ponthierry en Rue Commandant Materne" } }
+      - { ou: [50.48559, 4.75838], titre: { fr: "Terrain de football", en: "Football pitch", nl: "Voetbalveld" } }
+  - genre: parking
+    signe: P
+    titre: { fr: Parkings, en: Car parks, nl: Parkings }
+    points:
+      - { ou: [50.48950, 4.74440], titre: { fr: "Chaussée de Nivelles, côté E42", en: "Chaussée de Nivelles, E42 side", nl: "Chaussée de Nivelles, kant E42" } }
+      - { ou: [50.48637, 4.74693], titre: { fr: "Près du cimetière", en: "Near the cemetery", nl: "Bij de begraafplaats" } }
+      - { ou: [50.48720, 4.75699], titre: { fr: "Rue de Rhisnes", en: "Rue de Rhisnes", nl: "Rue de Rhisnes" } }
+      - { ou: [50.48235, 4.73290], titre: { fr: "Rue Bout du Village", en: "Rue Bout du Village", nl: "Rue Bout du Village" } }
+      - { ou: [50.48395, 4.75520], titre: { fr: "Domaine de l'Escaille", en: "Domaine de l'Escaille", nl: "Domaine de l'Escaille" } }
+
+textes:
+  zones: { fr: Zones, en: Zones, nl: Zones }
+  legende: { fr: Afficher sur le plan, en: Show on the map, nl: Tonen op het plan }
+  titre_zones: { fr: Les zones et leurs rues, en: The zones and their streets, nl: De zones en hun straten }
+  titre_lieux: { fr: Les lieux utiles, en: Useful places, nl: Nuttige plaatsen }
+  zone: { fr: Zone, en: Zone, nl: Zone }
+  longueur: { fr: "environ", en: "about", nl: "ongeveer" }
+  confirmer: { fr: "Limite exacte à confirmer par le comité", en: "Exact limit to be confirmed by the committee", nl: "Exacte grens te bevestigen door het comité" }
+  y_aller: { fr: Itinéraire, en: Directions, nl: Route }
+  me_situer: { fr: Où suis-je ?, en: Where am I?, nl: Waar ben ik? }
+  vous: { fr: Vous êtes ici, en: You are here, nl: U bent hier }
+  loin: { fr: "Vous êtes trop loin de Temploux pour apparaître sur le plan. Distance à vol d'oiseau :", en: "You are too far from Temploux to appear on the map. Distance as the crow flies:", nl: "U bent te ver van Temploux om op het plan te verschijnen. Afstand in vogelvlucht:" }
+  refus: { fr: "Votre position n'est pas disponible. Autorisez la localisation dans votre navigateur, puis réessayez.", en: "Your position is unavailable. Allow location access in your browser, then try again.", nl: "Uw locatie is niet beschikbaar. Sta locatietoegang toe in uw browser en probeer opnieuw." }
+  plus: { fr: Agrandir le plan, en: Zoom in, nl: Inzoomen }
+  moins: { fr: Réduire le plan, en: Zoom out, nl: Uitzoomen }
+  plan: { fr: "Plan du village avec les zones de la brocante", en: "Map of the village with the flea market zones", nl: "Plan van het dorp met de zones van de brocante" }
+  source:
+    fr: "Zones et lieux relevés sur les plans 2026 du comité, à quelques dizaines de mètres près. Rues :"
+    en: "Zones and places taken from the committee's 2026 maps, accurate to a few dozen metres. Streets:"
+    nl: "Zones en plaatsen overgenomen van de plannen 2026 van het comité, tot op enkele tientallen meters nauwkeurig. Straten:"

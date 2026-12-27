@@ -1,0 +1,42 @@
+{% set f = plan_fond %}{% set pt = plan.textes %}
+{% macro signe(s, x, y) %}<g transform="translate({{ x }} {{ y }})"><circle r="25"/>{% if s in ["couverts", "bus", "tente", "eglise", "entree"] %}<use href="#i-{{ s }}" x="-16" y="-16" width="32" height="32"/>{% else %}<text dy=".36em">{{ s }}</text>{% endif %}</g>{% endmacro %}
+<section class="plan" id="plan-interactif" data-origine="{{ [f.origine.latitude, f.origine.longitude, f.origine.mx, f.origine.my] | json }}" data-cadre="{{ f.cadre | json }}" data-loin="{{ pt.loin | tr(lang) }}" data-refus="{{ pt.refus | tr(lang) }}">
+  {% if plan_titre %}<h2>{{ plan_titre }}</h2>{% endif %}
+  <fieldset class="filtres" hidden><legend>{{ pt.legende | tr(lang) }}</legend>
+    <label><input type="checkbox" value="zone" checked><span>{{ pt.zones | tr(lang) }}</span></label>
+    {% for l in plan.lieux %}{% if not plan_genres or l.genre in plan_genres %}<label><input type="checkbox" value="{{ l.genre }}" checked><span>{{ l.titre | tr(lang) }}</span></label>{% endif %}{% endfor %}
+  </fieldset>
+  <div class="plan-carte">
+    <div class="plan-vue" tabindex="0" role="region" aria-label="{{ pt.plan | tr(lang) }}">
+      <svg viewBox="{{ f.cadre | join(' ') }}" role="group" aria-label="{{ pt.plan | tr(lang) }}">
+        <path class="batiments" d="{{ f.batiments }}"/>
+        {% for genre in ["chemin", "rue", "grande"] %}{% for r in f.rues %}{% if r.genre == genre %}<path class="{{ genre }}" d="{{ r.trace }}"/>{% endif %}{% endfor %}{% endfor %}
+        {% for z, c in f.circuits %}<path class="trace teinte-{{ plan.zones[z].couleur }}" data-genre="zone" data-pour="zone-{{ z }}" d="{{ c.trace }}"/>{% endfor %}
+        <g class="noms" aria-hidden="true">{% for r in f.noms %}<text x="{{ r.x }}" y="{{ r.y }}" transform="rotate({{ r.angle }} {{ r.x }} {{ r.y }})">{{ r.nom }}</text>{% endfor %}</g>
+        {% for l in plan.lieux %}{% if not plan_genres or l.genre in plan_genres %}{% set g = loop.index %}
+        <g class="lieu {{ l.genre }}" data-genre="{{ l.genre }}">{% for p in l.points %}{% set xy = p.ou | surPlan(f.origine) %}<a href="#lieu-{{ g }}-{{ loop.index }}" aria-label="{% if l.signe == "WC" %}WC, {% endif %}{{ l.titre | tr(lang) }} : {{ p.titre | tr(lang) }}">{{ signe(p.signe or l.signe, xy[0], xy[1]) }}</a>{% endfor %}</g>
+        {% endif %}{% endfor %}
+        <g data-genre="zone">{% for z, c in f.circuits %}{% set xy = [c.latitude, c.longitude] | surPlan(f.origine) %}<a class="lettre teinte-{{ plan.zones[z].couleur }}" href="#zone-{{ z }}" aria-label="{{ pt.zone | tr(lang) }} {{ z }} : {{ plan.zones[z].rue }}"><g transform="translate({{ xy[0] }} {{ xy[1] }})"><rect x="-32" y="-32" width="64" height="64" rx="18"/><text dy=".36em">{{ z }}</text></g></a>{% endfor %}</g>
+        <g class="moi" hidden><circle class="halo" r="60"/><circle r="17"/><title>{{ pt.vous | tr(lang) }}</title></g>
+      </svg>
+    </div>
+    <div class="plan-outils" hidden>
+      <button type="button" class="rond" data-zoom="1.5" aria-label="{{ pt.plus | tr(lang) }}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <button type="button" class="rond" data-zoom="0.6667" aria-label="{{ pt.moins | tr(lang) }}"><svg class="ico" aria-hidden="true"><use href="#i-moins"/></svg></button>
+    </div>
+    <button type="button" class="bouton clair petit situer" hidden><svg class="ico" aria-hidden="true"><use href="#i-repere"/></svg>{{ pt.me_situer | tr(lang) }}</button>
+    <div class="plan-fiche" hidden><div aria-live="polite"></div><button type="button" class="rond" aria-label="{{ textes.fermer | tr(lang) }}"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></div>
+  </div>
+  <p class="aide">{{ pt.source | tr(lang) }} <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>.</p>
+
+  <h2>{{ pt.titre_zones | tr(lang) }}</h2>
+  <ul class="zones">
+    {% for z, c in f.circuits %}{% set i = plan.zones[z] %}<li id="zone-{{ z }}"><b class="lettre teinte-{{ plan.zones[z].couleur }}" aria-hidden="true">{{ z }}</b><div><h3>{{ pt.zone | tr(lang) }} {{ z }}</h3><p><strong>{{ i.rue }}</strong>, {{ pt.longueur | tr(lang) }} {{ c.longueur }}&nbsp;m</p><p>{{ i.limites | tr(lang) }}.</p>{% if i.note %}<p class="marque-zone">{{ i.note | tr(lang) }}</p>{% endif %}{% if i.a_confirmer %}<p class="aide">{{ pt.confirmer | tr(lang) }}</p>{% endif %}<a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ c.latitude }},{{ c.longitude }}&amp;travelmode=walking" aria-label="{{ pt.y_aller | tr(lang) }}, {{ pt.zone | tr(lang) | lower }} {{ z }}">{{ pt.y_aller | tr(lang) }}</a></div></li>{% endfor %}
+  </ul>
+  <h2>{{ pt.titre_lieux | tr(lang) }}</h2>
+  <div class="lieux">
+    {% for l in plan.lieux %}{% if not plan_genres or l.genre in plan_genres %}{% set g = loop.index %}<div><h3>{{ l.titre | tr(lang) }}</h3><ul>
+      {% for p in l.points %}<li id="lieu-{{ g }}-{{ loop.index }}"><strong>{{ p.titre | tr(lang) }}</strong>{% if p.texte %}<p>{{ p.texte | tr(lang) }}</p>{% endif %}<a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ p.ou[0] }},{{ p.ou[1] }}" aria-label="{{ pt.y_aller | tr(lang) }}, {{ p.titre | tr(lang) }}">{{ pt.y_aller | tr(lang) }}</a></li>{% endfor %}
+    </ul></div>{% endif %}{% endfor %}
+  </div>
+</section>

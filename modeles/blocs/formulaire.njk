@@ -1,21 +1,37 @@
 {% set f = formulaires[formulaire] %}{% set adresse = site.email_reservations if f.vers == "reservations" else site.email %}
-<form class="formulaire" data-email="{{ adresse }}" data-sujet="{{ f.sujet | tr(lang) }}" data-erreur="{{ textes.erreur_champ | tr(lang) }}" data-erreur-email="{{ textes.erreur_email | tr(lang) }}" action="mailto:{{ adresse }}" method="post" enctype="text/plain" novalidate>
+<form class="formulaire" data-email="{{ adresse }}" data-sujet="{{ f.sujet | tr(lang) }}" data-erreur="{{ textes.erreur_champ | tr(lang) }}" data-erreur-email="{{ textes.erreur_email | tr(lang) }}" action="mailto:{{ adresse }}" method="post" enctype="text/plain" novalidate{% if f.pdf %} data-pdf="{{ formulaire_pdf[lang] | json }}" data-annee="{{ edition.samedi | iso | truncate(4, true, '') }}" data-corps="{{ textes.pdf_corps | tr(lang) }}"{% endif %}>
   {% for c in f.champs %}
-  {% if c.type == "choix" and c.choix.length <= 5 %}
+  {% if c.groupe %}<h2>{{ c.groupe | tr(lang) }}</h2>
+  {% elif c.type == "choix" and c.choix.length <= 5 %}
   <fieldset data-champ{% if c.obligatoire %} data-obligatoire{% endif %}><legend>{{ c.titre | tr(lang) }}{% if c.obligatoire %} <small>({{ textes.obligatoire | tr(lang) }})</small>{% endif %}</legend>
-    {% for o in c.choix %}<label class="option"><span>{{ o | tr(lang) }}</span><input type="radio" name="{{ c.nom }}" value="{{ o | tr(lang) }}"{% if c.prix %} data-prix="{{ site.prix[c.prix[loop.index0]] }}"{% endif %}{% if c.obligatoire %} required{% endif %}></label>{% endfor %}
+    {% for o in c.choix %}<label class="option"><span>{{ o | tr(lang) }}</span><input type="radio" name="{{ c.nom }}" value="{{ o | tr(lang) }}"{% if c.cases %} data-case="{{ c.cases[loop.index0] }}"{% endif %}{% if c.prix %} data-prix="{{ site.prix[c.prix[loop.index0]] }}"{% endif %}{% if c.obligatoire %} required{% endif %}></label>{% endfor %}
     <p class="erreur" id="erreur-{{ c.nom }}" role="alert"></p>
   </fieldset>
   {% else %}
-  <div class="champ" data-champ><label for="{{ c.nom }}">{{ c.titre | tr(lang) }}{% if c.obligatoire %} <small>({{ textes.obligatoire | tr(lang) }})</small>{% endif %}</label>
-    {% if c.type == "textarea" %}<textarea id="{{ c.nom }}" name="{{ c.nom }}" rows="4"{% if c.exemple %} placeholder="{{ c.exemple | tr(lang) }}"{% endif %} aria-describedby="erreur-{{ c.nom }}"{% if c.obligatoire %} required{% endif %}></textarea>
-    {% else %}<input id="{{ c.nom }}" name="{{ c.nom }}" type="{{ c.type }}"{% if c.type == "number" %} min="1" inputmode="numeric"{% endif %} autocomplete="{{ c.auto or 'off' }}" aria-describedby="erreur-{{ c.nom }}"{% if c.type == "email" %} spellcheck="false"{% endif %}{% if c.obligatoire %} required{% endif %}>{% endif %}
+  <div class="champ{% if c.moitie %} moitie{% endif %}" data-champ><label for="{{ c.nom }}">{{ c.titre | tr(lang) }}{% if c.obligatoire %} <small>({{ textes.obligatoire | tr(lang) }})</small>{% endif %}</label>
+    {% if c.type == "textarea" %}<textarea id="{{ c.nom }}" name="{{ c.nom }}" rows="4"{% if c.maximum %} maxlength="{{ c.maximum }}"{% endif %}{% if c.exemple %} placeholder="{{ c.exemple | tr(lang) }}"{% endif %} aria-describedby="erreur-{{ c.nom }}"{% if c.obligatoire %} required{% endif %}></textarea>
+    {% else %}<input id="{{ c.nom }}" name="{{ c.nom }}" type="{{ c.type }}"{% if c.type == "number" %} min="{{ c.min if c.min is defined else 1 }}"{% if c.max %} max="{{ c.max }}"{% endif %}{% if c.pas %} step="{{ c.pas }}"{% endif %} inputmode="decimal"{% endif %}{% if c.exemple %} placeholder="{{ c.exemple | tr(lang) }}"{% endif %} autocomplete="{{ c.auto or 'off' }}" aria-describedby="erreur-{{ c.nom }}"{% if c.type == "email" %} spellcheck="false"{% endif %}{% if c.obligatoire %} required{% endif %}>{% endif %}
     <p class="erreur" id="erreur-{{ c.nom }}" role="alert"></p>
+    {% if c.aide_plan %}<p class="aide"><a href="{{ 'plan' | lien(lang, collections.pages) }}">{{ textes.voir_zones | tr(lang) }}</a></p>{% endif %}
   </div>
   {% endif %}
   {% endfor %}
-  {% if f.calcul %}<div class="estimation" hidden aria-live="polite"><span>{{ textes.estimation | tr(lang) }}</span><output></output><small>{{ textes.estimation_note | tr(lang) }}</small></div>{% endif %}
+  {% if f.pdf %}<div class="estimation" hidden aria-live="polite"><span>{{ textes.estimation | tr(lang) }}</span><output></output><small>{{ textes.estimation_note | tr(lang) }}</small></div>{% endif %}
+  {% if f.pdf %}{% set vide = "documents/" + formulaire_pdf[lang].fichier %}
+  <button class="bouton" type="submit">{{ textes.pdf_bouton | tr(lang) }}</button>
+  <p class="aide">{{ textes.pdf_explication | tr(lang) }} <a href="{{ vide }}">{{ textes.pdf_vide | tr(lang) }}</a></p>
+  <div class="pdf-pret" hidden tabindex="-1">
+    <h2>{{ textes.pdf_titre | tr(lang) }}</h2>
+    <ol>
+      <li><p>{{ textes.pdf_etape1 | tr(lang) }}</p><p class="boutons"><a class="bouton telecharger">{{ textes.pdf_telecharger | tr(lang) }}</a><button class="bouton clair partager" type="button" hidden>{{ textes.pdf_partager | tr(lang) }}</button></p></li>
+      <li><p>{{ textes.pdf_etape2 | tr(lang) }} <strong>{{ adresse }}</strong>.</p><p class="boutons"><a class="bouton clair ecrire" href="mailto:{{ adresse }}">{{ textes.pdf_ecrire | tr(lang) }}</a></p></li>
+      <li><p>{{ textes.pdf_etape3 | tr(lang) }}</p></li>
+    </ol>
+  </div>
+  <p class="avis pdf-echec" hidden role="alert">{{ textes.pdf_echec | tr(lang) }} <a href="{{ vide }}">{{ textes.pdf_vide | tr(lang) }}</a></p>
+  {% else %}
   <button class="bouton" type="submit">{{ textes.envoyer | tr(lang) }}</button>
   <p class="aide">{{ textes.explication_envoi | tr(lang) }}</p>
   <div class="secours" hidden><p>{{ textes.rien_ouvert | tr(lang) }} <a href="mailto:{{ adresse }}">{{ adresse }}</a></p><textarea readonly rows="9" aria-label="{{ textes.rien_ouvert | tr(lang) }}"></textarea></div>
+  {% endif %}
 </form>

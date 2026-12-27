@@ -16,7 +16,9 @@
 
 ## Ce qui est nouveau
 
-- Les pages « Demander un stand », « Partenaires », « Devenir bénévole » et la FAQ. Le comité veut-il recevoir ces demandes par e-mail ?
+- Les pages « Partenaires », « Devenir bénévole » et la FAQ. Le comité veut-il recevoir ces demandes par e-mail ?
+- La page « Demander un stand » complète le PDF officiel. L'exposant l'envoie lui-même aux réservations.
+- La page « Je suis brocanteur » et le plan interactif.
 - La FAQ ne contient que des réponses trouvées sur le site actuel, plus l'entrée gratuite, annoncée par la presse.
 - Questions encore sans réponse, à ajouter à la FAQ : chiens, accès en chaise roulante, toilettes, paiement par carte, prix des parkings, parking vélos.
 
@@ -30,3 +32,14 @@
 ## Ce qui reste à vérifier à la main
 
 - Les liens vers d'autres sites (partenaires, dessinateurs, Facebook, presse) ont été repris tels quels, sans pouvoir être testés.
+
+## Le plan, les zones et l'accès des exposants
+
+- **Zones A et B** : leur limite est un peu à l'ouest de la rue de Geugnet sur le plan des secteurs. Donner le numéro de maison exact.
+- **Zones D et E** : les deux plans se contredisent. Le plan des secteurs place E tout au bout de la rue Maniette, le plan 2026 l'étend jusque vers la rue Sainte-Wivinne. Le site suit le plan des secteurs.
+- **Zone H** : jusqu'où descend-elle dans la rue Sainte-Wivinne ?
+- **Lettres K et L** : elles n'existent sur aucun plan. Est-ce voulu ?
+- **Toilettes, bars, parkings, bus** : relevés sur le plan 2026, à quelques dizaines de mètres près. Corriger les positions dans `reglages/plan.yml`.
+- **Entrées des exposants** : ce sont celles de 2024, publiées par la DH. Y a-t-il une entrée conseillée par zone ? Où garer son véhicule après le déchargement ?
+- **Formulaire PDF** : il ne prévoit pas de case pour les chapiteaux ni pour les riverains. Le site demande de l'écrire dans les remarques.
+- **Formulaire 2027** : le site remplit celui de 2026, avec l'année 2027. Remplacer le PDF dès que le nouveau existe.

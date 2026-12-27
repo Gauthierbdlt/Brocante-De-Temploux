@@ -224,6 +224,7 @@ article.cadre > * + * { margin-top: 32px; }
 .texte tbody tr + tr td, .texte th + th, .texte thead:has(th:not(:empty)) + tbody td { border-top: 1px solid var(--trait); }
 .texte thead th { border-top: 0 !important; }
 .texte td:first-child { color: var(--encre); font-weight: 600; }
+.texte td a { overflow-wrap: anywhere; }
 
 .galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
 .galerie a, .mosaique a, .affiches a { display: block; border-radius: var(--rond-petit); overflow: hidden; background: var(--doux); }
@@ -287,6 +288,82 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .estimation small { flex-basis: 100%; margin-top: 6px; font-size: .9375rem; }
 .formulaire .bouton { justify-self: start; }
 
+/* ---------- Demande de stand : deux champs par ligne, PDF prêt ---------- */
+.formulaire:has(.moitie) { grid-template-columns: 1fr 1fr; align-items: end; }
+.formulaire:has(.moitie) > :not(.moitie) { grid-column: 1 / -1; }
+.formulaire .moitie { align-self: start; }
+.formulaire h2 { font-size: 1.65rem; }
+.formulaire h2:not(:first-child) { margin-top: 14px; }
+.formulaire [type=submit]:disabled { opacity: .6; }
+.pdf-pret { padding: 28px; border-radius: var(--rond); background: #d3ebcb; color: var(--encre); }
+.pdf-pret[hidden], .pdf-echec[hidden] { display: none; }
+.pdf-pret ol { display: grid; gap: 20px; margin-top: 18px; padding-left: 1.3em; list-style: decimal; }
+.pdf-pret li::marker { font-weight: 700; }
+.pdf-pret .boutons { margin-top: 10px; }
+.pdf-pret .clair { background: var(--fond); }
+.pdf-pret [hidden] { display: none; }
+.pdf-pret strong { overflow-wrap: anywhere; }
+
+/* ---------- Plan interactif ---------- */
+.plan > h2 { margin: 64px 0 20px; }
+.plan .aide { margin-top: 12px; }
+.filtres legend { padding: 0; margin-bottom: 10px; color: var(--encre); font-weight: 600; }
+.filtres[hidden], .plan-carte [hidden] { display: none; }
+.filtres label { display: inline-block; margin: 0 6px 8px 0; cursor: pointer; }
+.filtres input { position: absolute; opacity: 0; }
+.filtres span { display: block; padding: 10px 18px; border: 1.5px solid var(--bord); border-radius: 99px; color: var(--encre); font-weight: 600; line-height: 1.3; }
+.filtres :checked + span { border-color: var(--encre); background: var(--encre); color: #fff; }
+.filtres :focus-visible + span { outline: 3px solid #2264c9; outline-offset: 2px; }
+.plan-carte { position: relative; margin-top: 8px; border-radius: var(--rond); background: #eaf3df; overflow: hidden; }
+.plan-vue { max-height: min(78vh, 720px); overflow: auto; overscroll-behavior-x: contain; }
+.plan-vue svg { display: block; width: 100%; max-width: none; height: auto; }
+.plan-vue:focus-visible { outline-offset: -4px; }
+.plan path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.plan .batiments { fill: #d5ddc6; }
+.plan .chemin { stroke: #cfdcbd; stroke-width: 5; }
+.plan .rue { stroke: #fff; stroke-width: 13; }
+.plan .grande { stroke: #fff; stroke-width: 26; }
+.plan .trace { stroke: var(--teinte); stroke-width: 19; cursor: pointer; }
+.plan .trace.choisi { stroke: var(--encre); stroke-width: 27; }
+.teinte-0 { --teinte: #cf2a1e; --sur-teinte: #fff; }
+.teinte-1 { --teinte: #2264c9; --sur-teinte: #fff; }
+.teinte-2 { --teinte: #ffc52e; --sur-teinte: #2b1b33; }
+.teinte-3 { --teinte: #1f7a4a; --sur-teinte: #fff; }
+.teinte-4 { --teinte: #7a3f9e; --sur-teinte: #fff; }
+.plan .noms text { fill: #51445a; stroke: #eaf3df; stroke-width: 6; paint-order: stroke; font: 600 25px Texte, sans-serif; text-anchor: middle; }
+.plan svg a { cursor: pointer; }
+.plan svg a:focus-visible { outline: 0; }
+.plan svg a:focus-visible :is(circle, rect), .plan svg a.choisi :is(circle, rect) { stroke: var(--encre); stroke-width: 9; }
+.plan svg .lettre rect { fill: var(--teinte); stroke: #fff; stroke-width: 5; }
+.plan svg .lettre text { fill: var(--sur-teinte); font: 750 42px Titres, sans-serif; text-anchor: middle; }
+.plan .lieu circle { fill: #fff; stroke: #51445a; stroke-width: 3; }
+.plan .lieu text { fill: var(--encre); font: 750 24px Texte, sans-serif; text-anchor: middle; }
+.plan .lieu.parking circle { fill: #cfe3fb; }
+.plan .lieu.wc circle { fill: #f4f1f8; }
+.plan .lieu.manger circle { fill: #ffe6a3; }
+.plan .lieu.entree circle { fill: var(--encre); }
+.plan .lieu.entree use { color: #fff; }
+.plan .lieu use { color: var(--encre); }
+.plan .moi circle { fill: #2264c9; stroke: #fff; stroke-width: 6; }
+.plan .moi .halo { fill: rgb(34 100 201 / .2); stroke: none; }
+.plan-outils { position: absolute; top: 14px; right: 14px; display: grid; gap: 8px; }
+.plan-outils .rond, .plan .situer { background: #fff; box-shadow: 0 2px 10px rgb(43 27 51 / .2); }
+.plan .situer { position: absolute; top: 14px; left: 14px; display: inline-flex; }
+.plan-fiche { position: absolute; left: 14px; bottom: 14px; display: flex; align-items: start; gap: 12px; width: min(400px, 100% - 28px); padding: 18px 16px 18px 20px; border-radius: 20px; background: #fff; box-shadow: 0 6px 28px rgb(43 27 51 / .25); }
+.plan-fiche > div { display: flex; gap: 14px; flex: 1; flex-wrap: wrap; }
+.plan-fiche > div > div { flex: 1; min-width: 200px; }
+.plan-fiche .aide { margin-top: 0; }
+.zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+.zones li { display: flex; gap: 16px; padding: 20px; border-radius: var(--rond); background: var(--doux); }
+.plan b.lettre { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--teinte); color: var(--sur-teinte); font: 750 1.6rem/1 Titres, sans-serif; }
+.marque-zone { width: fit-content; margin-block: 4px; padding: 3px 12px; border-radius: 99px; background: var(--soleil); color: var(--encre); font-weight: 600; }
+.zones .aide, .plan-fiche .aide { margin-top: 0; font-size: .9375rem; }
+.zones a, .lieux a, .plan-fiche a { display: inline-block; padding-block: 6px; font-weight: 600; }
+.lieux { columns: 330px; column-gap: 36px; }
+.lieux > div { break-inside: avoid; margin-bottom: 30px; }
+.lieux li strong, .plan-fiche > div > strong { display: block; flex-basis: 100%; }
+.lieux li { padding: 12px 0; border-bottom: 1px solid var(--trait); }
+
 .recherche { max-width: 720px; }
 .recherche label { color: var(--encre); font-weight: 600; }
 .recherche .liste { margin-top: 20px; }
@@ -340,6 +417,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .videos img { width: 110px; height: 84px; }
 }
 @media (max-width: 480px) {
+  .formulaire:has(.moitie) { grid-template-columns: 1fr; }
   .dessinateurs li { grid-template-columns: 72px minmax(0, 1fr); gap: 16px; }
   .dessinateurs img { width: 72px; height: 72px; }
   .affiches { grid-template-columns: 1fr 1fr; }

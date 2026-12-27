@@ -10,7 +10,7 @@ bouton_visite: Plan my visit
 choix_titre: You're coming to…
 choix:
   - { titre: Hunt for treasures, texte: "Crockery, toys, books, enamel signs", lien: contact-and-other-information.html, image: photos/65.jpg }
-  - { titre: Sell, texte: "Rules, prices and stand requests", lien: booking.html, image: photos/39.jpg }
+  - { titre: Sell, texte: "The exhibitors' guide, from booking to departure", lien: i-am-an-exhibitor.html, image: photos/39.jpg }
   - { titre: Spend the day as a family, texte: "Bricks, comics and a baby stop", lien: programme-en.html, image: brick-mania/image4.jpg }
   - { titre: Lend a hand, texte: "Join the 900 volunteers", lien: volunteer.html, image: village/dscf0093.jpg }
 deroule_titre: From Friday evening to Sunday evening

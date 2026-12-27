@@ -37,6 +37,9 @@ questions:
           At the [campsite](campsite.html), or in a hotel in or around Namur, listed on [namurtourisme.be](http://www.namurtourisme.be).
   - theme: Having a stand
     liste:
+      - question: How do I reach my stand?
+        reponse: |
+          By the Chaussée de Nivelles or the Route de Spy, with your pass, from Friday 6 p.m. The [exhibitors' guide](i-am-an-exhibitor.html) shows the zones on a map.
       - question: How much does a location cost?
         reponse: |
           In 2026: €5.50 per m² for one day, €9.50 per m² for two days. In a marquee, €10 per metre of table for one day and €18 for two days.

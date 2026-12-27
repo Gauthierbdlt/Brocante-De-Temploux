@@ -37,6 +37,9 @@ questions:
           Op de [camping](camping-nl.html), of in een hotel in en rond Namen, te vinden op [namurtourisme.be](http://www.namurtourisme.be).
   - theme: Een stand hebben
     liste:
+      - question: Hoe bereik ik mijn stand?
+        reponse: |
+          Via de Chaussée de Nivelles of de Route de Spy, met uw doorgangsbewijs, vanaf vrijdag 18 uur. De [gids voor standhouders](ik-ben-standhouder.html) toont de zones op een plan.
       - question: Hoeveel kost een standplaats?
         reponse: |
           In 2026: € 5,50 per m² voor één dag, € 9,50 per m² voor twee dagen. In een tent € 10 per meter tafel voor één dag en € 18 voor twee dagen.
