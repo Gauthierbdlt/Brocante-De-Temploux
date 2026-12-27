@@ -1,0 +1,18 @@
+# LA PROCHAINE ÉDITION
+# Chaque année, changez ces trois lignes : tout le site se met à jour.
+numero: 48
+samedi: 2027-08-21
+dimanche: 2027-08-22
+
+# Les éditions suivantes (samedi de chaque week-end)
+suivantes:
+  - { samedi: 2028-08-19, dimanche: 2028-08-20 }
+  - { samedi: 2029-08-18, dimanche: 2029-08-19 }
+  - { samedi: 2030-08-17, dimanche: 2030-08-18 }
+  - { samedi: 2031-08-16, dimanche: 2031-08-17 }
+  - { samedi: 2032-08-21, dimanche: 2032-08-22 }
+
+# Mettez « true » quand le programme de la prochaine édition est connu.
+# Tant que c'est « false », le site précise que le programme affiché est celui de l'an passé.
+programme_confirme: false
+programme_affiche: 2026

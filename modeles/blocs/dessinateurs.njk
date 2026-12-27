@@ -1,0 +1,9 @@
+{% if textes.note_dessinateurs[lang] %}<p class="avis">{{ textes.note_dessinateurs | tr(lang) }}</p>{% endif %}
+<ul class="dessinateurs">
+  {% for d in dessinateurs %}<li>
+    <img src="images/dessinateurs/{{ d.photo }}" alt="{{ d.nom }}">
+    <div><h3><a href="{{ d.lien }}">{{ d.nom }}</a></h3>
+    <p class="etiquette">{{ textes[d.jours] | tr(lang) }}</p>
+    <div lang="fr">{{ d.texte | paragraphes | safe }}</div></div>
+  </li>{% endfor %}
+</ul>

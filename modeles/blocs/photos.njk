@@ -1,0 +1,3 @@
+<div class="mosaique">
+  {% for p in photos %}<a href="images/photos/{{ p.image }}" data-photo><img src="images/photos/{{ p.image }}" alt="{{ p.texte }}"></a>{% endfor %}
+</div>

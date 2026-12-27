@@ -1,0 +1,15 @@
+# LES PARTENAIRES
+# Pour en ajouter un : copiez un bloc, déposez le logo dans contenu/images/partenaires.
+- { nom: VivaCité, logo: logo-vicacite-2.png, lien: "https://www.rtbf.be/vivacite" }
+- { nom: L'Avenir, logo: logo-lavenir.png, lien: "https://www.lavenir.net/" }
+- { nom: Boukè, logo: logo-bouke.png, lien: "https://www.bouke.media/" }
+- { nom: Delcampe, logo: logo-delcampe-2.jpg, lien: "https://www.delcampe.net/fr/collections/" }
+- { nom: Rops, logo: logo-rops.png, lien: "https://www.rops.be/" }
+- { nom: Ibis Styles Namur, logo: ibis-styles-2019.jpg, lien: "https://all.accor.com/hotel/B6A4/index.fr.shtml" }
+- { nom: Fiat, logo: logo-fiat-2.jpg, lien: "https://www.fiat.be/" }
+- { nom: Haacht, logo: logo-haacht.jpg, lien: "http://www.haacht.com/fr-BE" }
+- { nom: Payperpot, logo: logo-payperpot-2.png, lien: "https://www.payperpot.eu/" }
+- { nom: Rekwup, logo: logo-rekwup.png, lien: "https://www.rekwup.be/" }
+- { nom: Ville de Namur, logo: logo-ville-de-namur.jpg, lien: "http://www.ville.namur.be/" }
+- { nom: Intermarché Spy, logo: logo-intermarche.png, lien: "https://www.facebook.com/intermarchespy45/" }
+- { nom: Visit Wallonia, logo: logo-visitwallonia.png, lien: "" }

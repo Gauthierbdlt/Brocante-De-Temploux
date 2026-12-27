@@ -1,0 +1,3 @@
+<ul class="cartes">
+  {% for c in cartes %}<li><a href="{{ c.lien }}">{% if c.image %}<img src="images/{{ c.image }}" alt="">{% endif %}<h3>{{ c.titre }}</h3><p>{{ c.texte }}</p></a></li>{% endfor %}
+</ul>

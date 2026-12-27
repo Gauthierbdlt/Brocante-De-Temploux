@@ -1,0 +1,123 @@
+{%- set t = textes -%}
+{%- set pages = collections.pages -%}
+{%- set url_page = page.url | replace("/", "") or "index.html" -%}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% if cle == "index" %}{{ titre_onglet }}{% else %}{{ titre }} | {{ site.nom }}{% endif %}</title>
+  <meta name="description" content="{{ description or intro }}">
+  <meta name="theme-color" content="{% if cle == 'index' %}#bfe4f6{% else %}#ffffff{% endif %}">
+  {% if site.mode_projet %}<meta name="robots" content="noindex">{% endif %}
+  <link rel="canonical" href="{{ site.adresse_web }}{{ url_page }}">
+  {% for l in ["fr", "en", "nl"] %}<link rel="alternate" hreflang="{{ l }}" href="{{ site.adresse_web }}{{ cle | lien(l, pages) }}">
+  {% endfor %}<link rel="alternate" hreflang="x-default" href="{{ site.adresse_web }}{{ cle | lien('fr', pages) }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ site.nom }}">
+  <meta property="og:title" content="{{ titre_onglet or titre }}">
+  <meta property="og:description" content="{{ description or intro }}">
+  <meta property="og:url" content="{{ site.adresse_web }}{{ url_page }}">
+  <meta property="og:image" content="{{ site.adresse_web }}images/{{ image or 'photos/3.jpg' }}">
+  <link rel="icon" href="style/icone.svg" type="image/svg+xml">
+  <link rel="preload" href="polices/titres.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style/site.css">
+  <script src="style/site.js" defer></script>
+  {% if cle == "index" %}<script type="application/ld+json">
+  {{ {
+    "@context": "https://schema.org", "@type": "Event",
+    name: (edition.numero | ordinal(lang)) + " " + site.nom,
+    startDate: (edition.samedi | iso) + "T07:00:00+02:00", endDate: (edition.dimanche | iso) + "T18:00:00+02:00",
+    eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    isAccessibleForFree: true, description: description, image: site.adresse_web + "images/photos/3.jpg", url: site.adresse_web,
+    location: { "@type": "Place", name: "Temploux", address: { "@type": "PostalAddress", streetAddress: "Rue Lieutenant-Colonel Maniette 5", postalCode: "5020", addressLocality: "Temploux", addressCountry: "BE" }, geo: { "@type": "GeoCoordinates", latitude: site.gps.latitude, longitude: site.gps.longitude } },
+    organizer: { "@type": "Organization", name: site.association, email: site.email, telephone: site.telephone, url: site.adresse_web }
+  } | json | safe }}
+  </script>{% endif %}
+</head>
+<body class="page-{{ cle }}">
+  <a class="evitement" href="#contenu">{{ t.aller_contenu | tr(lang) }}</a>
+  {% if site.mode_projet %}<aside class="bandeau-projet">{{ t.projet | tr(lang) }} <a href="{{ site.site_officiel }}">temploux.be/brocante</a></aside>{% endif %}
+
+  <header class="entete">
+    <a class="marque" href="{{ 'index' | lien(lang, pages) }}">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><use href="#logo"/></svg>
+      <span>Brocante <b>de Temploux</b></span>
+    </a>
+    <nav class="navigation" aria-label="{{ t.menu | tr(lang) }}">
+      {% for groupe in navigation %}
+      <details name="menu">
+        <summary>{{ groupe.titre | tr(lang) }}</summary>
+        <ul>
+          {% for nom in groupe.pages %}{% set p = nom | trouver(lang, pages) %}
+          <li><a href="{{ nom | lien(lang, pages) }}"{% if nom == cle %} aria-current="page"{% endif %}>{{ p.data.menu or p.data.titre }}</a></li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endfor %}
+    </nav>
+    <div class="outils">
+      <a class="rond" href="{{ 'recherche' | lien(lang, pages) }}" aria-label="{{ t.rechercher | tr(lang) }}"><svg class="ico" aria-hidden="true"><use href="#i-loupe"/></svg></a>
+      <div class="langues" role="group" aria-label="{{ t.langue | tr(lang) }}">
+        {% for l in ["fr", "nl", "en"] %}<a href="{{ cle | lien(l, pages) }}" lang="{{ l }}" hreflang="{{ l }}"{% if l == lang %} aria-current="true"{% endif %}>{{ l | upper }}</a>{% endfor %}
+      </div>
+      <a class="bouton petit" href="{{ 'reserver' | lien(lang, pages) }}">{{ t.reserver | tr(lang) }}</a>
+    </div>
+  </header>
+
+  <main id="contenu" tabindex="-1">
+    {% block contenu %}{{ content | safe }}{% endblock %}
+  </main>
+
+  <footer class="pied">
+    {% include "village.njk" %}
+    <div class="pied-fond">
+      <div class="cadre pied-grille">
+        <div>
+          <h2>{{ t.contact | tr(lang) }}</h2>
+          <address>{{ site.association }}<br>{{ site.rue }}<br>{{ site.code_postal }} {{ site.localite }}</address>
+          <p><a href="tel:{{ site.telephone_lien }}">{{ site.telephone }}</a><br><a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
+          <p><a href="{{ site.facebook }}">Facebook</a></p>
+        </div>
+        {% for groupe in navigation %}
+        <div>
+          <h2>{{ groupe.titre | tr(lang) }}</h2>
+          <ul>{% for nom in groupe.pages %}{% set p = nom | trouver(lang, pages) %}<li><a href="{{ nom | lien(lang, pages) }}">{{ p.data.menu or p.data.titre }}</a></li>{% endfor %}</ul>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="cadre droits">© {{ site.association }} {{ t.droits | tr(lang) }}</p>
+    </div>
+  </footer>
+
+  <nav class="barre" aria-label="{{ t.menu | tr(lang) }}">
+    {% for b in [["index", "accueil", "maison"], ["programme", "programme", "fanion"], ["venir", "venir", "repere"], ["reservations", "exposer", "stand"]] %}
+    <a href="{{ b[0] | lien(lang, pages) }}"{% if b[0] == cle %} aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-{{ b[2] }}"/></svg>{{ t[b[1]] | tr(lang) }}</a>
+    {% endfor %}
+    <button type="button" data-ouvre="feuille-menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>{{ t.menu | tr(lang) }}</button>
+  </nav>
+
+  <dialog class="feuille" id="feuille-menu" aria-label="{{ t.menu | tr(lang) }}">
+    <div class="feuille-tete">
+      <button class="rond" type="button" data-ferme aria-label="{{ t.fermer | tr(lang) }}"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button>
+      <strong>{{ t.menu | tr(lang) }}</strong>
+      <a class="rond" href="{{ 'recherche' | lien(lang, pages) }}" aria-label="{{ t.rechercher | tr(lang) }}"><svg class="ico" aria-hidden="true"><use href="#i-loupe"/></svg></a>
+    </div>
+    <div class="segments" role="group" aria-label="{{ t.langue | tr(lang) }}">
+      {% for l in [["fr", "Français"], ["nl", "Nederlands"], ["en", "English"]] %}<a href="{{ cle | lien(l[0], pages) }}" lang="{{ l[0] }}"{% if l[0] == lang %} aria-current="true"{% endif %}>{{ l[1] }}</a>{% endfor %}
+    </div>
+    {% for groupe in navigation %}
+    <h2>{{ groupe.titre | tr(lang) }}</h2>
+    <ul class="liste">{% for nom in groupe.pages %}{% set p = nom | trouver(lang, pages) %}<li><a href="{{ nom | lien(lang, pages) }}"{% if nom == cle %} aria-current="page"{% endif %}>{{ p.data.menu or p.data.titre }}</a></li>{% endfor %}</ul>
+    {% endfor %}
+  </dialog>
+
+  <dialog class="visionneuse" id="visionneuse" aria-label="{{ t.agrandir | tr(lang) }}">
+    <button class="rond" type="button" data-ferme aria-label="{{ t.fermer | tr(lang) }}"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button>
+    <figure><img alt=""><figcaption></figcaption></figure>
+    <button class="rond prec" type="button" aria-label="{{ t.precedente | tr(lang) }}"><svg class="ico" aria-hidden="true"><use href="#i-gauche"/></svg></button>
+    <button class="rond suiv" type="button" aria-label="{{ t.suivante | tr(lang) }}"><svg class="ico" aria-hidden="true"><use href="#i-droite"/></svg></button>
+  </dialog>
+  {% include "icones.njk" %}
+</body>
+</html>

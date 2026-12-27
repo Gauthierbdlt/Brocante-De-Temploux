@@ -1,0 +1,3 @@
+<ul class="affiches">
+  {% for a in affiches %}<li><a href="images/affiches/{{ a.image }}" data-photo><img src="images/affiches/{{ a.image }}" alt="{{ textes.affiche | tr(lang) }} {{ a.annee }}"></a><strong>{{ a.annee }}</strong>{% if a.auteur %}<span>{{ textes.affiche_de | tr(lang) }} {{ a.auteur }}</span>{% endif %}</li>{% endfor %}
+</ul>
