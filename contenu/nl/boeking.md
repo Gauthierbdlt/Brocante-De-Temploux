@@ -34,7 +34,7 @@ description: Een standplaats reserveren op de Brocante de Temploux. Prijzen per 
 ## Hoe reserveren
 
 1. Lees de regels hieronder aandachtig.
-2. Vul het [boekingsformulier 2026 (PDF)](documents/nl-temploux-reservation-2026.pdf) in. Het [plan van de sectoren van het circuit (PDF)](documents/plan-brocante-expo-a3.pdf) helpt u op weg.
+2. Vul [uw reserveringspdf online](stand-reserveren.html) in, of het [lege formulier 2026 (PDF)](documents/nl-temploux-reservation-2026.pdf) met de hand. Het [plan van de zones](plan-nl.html) en het [plan van de sectoren van het circuit (PDF)](documents/plan-brocante-expo-a3.pdf) helpen u op weg.
 3. Stuur het per e-mail naar [reservations.brocante@temploux.be](mailto:reservations.brocante@temploux.be) of per post: place du 150ème Anniversaire, 5020 Temploux.
 
 Vanaf 1 maart kunt u ons elke woensdag telefonisch bereiken van 17.30 tot 19 uur op [+32 (0)81 56 73 17](tel:+3281567317).

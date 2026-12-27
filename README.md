@@ -57,13 +57,19 @@ Trois pièges à éviter :
 
 Pour un PDF, déposez-le dans `contenu/documents` et faites un lien vers `documents/nom-du-fichier.pdf`.
 
+### Déplacer un lieu ou une zone sur le plan
+
+Les toilettes, parkings, bars et textes des zones sont dans `reglages/plan.yml`. Pour déplacer un lieu, faites un clic droit au bon endroit dans Google Maps, copiez les deux nombres et remplacez ceux du fichier.
+
 ## Chaque année
 
 1. `reglages/edition.yml` : le numéro, les deux dates, et `programme_confirme: true` quand le programme est connu.
 2. `reservations.md`, `booking.md`, `boeking.md` : prix, dates, formulaires PDF.
-3. `reglages/dessinateurs.yml` et les pages du programme.
-4. `reglages/affiches.yml` : la nouvelle affiche.
-5. `plan.md` : le nouveau plan.
+3. Le nouveau formulaire PDF : déposez-le dans `contenu/documents`, puis changez son nom dans `reglages/formulaire_pdf.yml`. Si la mise en page du PDF a bougé, les positions des réponses sont dans ce même fichier.
+4. `je-suis-brocanteur.md` et ses traductions : les accès au circuit.
+5. `reglages/dessinateurs.yml` et les pages du programme.
+6. `reglages/affiches.yml` : la nouvelle affiche.
+7. `plan.md` : le nouveau plan, et `reglages/plan.yml` : les lieux.
 
 ## Le jour de la mise en ligne officielle
 
@@ -84,6 +90,8 @@ npm run build    # site complet dans dist/
 - `modeles/` contient la mise en page (Nunjucks), `modeles/blocs/` les éléments réutilisables qu'une page appelle avec `blocs: [galerie]`.
 - La construction s'arrête si une image, une page ou un document lié n'existe pas.
 - Les formulaires préparent un e-mail dans la messagerie du visiteur, sans serveur. Pour brancher un service d'envoi, tout se passe dans `style/site.js`, partie « Formulaires ».
+- La demande de stand remplit le PDF officiel dans le navigateur avec [pdf-lib](https://pdf-lib.js.org/) (licence MIT). Cela demande un serveur : `npm run voir` suffit, un double-clic sur la page non.
+- Le plan est un dessin SVG construit à partir de `reglages/plan_fond.json` (rues et bâtiments OpenStreetMap, licence ODbL : gardez la mention sous le plan). Le tracé des zones y est, en mètres.
 - Polices Bricolage Grotesque et Figtree (licence OFL), hébergées avec le site. Aucun cookie, aucun traceur.
 
 Les points à faire confirmer par le comité sont dans [A-VERIFIER.md](A-VERIFIER.md).

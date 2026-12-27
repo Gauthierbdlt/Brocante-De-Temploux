@@ -18,6 +18,7 @@ export default function (config) {
   }
   config.addPassthroughCopy({ style: "style" });
   config.addPassthroughCopy({ cloudflare: "/" });
+  config.addPassthroughCopy({ "node_modules/pdf-lib/dist/pdf-lib.min.js": "style/pdf-lib.min.js" });
   config.addWatchTarget("style");
 
   // « 21 & 22 août 2027 »
@@ -70,6 +71,10 @@ export default function (config) {
   };
   config.addFilter("trouver", (cle, langue, pages) => trouver(pages, langue, cle));
   config.addFilter("lien", (cle, langue, pages) => trouver(pages, langue, cle).url.slice(1) || "index.html");
+
+  // Place un point [latitude, longitude] sur le plan du village.
+  config.addFilter("surPlan", ([latitude, longitude], o) =>
+    [Math.round((longitude - o.longitude) * o.mx), Math.round((o.latitude - latitude) * o.my)]);
 
   // Le nom du fichier donne l'adresse : contenu/fr/camping.md devient camping.html.
   config.addGlobalData("eleventyComputed", {

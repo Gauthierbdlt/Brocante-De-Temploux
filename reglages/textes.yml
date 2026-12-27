@@ -63,3 +63,25 @@ recherche_vide: { fr: "Aucune page trouvée. Essayez un autre mot.", en: "No pag
 devenir_partenaire: { fr: Devenir partenaire, en: Become a partner, nl: Partner worden }
 merci_partenaires: { fr: "Ils soutiennent la brocante", en: "They support the flea market", nl: "Zij steunen de brocante" }
 introuvable: { fr: Cette page n'est plus sur le stand., en: This page is no longer on the stand., nl: Deze pagina ligt niet meer op de kraam. }
+pdf_bouton: { fr: Compléter mon PDF, en: Fill in my PDF, nl: Mijn pdf invullen }
+pdf_explication:
+  fr: "Vos réponses sont écrites dans le formulaire officiel, directement sur votre appareil. Rien n'est envoyé ni enregistré par ce site."
+  en: "Your answers are written into the official form, directly on your device. This site sends and stores nothing."
+  nl: "Uw antwoorden worden in het officiële formulier geschreven, rechtstreeks op uw toestel. Deze site verstuurt of bewaart niets."
+pdf_titre: { fr: Votre formulaire est prêt, en: Your form is ready, nl: Uw formulier is klaar }
+pdf_etape1: { fr: "Téléchargez-le et relisez-le.", en: "Download it and check it.", nl: "Download het en lees het na." }
+pdf_etape2: { fr: "Joignez-le à un e-mail envoyé à", en: "Attach it to an email sent to", nl: "Voeg het toe aan een e-mail naar" }
+pdf_etape3: { fr: "Attendez la confirmation de l'organisation : elle seule réserve votre place.", en: "Wait for the organisers' confirmation: only this books your place.", nl: "Wacht op de bevestiging van de organisatie: pas dan is uw plaats gereserveerd." }
+pdf_telecharger: { fr: Télécharger le PDF, en: Download the PDF, nl: Pdf downloaden }
+pdf_partager: { fr: Partager le PDF, en: Share the PDF, nl: Pdf delen }
+pdf_ecrire: { fr: "Écrire l'e-mail", en: Write the email, nl: E-mail schrijven }
+pdf_corps:
+  fr: "Bonjour,\n\nVous trouverez en pièce jointe mon formulaire de réservation pour la Brocante de Temploux.\n\nBien à vous,\n"
+  en: "Hello,\n\nPlease find attached my booking form for the Temploux Flea Market.\n\nKind regards,\n"
+  nl: "Hallo,\n\nIn bijlage vindt u mijn reserveringsformulier voor de Brocante de Temploux.\n\nMet vriendelijke groeten,\n"
+pdf_echec:
+  fr: "Le PDF n'a pas pu être rempli. Téléchargez le formulaire vide et complétez-le à la main :"
+  en: "The PDF could not be filled in. Download the blank form and complete it by hand:"
+  nl: "De pdf kon niet worden ingevuld. Download het lege formulier en vul het met de hand in:"
+pdf_vide: { fr: Formulaire vide (PDF), en: Blank form (PDF), nl: Leeg formulier (pdf) }
+voir_zones: { fr: Voir les zones sur le plan, en: See the zones on the map, nl: De zones op het plan bekijken }

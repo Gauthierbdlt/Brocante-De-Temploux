@@ -37,6 +37,9 @@ questions:
           Au [camping](camping.html), ou dans un hôtel de Namur et des environs, à trouver sur [namurtourisme.be](http://www.namurtourisme.be).
   - theme: Tenir un stand
     liste:
+      - question: Comment rejoindre mon stand ?
+        reponse: |
+          Par la chaussée de Nivelles ou la route de Spy, avec votre laissez-passer, dès le vendredi 18 h. Le [guide du brocanteur](je-suis-brocanteur.html) montre les zones sur un plan.
       - question: Combien coûte un emplacement ?
         reponse: |
           En 2026 : 5,50 € par m² pour un jour, 9,50 € par m² pour deux jours. Sous chapiteau, 10 € par mètre de table pour un jour et 18 € pour deux jours.

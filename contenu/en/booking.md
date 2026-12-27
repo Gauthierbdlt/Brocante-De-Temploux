@@ -34,7 +34,7 @@ description: Book a location at the Temploux Flea Market. Prices per m², bookin
 ## How to book
 
 1. Read the rules below carefully.
-2. Fill in the [2026 booking form (PDF)](documents/en-temploux-reservation-2026.pdf). The [map of the circuit sectors (PDF)](documents/plan-brocante-expo-a3.pdf) helps you find your bearings.
+2. Fill in [your booking PDF online](book-a-stand.html), or the [blank 2026 form (PDF)](documents/en-temploux-reservation-2026.pdf) by hand. The [map of the zones](map.html) and the [map of the circuit sectors (PDF)](documents/plan-brocante-expo-a3.pdf) help you find your bearings.
 3. Return it by email to [reservations.brocante@temploux.be](mailto:reservations.brocante@temploux.be) or by post: place du 150ème Anniversaire, 5020 Temploux, Belgium.
 
 From 1 March, a hotline is available every Wednesday from 5.30 p.m. to 7 p.m. on [+32 (0)81 56 73 17](tel:+3281567317).

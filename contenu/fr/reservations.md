@@ -34,7 +34,7 @@ description: Réserver un emplacement à la Brocante de Temploux. Prix au m², c
 ## Comment réserver
 
 1. Lisez attentivement les règles ci-dessous.
-2. Remplissez le [formulaire de réservation 2026 (PDF)](documents/fr-temploux-reservation-2026.pdf). Le [plan des secteurs du circuit (PDF)](documents/plan-brocante-expo-a3.pdf) vous aide à vous situer.
+2. Complétez [votre PDF de réservation en ligne](reserver-un-stand.html), ou le [formulaire vide 2026 (PDF)](documents/fr-temploux-reservation-2026.pdf) à la main. Le [plan des zones](plan.html) et le [plan des secteurs du circuit (PDF)](documents/plan-brocante-expo-a3.pdf) vous aident à vous situer.
 3. Renvoyez-le par e-mail à [reservations.brocante@temploux.be](mailto:reservations.brocante@temploux.be) ou par courrier postal : place du 150ème Anniversaire, 5020 Temploux.
 
 Permanences téléphoniques à partir du 1er mars, tous les mercredis de 17 h à 19 h, au [+32 (0)81 56 73 17](tel:+3281567317).

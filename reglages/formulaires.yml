@@ -1,19 +1,34 @@
 # LES FORMULAIRES
 # type : text, email, tel, number, textarea ou choix. Ajoutez « obligatoire: true » si nécessaire.
 # vers : reservations (e-mail des réservations) ou contact (e-mail général), voir site.yml
+# Le formulaire « stand » remplit le PDF officiel. « cases » donne la case du PDF cochée par chaque choix ;
+# les « nom » des champs correspondent aux positions écrites dans formulaire_pdf.yml.
 stand:
   vers: reservations
-  sujet: { fr: Demande de stand, en: Stand request, nl: Aanvraag stand }
-  calcul: true
+  pdf: true
+  sujet: { fr: Réservation d'un emplacement, en: Location booking, nl: Reservering standplaats }
   champs:
-    - { nom: situation, type: choix, obligatoire: true, titre: { fr: Vous êtes, en: You are, nl: U bent }, choix: [ { fr: "Riverain", en: "Village resident", nl: "Inwoner van Temploux" }, { fr: "Exposant de l'an passé, même emplacement", en: "Last year's exhibitor, same location", nl: "Exposant van vorig jaar, zelfde plaats" }, { fr: "Exposant de l'an passé, autre emplacement", en: "Last year's exhibitor, new location", nl: "Exposant van vorig jaar, andere plaats" }, { fr: "Nouvel exposant", en: "New exhibitor", nl: "Nieuwe exposant" } ] }
-    - { nom: formule, type: choix, obligatoire: true, titre: { fr: Formule, en: Option, nl: Formule }, prix: [deux_jours, un_jour, un_jour, chapiteau_deux_jours, chapiteau_un_jour], choix: [ { fr: "2 jours en rue", en: "2 days, street", nl: "2 dagen, straat" }, { fr: "Samedi en rue", en: "Saturday, street", nl: "Zaterdag, straat" }, { fr: "Dimanche en rue", en: "Sunday, street", nl: "Zondag, straat" }, { fr: "2 jours sous chapiteau", en: "2 days, marquee", nl: "2 dagen, tent" }, { fr: "Samedi sous chapiteau", en: "Saturday, marquee", nl: "Zaterdag, tent" } ] }
-    - { nom: surface, type: number, obligatoire: true, titre: { fr: "Surface en m² (ou mètres de table sous chapiteau)", en: "Area in m² (or metres of table in the marquee)", nl: "Oppervlakte in m² (of meter tafel in de tent)" } }
-    - { nom: objets, type: textarea, obligatoire: true, titre: { fr: "Ce que vous vendez", en: "What you sell", nl: "Wat u verkoopt" }, exemple: { fr: "Jouets anciens, vaisselle, livres…", en: "Old toys, crockery, books…", nl: "Oud speelgoed, servies, boeken…" } }
-    - { nom: nom, type: text, obligatoire: true, auto: name, titre: { fr: Prénom et nom, en: First and last name, nl: Voor- en achternaam } }
-    - { nom: email, type: email, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
-    - { nom: telephone, type: tel, obligatoire: true, auto: tel, titre: { fr: Téléphone, en: Phone, nl: Telefoon } }
-    - { nom: remarque, type: textarea, titre: { fr: Une remarque, en: Anything else, nl: Opmerking } }
+    - { groupe: { fr: Vous, en: You, nl: U } }
+    - { nom: situation, type: choix, obligatoire: true, titre: { fr: Vous êtes, en: You are, nl: U bent }, cases: [ancien, nouveau], choix: [ { fr: "Exposant présent l'année précédente", en: "An exhibitor from last year", nl: "Exposant van vorig jaar" }, { fr: "Nouvel exposant", en: "A new exhibitor", nl: "Nieuwe exposant" } ] }
+    - { nom: prenom, type: text, moitie: true, obligatoire: true, auto: given-name, titre: { fr: Prénom, en: First name, nl: Voornaam } }
+    - { nom: nom, type: text, moitie: true, obligatoire: true, auto: family-name, titre: { fr: Nom, en: Last name, nl: Naam } }
+    - { nom: rue, type: text, moitie: true, obligatoire: true, auto: address-line1, titre: { fr: Rue, en: Street, nl: Straat } }
+    - { nom: numero, type: text, moitie: true, obligatoire: true, titre: { fr: Numéro, en: House number, nl: Nummer } }
+    - { nom: code_postal, type: text, moitie: true, obligatoire: true, auto: postal-code, titre: { fr: Code postal, en: Postal code, nl: Postcode } }
+    - { nom: localite, type: text, moitie: true, obligatoire: true, auto: address-level2, titre: { fr: Localité, en: Town, nl: Plaats } }
+    - { nom: gsm, type: tel, moitie: true, obligatoire: true, auto: tel, titre: { fr: GSM, en: Mobile, nl: Gsm } }
+    - { nom: telephone, type: tel, moitie: true, titre: { fr: Téléphone fixe, en: Landline, nl: Vaste telefoon } }
+    - { nom: email, type: email, moitie: true, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
+    - { nom: tva, type: text, moitie: true, titre: { fr: "Numéro de TVA, si vous en avez un", en: "VAT number, if you have one", nl: "Btw-nummer, indien van toepassing" } }
+    - { groupe: { fr: Votre stand, en: Your stand, nl: Uw stand } }
+    - { nom: genre, type: choix, obligatoire: true, titre: { fr: Vous vendez, en: You sell, nl: U verkoopt }, cases: [brocante, collections, les_deux], choix: [ { fr: De la brocante, en: Bric-a-brac, nl: Brocante }, { fr: Des collections, en: Collections, nl: Verzamelingen }, { fr: Les deux, en: Both, nl: Allebei } ] }
+    - { nom: jours, type: choix, obligatoire: true, titre: { fr: Quand, en: When, nl: Wanneer }, cases: [deux_jours, samedi, dimanche], prix: [deux_jours, un_jour, un_jour], choix: [ { fr: "Les deux jours", en: "Both days", nl: "Beide dagen" }, { fr: "Samedi seulement, en zone J", en: "Saturday only, in zone J", nl: "Enkel zaterdag, in zone J" }, { fr: "Dimanche seulement, en zone J", en: "Sunday only, in zone J", nl: "Enkel zondag, in zone J" } ] }
+    - { nom: facade, type: number, moitie: true, obligatoire: true, min: 1, pas: 0.5, titre: { fr: Façade (m), en: Length (m), nl: Lengte (m) } }
+    - { nom: profondeur, type: number, moitie: true, obligatoire: true, min: 1, max: 3, pas: 0.5, titre: { fr: "Profondeur (1 à 3 m)", en: "Depth (1 to 3 m)", nl: "Diepte (1 tot 3 m)" } }
+    - { nom: circuits, type: text, titre: { fr: "Vos trois zones préférées, si vous venez deux jours", en: "Your three preferred zones, if you come both days", nl: "Uw drie voorkeurszones, als u beide dagen komt" }, exemple: { fr: "A, C, D", en: "A, C, D", nl: "A, C, D" }, aide_plan: true }
+    - { nom: collections, type: text, titre: { fr: "Vos collections, trois au maximum, séparées par des virgules", en: "Your collections, three at most, separated by commas", nl: "Uw verzamelingen, maximaal drie, gescheiden door komma's" }, exemple: { fr: "Cartes postales, jouets en tôle", en: "Postcards, tin toys", nl: "Postkaarten, blikken speelgoed" } }
+    - { nom: laissez_passer, type: number, obligatoire: true, min: 0, titre: { fr: "Nombre de laissez-passer, un par véhicule", en: "Number of passes, one per vehicle", nl: "Aantal doorgangsbewijzen, één per voertuig" } }
+    - { nom: remarque, type: textarea, maximum: 200, titre: { fr: "Remarques (riverain, place sous chapiteau, ancien emplacement…)", en: "Remarks (village resident, place in a marquee, previous location…)", nl: "Opmerkingen (inwoner, plaats in een tent, vorige standplaats…)" } }
 partenaire:
   vers: contact
   sujet: { fr: Proposition de partenariat, en: Partnership proposal, nl: Voorstel tot partnerschap }
