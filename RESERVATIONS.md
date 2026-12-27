@@ -43,6 +43,7 @@ Le petit programme garde la clé de Baserow. Dans une page du site, n'importe qu
 | `style/pdf-stand.js`, `style/pdf-outils.js` | remplit le PDF officiel | non |
 | `contenu/comite.njk`, `style/comite.js` | page du comité, export Excel | non |
 | `reglages/paiement.yml`, `style/paiement.js`, `style/payer.js` | paiement par QR code | non |
+| `style/payer.js` | page de paiement : QR code et PDF à télécharger | non |
 | `style/pdf-paiement.js`, `modeles/mail-paiement.njk` | PDF et e-mail de la demande de paiement | non |
 | `style/reservations-exemples.js` | demandes inventées | non |
 | `cloudflare/_worker.js/index.js` | aiguillage, et adresses en `.html` | non |
@@ -89,7 +90,18 @@ Dans Baserow, invitez la personne comme membre de l'espace, avec le rôle simple
 
 Invitez le compte du comité comme administrateur de l'espace, puis quittez l'espace. Le comité crée sa propre clé et la met dans Cloudflare à la place de l'ancienne, qui est à supprimer.
 
-### Envoyer les e-mails des demandes
+### Envoyer les e-mails depuis Baserow
+
+L'automatisation « E-mails de la brocante » contient deux workflows, à publier une fois la boîte d'envoi réglée :
+
+- **Nouvelle demande** : prévient le comité et confirme son numéro à l'exposant, dans sa langue.
+- **Demande de paiement** : quand vous cochez `envoyer_paiement` sur une demande au statut `a_payer` avec un montant, l'exposant reçoit le lien vers la page de paiement (QR code et PDF à télécharger). Baserow note la date et décoche la case. Si la demande n'est pas prête, la case se décoche et rien ne part.
+
+Dans chaque étape d'envoi, choisissez l'intégration SMTP (serveur, port, identifiant et mot de passe de la boîte) et l'adresse d'envoi. Après un changement, publiez de nouveau. Baserow ne peut pas joindre de fichier. N'activez pas aussi Brevo pour les mêmes e-mails : l'exposant les recevrait deux fois.
+
+Dans `demandes`, les colonnes `communication`, `montant_texte`, `estimation`, `statut_lisible`, `type_lisible`, `stand`, `bonjour` et `lien_paiement` sont des formules : ne les renommez pas. `estimation` reprend les prix de `reglages/site.yml` : changez-la en même temps. `lien_paiement` contient l'adresse du site : changez-la si le site déménage.
+
+### Envoyer les e-mails avec Brevo
 
 Pour que les e-mails partent seuls avec le PDF, créez un compte [Brevo](https://www.brevo.com/fr/), validez l'adresse d'envoi, puis ajoutez dans Cloudflare, au même endroit que la clé :
 
