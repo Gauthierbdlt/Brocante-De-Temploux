@@ -28,6 +28,13 @@ eleventyExcludeFromCollections: true
     <div class="champ"><label for="mot_de_passe">Mot de passe</label><input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required></div>
     <button class="bouton" type="submit">Ouvrir les réservations</button>
   </form>
+  <form class="formulaire connexion nouveau-mot-de-passe" hidden>
+    <h2>Choisissez votre mot de passe</h2>
+    <p>Vous l'utiliserez avec votre adresse e-mail pour ouvrir cette page.</p>
+    <div class="champ"><label for="premier">Mot de passe</label><input id="premier" name="premier" type="password" autocomplete="new-password" minlength="10" maxlength="72" aria-describedby="aide-premier" required><p class="aide" id="aide-premier">Au moins 10 caractères.</p></div>
+    <div class="champ"><label for="second">Le même, encore une fois</label><input id="second" name="second" type="password" autocomplete="new-password" minlength="10" maxlength="72" required></div>
+    <button class="bouton" type="submit">Enregistrer et ouvrir les réservations</button>
+  </form>
   <p class="erreur comite-erreur" role="alert"></p>
 
   <section class="tableau-demandes" hidden>

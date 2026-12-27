@@ -124,6 +124,15 @@ async function connecter(req: Request) {
   return repondre({ jeton });
 }
 
+async function choisirMotDePasse(req: Request, jeton: string) {
+  const { mot_de_passe: motDePasse } = await lireCorps(req);
+  if (typeof motDePasse !== "string" || motDePasse.length < 10 || new TextEncoder().encode(motDePasse).length > 72) {
+    throw new Refus(400, "Choisissez un mot de passe d'au moins 10 caractères, 72 au plus");
+  }
+  if (!await base.choisirMotDePasse(jeton, motDePasse)) throw new Refus(400, "Ce mot de passe est refusé. Choisissez-en un autre");
+  return repondre({ enregistre: true });
+}
+
 async function suivre(req: Request, numero: string) {
   const corps = await lireCorps(req);
   const changements = Object.fromEntries(Object.entries(corps).map(([nom, v]) =>
@@ -144,9 +153,10 @@ async function router(req: Request): Promise<Response> {
   if (appel === "POST connexion") return await connecter(req);
 
   // À partir d'ici, réservé au comité.
-  if (!["GET demandes", "PATCH demandes/n", "DELETE demandes/n"].includes(appel)) throw new Refus(404, "Adresse inconnue");
+  if (!["POST mot-de-passe", "GET demandes", "PATCH demandes/n", "DELETE demandes/n"].includes(appel)) throw new Refus(404, "Adresse inconnue");
   const jeton = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
   if (!await base.jetonValable(jeton)) throw new Refus(401, "Connectez-vous");
+  if (req.method === "POST") return await choisirMotDePasse(req, jeton);
   if (req.method === "GET") return repondre(await base.lister());
   if (req.method === "PATCH") return await suivre(req, numero);
   if (!await base.supprimer(numero)) throw new Refus(404, "Demande introuvable");

@@ -48,19 +48,21 @@ comite.html ────────┘                                     └�
 
 ## Passer au serveur de temploux.be
 
-Le site ne connaît ni la base ni son type : il appelle six adresses. Il suffit qu'un serveur (PHP, Node ou autre, avec MySQL ou autre) réponde de la même façon.
+Le site ne connaît ni la base ni son type : il appelle sept adresses. Il suffit qu'un serveur (PHP, Node ou autre, avec MySQL ou autre) réponde de la même façon.
 
 | Appel | Envoie | Répond |
 |---|---|---|
 | `POST /demandes` | les réponses et `reference` | `{ "numero": "261227-001" }` |
 | `POST /demandes/{numero}/envoi` | `reference`, `pdf` (base64) | `{ "envoye": true }`, ou `false` si l'exposant doit envoyer son PDF lui-même |
 | `POST /connexion` | `email`, `mot_de_passe` | `{ "jeton": "…" }` |
+| `POST /mot-de-passe` | jeton reçu par invitation, `mot_de_passe` | `{ "enregistre": true }` |
 | `GET /demandes` | jeton | la liste de toutes les demandes |
 | `PATCH /demandes/{numero}` | jeton, champs changés parmi `situation`, `statut`, `zone`, `emplacement`, `montant`, `note` | `{ "numero": "…" }` |
 | `DELETE /demandes/{numero}` | jeton | `{ "numero": "…" }` |
 
 - Tout est en JSON. Les noms des champs sont ceux des colonnes de la table `demandes`. `edition`, `facade`, `profondeur`, `laissez_passer` et `montant` sont renvoyés comme des nombres, les dates au format ISO.
 - Le jeton voyage dans l'en-tête `Authorization: Bearer …`. Sans jeton valable, répondre 401.
+- Le lien d'une invitation mène à `comite.html#access_token=…&type=invite`, ou `type=recovery` pour un mot de passe oublié. Un autre format se change dans `lireInvitation`, dans `style/reservations-serveur.js`.
 - Une erreur répond avec un code 4xx ou 5xx et `{ "erreur": "message" }`.
 - `reference` est un secret tiré au hasard par la page de l'exposant. Même référence dans les 24 heures et statut encore « reçu » : la demande est corrigée et garde son numéro.
 - Si le serveur est sur un autre domaine que le site, il doit accepter les appels venus du site (CORS).
@@ -70,14 +72,26 @@ Le site ne connaît ni la base ni son type : il appelle six adresses. Il suffit 
 ## Mettre Supabase en route
 
 1. Créez un projet réservé à la brocante, dans une région européenne.
-2. **SQL Editor** : collez et exécutez le fichier de `supabase/migrations/`.
+2. **SQL Editor** : collez et exécutez les fichiers de `supabase/migrations/`, dans l'ordre.
 3. Installez la fonction : `npx supabase functions deploy reservations --project-ref VOTRE_PROJET`.
-4. **Authentication**, **Users**, **Add user**, **Create new user** : créez le compte de chaque membre du comité avec un mot de passe provisoire. N'utilisez pas « Send invitation » : le lien de l'e-mail mène à `localhost:3000`, et la page du comité ne permet pas de choisir un mot de passe. Donnez-lui ensuite l'accès dans SQL Editor :
-   ```sql
-   insert into comite select id from auth.users where email = 'membre@exemple.be';
-   ```
+4. **Authentication**, **URL Configuration**, **Site URL** : mettez l'adresse complète de la page du comité, par exemple `https://brocante-de-temploux.pages.dev/comite.html`. Sans cela, les invitations mènent à `localhost:3000`, une adresse qui n'existe pas.
 5. Dans `reglages/reservations.yml` : `serveur: https://VOTRE_PROJET.supabase.co/functions/v1/reservations`.
 6. Une fois les e-mails automatiques en route, dans `reserver-un-stand.md`, `book-a-stand.md` et `stand-reserveren.md`, changez l'introduction : elle dit encore d'envoyer le PDF soi-même.
+
+### Inviter une personne du comité
+
+**Authentication**, **Users**, **Add user**, **Send invitation** : la personne reçoit un e-mail, clique, choisit son mot de passe et voit les demandes. N'invitez que des membres du comité : l'invitation donne l'accès à toutes les demandes.
+
+- Le lien ne sert qu'une fois. S'il est périmé, effacez la personne dans **Users** et invitez-la de nouveau.
+- Mot de passe oublié : dans **Users**, ouvrez la personne et choisissez **Send password recovery**.
+- Pour retirer l'accès, effacez la personne dans **Users**.
+- Sans service d'envoi à vous (**Authentication**, **Emails**, **SMTP**), Supabase n'envoie que quelques e-mails par heure.
+- Un compte créé avec **Create new user** n'a pas l'accès d'office. Donnez-le dans SQL Editor :
+  ```sql
+  insert into comite select id from auth.users where email = 'membre@exemple.be';
+  ```
+
+### Envoyer les e-mails des demandes
 
 Pour que les e-mails partent seuls avec le PDF, créez un compte [Brevo](https://www.brevo.com/fr/), validez l'adresse d'envoi, puis ajoutez dans **Edge Functions**, **Secrets** :
 

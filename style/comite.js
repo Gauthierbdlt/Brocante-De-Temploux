@@ -1,5 +1,5 @@
 // Page comite.html : la liste des demandes de stand, leur suivi et l'export Excel.
-import { ouvrirServeur } from "./reservations-serveur.js";
+import { lireInvitation, ouvrirServeur } from "./reservations-serveur.js";
 import { ouvrirExemples } from "./reservations-exemples.js";
 import { communication, euros as enEuros, lienPaiement, montantValable } from "./paiement.js";
 
@@ -7,6 +7,7 @@ const $ = (s, ou = document) => ou.querySelector(s);
 const { reservations: r, prix, pdf, paiement, edition } = JSON.parse($("#reglages").textContent);
 const serveur = r.serveur ? ouvrirServeur(r.serveur) : ouvrirExemples(edition);
 const connexion = $(".connexion");
+const nouveau = $(".nouveau-mot-de-passe");
 const liste = $(".tableau-demandes");
 const erreur = $(".comite-erreur");
 const fiche = $(".fiche-demande");
@@ -74,6 +75,7 @@ async function charger() {
   const avant = choix.value || String(edition);
   choix.replaceChildren(...annees.map((a) => new Option(a, a, false, String(a) === avant)));
   connexion.hidden = true;
+  nouveau.hidden = true;
   liste.hidden = false;
   afficher();
 }
@@ -84,6 +86,7 @@ function deconnecter(message = "") {
   if (fiche.open) fiche.close();
   $("tbody", liste).replaceChildren();
   liste.hidden = true;
+  nouveau.hidden = true;
   connexion.hidden = false;
   erreur.textContent = message;
 }
@@ -238,8 +241,31 @@ connexion.addEventListener("submit", async (e) => {
   bouton.disabled = false;
 });
 
+nouveau.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const { premier, second } = nouveau.elements;
+  if (premier.value !== second.value) { erreur.textContent = "Les deux mots de passe sont différents."; return; }
+  const bouton = $("button", nouveau);
+  bouton.disabled = true;
+  erreur.textContent = "";
+  try {
+    await serveur.choisirMotDePasse(premier.value);
+    sessionStorage.setItem(SESSION, invitation.jeton);
+    nouveau.reset();
+    await charger();
+  } catch (e2) {
+    if (e2.code === 401) deconnecter("Cette invitation n'est plus valable. Demandez-en une nouvelle.");
+    else erreur.textContent = e2.message;
+  }
+  bouton.disabled = false;
+});
+
+const invitation = r.serveur && lireInvitation(location.hash);
+if (invitation) history.replaceState(null, "", location.pathname); // le jeton ne reste pas dans l'adresse
 if (r.serveur) {
   $("[data-quitter]").hidden = false;
   const jeton = sessionStorage.getItem(SESSION);
-  if (jeton) { serveur.reprendre(jeton); charger(); } else connexion.hidden = false;
+  if (invitation?.jeton) { serveur.reprendre(invitation.jeton); nouveau.hidden = false; }
+  else if (invitation) deconnecter("Ce lien a déjà servi ou n'est plus valable. Si vous avez déjà choisi un mot de passe, connectez-vous. Sinon, demandez une nouvelle invitation.");
+  else if (jeton) { serveur.reprendre(jeton); charger(); } else connexion.hidden = false;
 } else charger();
