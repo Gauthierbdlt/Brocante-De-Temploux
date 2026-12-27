@@ -25,7 +25,7 @@ Le nom du fichier est l'adresse de la page : `contenu/fr/camping.md` donne `camp
 1. Ouvrez le fichier sur GitHub, par exemple `contenu/fr/camping.md`.
 2. Cliquez sur le crayon, en haut à droite du fichier.
 3. Changez le texte, puis cliquez sur **Commit changes**.
-4. Attendez une minute : le site se met à jour tout seul, une fois l'hébergement branché (voir plus bas).
+4. Attendez une minute : le site se met à jour tout seul.
 
 Une croix rouge à côté de votre modification signifie qu'il y a une erreur. Le site en ligne n'est pas touché. Cliquez sur la croix : le message dit quel fichier corriger.
 
@@ -79,7 +79,7 @@ npm run voir     # aperçu sur http://localhost:8080
 npm run build    # site complet dans dist/
 ```
 
-- Hébergement : n'importe quel serveur de fichiers. Avec Cloudflare Pages : commande `npm run build`, dossier `dist`. On peut aussi copier `dist/` par FTP dans `/brocante/`.
+- Hébergement : n'importe quel serveur de fichiers. Le dossier `cloudflare/` ne sert que chez Cloudflare Pages, pour garder « .html » dans les adresses. Avec Cloudflare Pages : commande `npm run build`, dossier `dist`. On peut aussi copier `dist/` par FTP dans `/brocante/`.
 - Toutes les adresses sont à plat (`index.html`, `xxx.html`) et reprennent celles de l'ancien site, y compris en anglais et en néerlandais.
 - `modeles/` contient la mise en page (Nunjucks), `modeles/blocs/` les éléments réutilisables qu'une page appelle avec `blocs: [galerie]`.
 - La construction s'arrête si une image, une page ou un document lié n'existe pas.

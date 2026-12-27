@@ -17,6 +17,7 @@ export default function (config) {
     config.addPassthroughCopy({ [`contenu/${dossier}`]: dossier });
   }
   config.addPassthroughCopy({ style: "style" });
+  config.addPassthroughCopy({ cloudflare: "/" });
   config.addWatchTarget("style");
 
   // « 21 & 22 août 2027 »
