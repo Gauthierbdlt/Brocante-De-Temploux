@@ -41,8 +41,7 @@
 
   <header class="entete">
     <a class="marque" href="{{ 'index' | lien(lang, pages) }}">
-      <svg viewBox="0 0 40 40" aria-hidden="true"><use href="#logo"/></svg>
-      <span>Brocante <b>de Temploux</b></span>
+      <img src="images/logo/logo-horizontal.svg" alt="{{ site.nom }}" loading="eager">
     </a>
     <nav class="navigation" aria-label="{{ t.menu | tr(lang) }}">
       {% for groupe in navigation %}
@@ -74,6 +73,7 @@
     <div class="pied-fond">
       <div class="cadre pied-grille">
         <div>
+          <img class="pied-logo" src="images/logo/logo.svg" alt="">
           <h2>{{ t.contact | tr(lang) }}</h2>
           <address>{{ site.association }}<br>{{ site.rue }}<br>{{ site.code_postal }} {{ site.localite }}</address>
           <p><a href="tel:{{ site.telephone_lien }}">{{ site.telephone }}</a><br><a href="mailto:{{ site.email }}">{{ site.email }}</a></p>

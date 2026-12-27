@@ -67,10 +67,8 @@ main:focus { outline: 0; }
 
 /* ---------- En-tête ---------- */
 .entete { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 24px; padding: 12px var(--marge); background: var(--fond); }
-.marque { display: flex; align-items: center; gap: 12px; color: var(--encre); font: 700 1.125rem/1.05 Titres, sans-serif; letter-spacing: -.02em; text-decoration: none; }
-.marque svg { width: 42px; height: 42px; }
-.marque span { display: grid; white-space: nowrap; }
-.marque b { font-weight: 500; }
+.marque { flex: none; }
+.marque img { width: auto; height: 52px; }
 .navigation { display: flex; gap: 4px; margin-inline: auto; }
 .navigation details { position: relative; }
 .navigation summary { padding: 10px 16px; border-radius: 99px; color: var(--encre); font-weight: 550; list-style: none; cursor: pointer; }
@@ -412,6 +410,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .pied-fond { padding: 48px 0 36px; background: var(--encre); color: #ddd2e4; }
 .pied-grille { display: grid; grid-template-columns: 1.5fr repeat(4, 1fr); gap: 36px 28px; }
 .pied h2 { margin-bottom: 12px; color: #fff; font-size: 1.125rem; letter-spacing: -.01em; }
+.pied-logo { width: 112px; margin-bottom: 24px; padding: 12px; border-radius: var(--rond-petit); background: #fff; }
 .pied address { font-style: normal; }
 .pied p { margin-top: 12px; }
 .pied a { color: #fff; text-decoration-color: rgb(255 255 255 / .35); overflow-wrap: anywhere; }

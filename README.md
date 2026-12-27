@@ -10,6 +10,7 @@ Le site se modifie en changeant des fichiers texte. Pas besoin de savoir program
 | Le texte d'une page en français | `contenu/fr/` puis le fichier de la page |
 | La même page en anglais ou en néerlandais | `contenu/en/` ou `contenu/nl/` |
 | L'adresse, le téléphone, les e-mails, les prix du calculateur | `reglages/site.yml` |
+| Le logo de la brocante | `contenu/images/logo/`, en SVG (net à toutes les tailles) et en PNG |
 | Les partenaires et leurs logos | `reglages/partenaires.yml` |
 | Les dessinateurs du Festival BD | `reglages/dessinateurs.yml` |
 | Les photos, les affiches, les vidéos | `reglages/photos.yml`, `affiches.yml`, `videos.yml` |
