@@ -22,7 +22,16 @@ export function ouvrirServeur(adresse) {
     connecter: async (email, motDePasse) => (jeton = (await appeler("POST", "/connexion", { email, mot_de_passe: motDePasse })).jeton),
     reprendre: (ancienJeton) => (jeton = ancienJeton),
     choisirMotDePasse: (motDePasse) => appeler("POST", "/mot-de-passe", { mot_de_passe: motDePasse }),
-    lister: () => appeler("GET", "/demandes"),
+    lister: async () => {
+      const toutes = [];
+      for (let page = 1; page;) {
+        const reponse = await appeler("GET", `/demandes?page=${page}`);
+        const { demandes, suite } = Array.isArray(reponse) ? { demandes: reponse } : reponse; // Supabase donne tout en une fois
+        toutes.push(...demandes);
+        page = suite;
+      }
+      return toutes;
+    },
     modifier: (numero, changements) => appeler("PATCH", une(numero), changements),
     envoyerPaiement: async (numero, { objet, html, fichier }) =>
       (await appeler("POST", `${une(numero)}/paiement`, { objet, html, pdf: await enBase64(fichier) })).envoye,
