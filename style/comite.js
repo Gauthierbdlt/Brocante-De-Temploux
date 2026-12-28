@@ -121,7 +121,7 @@ function afficherInventaire() {
   const corps = $("[data-inventaire]");
   if (!corps) return;
   const codesOccupes = new Set(demandes.filter((d) => d.statut !== "annule").flatMap(emplacementsDe));
-  corps.replaceChildren(...emplacements.map((p) => { const tr = document.createElement("tr"); const vals = [p.code, p.zone, `${p.rue} ${p.adresse}`, `${p.largeur} × ${p.profondeur} m`, codesOccupes.has(String(p.code).toUpperCase()) ? "Attribué" : "Libre"]; for (const v of vals) { const td = document.createElement("td"); td.textContent = v; tr.append(td); } return tr; }));
+  corps.replaceChildren(...emplacements.map((p) => { const tr = document.createElement("tr"); const vals = [p.code, p.zone, `${p.rue} ${p.adresse}`, `${p.largeur} × ${p.profondeur} m`, p.description || "—", codesOccupes.has(String(p.code).toUpperCase()) ? "Attribué" : "Libre"]; for (const v of vals) { const td = document.createElement("td"); td.textContent = v; tr.append(td); } return tr; }));
 }
 
 function afficher() {
