@@ -19,6 +19,7 @@ let demandes = [];
 let emplacements = emplacementsExemples;
 let ouverte = null;
 let demandeChoisie = "";
+let emplacementsSelectionnes = new Set();
 
 // ---------- Calculs ----------
 const tarifCircuit = (d) => Number(prix[d.jours === "deux_jours" ? "deux_jours" : "un_jour"]);
@@ -108,7 +109,7 @@ function selectionCarte() {
   const profondeurOk = places.length === codes.length && places.every((p) => Number(p.profondeur) >= Number(demande?.profondeur));
   const dimensionsOk = Boolean(demande && places.length === codes.length && largeur >= Number(demande.facade) && profondeurOk);
   const unJourOk = Boolean(demande && (demande.jours === "deux_jours" || (zones.length > 0 && zones.every((zone) => zone === "J"))));
-  const contiguiteVerifiee = codes.length < 2 || Boolean($("[data-confirmer-contiguite]?.checked);
+  const contiguiteVerifiee = codes.length < 2 || Boolean($("[data-confirmer-contiguite]")?.checked);
   return { demande, codes, places, zones, largeur, dimensionsOk, unJourOk, contiguiteVerifiee };
 }
 
