@@ -9,6 +9,7 @@ const exemples = [
   { numero: "270415-001", recue_le: "2027-04-15T06:01:00Z", situation: "nouveau", prenom: "Example", nom: "Taylor", rue: "Mill Lane", numero_maison: "27", code_postal: "CT1 1AA", localite: "Canterbury", gsm: "+44 7700 900000", email: "taylor@example.com", langue: "en", genre: "collections", jours: "deux_jours", facade: 3, profondeur: 2, circuits: "A, C, G", collections: "Tin toys, postcards" },
   { numero: "270415-002", recue_le: "2027-04-15T06:03:00Z", situation: "nouveau", prenom: "Exemple", nom: "Noël", rue: "Place du Marché", numero_maison: "1", code_postal: "5060", localite: "Sambreville", gsm: "0400 00 00 06", email: "noel@example.com", genre: "brocante", jours: "samedi", facade: 4, profondeur: 2 },
   { numero: "270415-003", recue_le: "2027-04-15T06:10:00Z", situation: "nouveau", prenom: "Exemple", nom: "Baudoin", rue: "Rue des Écoles", numero_maison: "19", code_postal: "5190", localite: "Spy", gsm: "0400 00 00 07", email: "baudoin@example.com", genre: "brocante", jours: "dimanche", facade: 3, profondeur: 1.5, statut: "annule", note: "S'est désisté par téléphone." },
+  { numero: "270415-004", recue_le: "2027-04-15T06:20:00Z", situation: "nouveau", prenom: "Exemple", nom: "Collection", rue: "Rue des Écoles", numero_maison: "21", code_postal: "5190", localite: "Spy", gsm: "0400 00 00 08", email: "collection@example.com", genre: "collections", jours: "samedi", facade: 4, profondeur: 2, circuits: "E", remarque: "Demande fictive pour essayer le tarif du chapiteau." },
 ];
 
 export function ouvrirExemples(edition) {
