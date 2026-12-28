@@ -18,7 +18,7 @@ eleventyExcludeFromCollections: true
 <main class="cadre atelier comite">
   <header class="titre-page">
     <h1>Réservations de stands</h1>
-    <p class="intro">Suivez les demandes, attribuez une zone et un emplacement, puis préparez le paiement. L’attribution doit être faite avant le passage au statut « À payer ».</p>
+    <p class="intro">Un parcours simple : vérifier la demande, attribuer le ou les emplacements, puis demander et confirmer le paiement.</p>
   </header>
   <noscript><p class="avis">Activez JavaScript pour ouvrir cette page.</p></noscript>
   {% if not reservations.serveur %}<p class="avis">Ces demandes sont inventées, pour essayer la page. Rien n'est enregistré : tout revient au départ quand vous la rechargez.</p>{% endif %}
@@ -66,21 +66,21 @@ eleventyExcludeFromCollections: true
         <article class="comite-indicateur"><span>Paiement reçu</span><strong data-indicateur="payees">0</strong></article>
       </section>
       <div class="cadre-demandes" tabindex="0" role="region" aria-label="Liste des demandes">
-        <table><thead><tr><th>Numéro</th><th>Nom</th><th>Type</th><th>Priorité</th><th>Jours</th><th>Stand</th><th>Zones souhaitées</th><th>Emplacements demandés</th><th>Attribué</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead><tbody></tbody></table>
+        <table><thead><tr><th>Demande</th><th>Brocanteur</th><th>Priorité</th><th>Réservation</th><th>Préférences</th><th>Emplacement attribué</th><th>Montant</th><th>Statut</th></tr></thead><tbody></tbody></table>
       </div><p class="vide" hidden>Aucune demande ne correspond.</p>
     </section>
     <section class="comite-vue" data-page="placement" hidden>
-      <header class="comite-vue-titre"><div><p class="sur-titre">Décision du comité</p><h2>Propositions de placement</h2><p>Le calcul classe les demandes par priorité officielle puis par date. Chaque proposition est une suggestion à valider.</p></div></header>
-      <aside class="comite-regles"><strong>Règles utilisées</strong><ul><li>Les réservations d’un jour sont limitées au circuit J.</li><li>La place doit avoir assez de largeur et de profondeur.</li><li>Priorités : jusqu’au 31 mars, riverains puis anciens qui gardent leur place ; dès le 15 avril, anciens qui changent puis nouveaux (deux jours avant un jour). Les demandes hors de ces fenêtres sont signalées à revoir.</li><li>Le formulaire ne précise pas encore les chapiteaux : leur tarif doit être confirmé manuellement.</li><li>Les emplacements précis demandés puis les zones préférées guident le classement.</li><li>Le tarif du circuit est 5,50 €/m² pour un jour ou 9,50 €/m² pour deux jours ; il ne varie pas selon la zone.</li></ul></aside>
+      <header class="comite-vue-titre"><div><p class="sur-titre">Décision du comité</p><h2>Propositions de placement</h2><p>Les propositions suivent les priorités publiées, puis l’ordre de réception. Chaque ligne explique les critères respectés et les écarts avant validation.</p></div></header>
+      <aside class="comite-regles"><strong>Calcul transparent</strong><ul><li>Priorité : riverains P1 puis anciens qui gardent leur place P2 jusqu’au 31 mars ; à partir du 15 avril, anciens qui changent P3, nouveaux sur deux jours P4, nouveaux sur un jour P5. Les autres cas sont signalés « À arbitrer ».</li><li>Une réservation d’un jour va uniquement dans le circuit J.</li><li>Une proposition automatique doit couvrir la largeur et la profondeur demandées.</li><li>Les emplacements précis et les zones demandées servent à départager les emplacements compatibles. Ils ne remplacent pas les règles obligatoires.</li><li>Tarif circuit : surface demandée (façade × profondeur) × 5,50 €/m² pour un jour ou 9,50 €/m² pour deux jours. Arrondi au centime ; le prix ne dépend pas de la zone.</li><li>Chapiteau : 10 €/mètre de table pour un jour, 18 €/mètre pour deux jours. Comme le registre ne distingue pas encore les places sous chapiteau, ce tarif doit être vérifié et saisi manuellement.</li><li>Le registre ne décrit pas les voisinages entre adresses : deux places ne sont proposées ensemble qu’après vérification manuelle de leur contiguïté sur la carte.</li></ul><details><summary>Autres règles de fonctionnement</summary><ul><li>Pas de marchandise neuve, sauf bande dessinée ; pas d’artisanat, de bijoux fantaisie, de vêtements, de militaria, de fonds de magasin sauf objets de brocante ou de collection. Boissons et nourriture sont réservées à l’organisation.</li><li>Accès au circuit interdit avant le vendredi 18 h. Installation possible à partir de 18 h, sans vente le vendredi. Brocante samedi 7 h–dimanche 18 h. Les exposants du samedi seul libèrent leur place entre 19 h et 20 h ; présence recommandée jusqu’à 22 h le samedi.</li><li>Les exposants respectent les propriétés devant lesquelles leurs places sont attribuées. Les contrôles sont prévus par l’organisation.</li><li>Le formulaire ne contrôle pas automatiquement les marchandises ni l’occupation des propriétés : le comité vérifie ces points.</li></ul></details></aside>
       <button class="bouton" type="button" data-calculer-placements>Calculer les propositions</button>
       <div class="placement-resultats" data-propositions aria-live="polite"></div>
     </section>
     <section class="comite-vue" data-page="emplacements" hidden>
-      <header class="comite-vue-titre"><div><p class="sur-titre">Inventaire</p><h2>Emplacements disponibles</h2><p>Les lignes marquées Démo sont fictives. Les descriptions proviennent de la table Emplacements.</p></div></header>
+      <header class="comite-vue-titre"><div><p class="sur-titre">Inventaire</p><h2>Emplacements disponibles</h2><p>Chaque ligne représente une adresse et ses dimensions. Les repères marqués « Démo » sont fictifs et devront être remplacés par les adresses validées.</p></div></header>
       <div class="cadre-demandes"><table><thead><tr><th>Code</th><th>Zone</th><th>Adresse</th><th>Dimensions</th><th>Description</th><th>État</th><th>Donnée</th></tr></thead><tbody data-inventaire></tbody></table></div>
       <details class="attribution"><summary>Afficher la carte</summary><div class="attribution-contenu">
         {% set f = plan_fond %}
-        <p class="aide">La carte sert à visualiser l’inventaire. Choisissez une demande dans sa fiche pour attribuer une ou plusieurs places.</p>
+        <div class="attribution-outils"><label for="demande-a-attribuer">Demande à placer<select id="demande-a-attribuer" data-choisir-demande><option value="">Choisir une demande…</option></select></label><p class="attribution-etat" data-attribution-etat role="status">Choisissez une demande pour afficher les places compatibles.</p><label class="attribution-contiguite" data-contiguite-wrap hidden><input type="checkbox" data-confirmer-contiguite> J’ai vérifié sur la carte que ces places sont côte à côte.</label><button class="bouton petit" type="button" data-valider-attribution disabled>Confirmer l’attribution</button><p class="aide" data-recommandations></p></div>
         <div class="plan attribution-plan"><div class="plan-carte"><div class="plan-vue" tabindex="0" role="region" aria-label="Plan interactif des emplacements">
           <svg viewBox="{{ f.cadre | join(' ') }}" role="group" aria-label="Plan des zones">
             <path class="batiments" d="{{ f.batiments }}"/>
@@ -93,7 +93,7 @@ eleventyExcludeFromCollections: true
       </div></details>
     </section>
     <section class="comite-vue" data-page="paiements" hidden>
-      <header class="comite-vue-titre"><div><p class="sur-titre">Suivi des règlements</p><h2>Paiements</h2><p>Préparer l’appel de fonds, enregistrer un paiement reçu et confirmer l’emplacement.</p></div></header>
+      <header class="comite-vue-titre"><div><p class="sur-titre">Suivi des règlements</p><h2>Paiements</h2><p>Le comité envoie l’appel de paiement après l’attribution, enregistre le virement reçu, puis confirme par e-mail le paiement et l’emplacement.</p></div></header>
       <div class="comite-regles"><p>L’envoi automatique dépend de la configuration Brevo. La confirmation manuelle s’ouvre dans la messagerie du comité.</p></div>
       <div class="cadre-demandes"><table><thead><tr><th>Demande</th><th>Exposant</th><th>Montant</th><th>Emplacement</th><th>État du paiement</th><th>Action</th></tr></thead><tbody data-paiements></tbody></table></div>
     </section>
