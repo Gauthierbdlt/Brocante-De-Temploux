@@ -187,7 +187,7 @@ function afficherEmplacements() {
   else if (validation.codes.length > 1 && !validation.contiguiteVerifiee) etat.textContent = "Dimensions couvertes (" + metres(validation.largeur) + " m). Vérifiez que les places sont côte à côte, puis cochez la confirmation.";
   else etat.textContent = "Sélection compatible : " + validation.codes.join(", ") + " · " + metres(validation.largeur) + " m de largeur totale. Confirmez pour enregistrer.";
 }
-function afficherPaiements() {function afficherPaiements() {
+function afficherPaiements() {
   const corps = $("[data-paiements]");
   if (!corps) return;
   const lignes = demandes.filter((d) => ["a_payer", "paye", "place"].includes(d.statut) || (emplacementAttribue(d) && ["recu", "incomplet"].includes(d.statut)));
@@ -576,6 +576,30 @@ suivi.addEventListener("submit", (e) => {
   if (valeurs.statut === "a_payer" && !emplacementAttribue(valeurs)) {
     $(".erreur", suivi).textContent = "Attribuez une zone et un code emplacement avant de passer la demande à « À payer ».";
     return (suivi.elements.zone.value ? suivi.elements.emplacement : suivi.elements.zone).focus();
+  }
+  if (valeurs.statut === "a_payer") {
+    const codes = emplacementsDe(valeurs);
+    const places = codes.map((code) => emplacements.find((p) => String(p.code).toUpperCase() === code));
+    const placesValides = places.length > 0 && places.every((p) => p && p.actif !== false);
+    const largeurAttribuee = placesValides ? places.reduce((somme, p) => somme + Number(p.largeur || 0), 0) : 0;
+    const profondeurAttribuee = placesValides && places.every((p) => Number(p.profondeur) >= Number(valeurs.profondeur));
+    const occupee = codes.some((code) => demandes.some((d) => d.numero !== ouverte.numero && d.statut !== "annule" && emplacementsDe(d).includes(code)));
+    if (!placesValides) {
+      $(".erreur", suivi).textContent = "Chaque code attribué doit correspondre à un emplacement actif de l’inventaire.";
+      return suivi.elements.emplacement.focus();
+    }
+    if (occupee) {
+      $(".erreur", suivi).textContent = "Au moins un code est déjà attribué à une autre demande. Actualisez puis vérifiez l’inventaire.";
+      return suivi.elements.emplacement.focus();
+    }
+    if (largeurAttribuee < Number(valeurs.facade) || !profondeurAttribuee) {
+      $(".erreur", suivi).textContent = "La largeur cumulée et la profondeur des emplacements doivent couvrir les dimensions demandées.";
+      return suivi.elements.emplacement.focus();
+    }
+    if (valeurs.jours !== "deux_jours" && places.some((p) => String(p.zone).toUpperCase() !== "J")) {
+      $(".erreur", suivi).textContent = "Une réservation d’un jour doit être attribuée uniquement dans le circuit J.";
+      return suivi.elements.emplacement.focus();
+    }
   }
   if (valeurs.statut === "a_payer" && !montantValable(valeurs.montant)) {
     $(".erreur", suivi).textContent = "Indiquez le montant à payer avant de choisir « À payer ».";
