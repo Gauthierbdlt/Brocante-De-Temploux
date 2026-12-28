@@ -87,17 +87,26 @@ function ouvrir(env) {
     const emplacements = await base.listerEmplacements();
     const places = codes.map((code) => emplacements.find((p) => p.code.toUpperCase() === code));
     if (places.some((place) => !place || place.actif === false)) throw new Refus(409, "Un code attribué ne correspond pas à un emplacement actif de l’inventaire");
+    const types = [...new Set(places.map((place) => String(place.type || "Circuit").toLowerCase() === "chapiteau" ? "Chapiteau" : "Circuit"))];
+    if (types.length !== 1) throw new Refus(409, "Une attribution ne peut pas mélanger circuit et chapiteau");
+    const type = types[0];
     const zonesPlaces = [...new Set(places.map((place) => place.zone.toUpperCase()))].sort();
     const zonesDemandees = [...new Set(String(demande.zone ?? "").split(/[,;|]+/).map((v) => v.trim().toUpperCase()).filter(Boolean))].sort();
     if (zonesPlaces.length !== zonesDemandees.length || zonesPlaces.some((zone, i) => zone !== zonesDemandees[i])) {
       throw new Refus(409, "La zone enregistrée ne correspond pas aux codes attribués");
     }
     const largeur = places.reduce((somme, place) => somme + Number(place.largeur || 0), 0);
-    if (largeur < Number(demande.facade) || places.some((place) => Number(place.profondeur) < Number(demande.profondeur))) {
-      throw new Refus(409, "Les emplacements attribués ne couvrent pas les dimensions demandées");
+    const profondeurInsuffisante = type === "Circuit" && places.some((place) => Number(place.profondeur) < Number(demande.profondeur));
+    if (largeur < Number(demande.facade) || profondeurInsuffisante) {
+      throw new Refus(409, type === "Chapiteau" ? "Les mètres de table attribués ne couvrent pas la longueur demandée" : "Les emplacements attribués ne couvrent pas les dimensions demandées");
     }
-    if (demande.jours !== "deux_jours" && places.some((place) => place.zone.toUpperCase() !== "J")) {
-      throw new Refus(409, "Une réservation d’un jour doit être placée uniquement dans le circuit J");
+    if (type === "Chapiteau") {
+      if (!["collections", "les_deux"].includes(demande.genre)) throw new Refus(409, "Le chapiteau est réservé aux collectionneurs");
+      if (demande.jours !== "deux_jours" && demande.jours !== "samedi") {
+        throw new Refus(409, "Le tarif chapiteau d’un jour est publié pour le samedi seulement");
+      }
+    } else if (demande.jours !== "deux_jours" && places.some((place) => place.zone.toUpperCase() !== "J")) {
+      throw new Refus(409, "Une réservation d’un jour en circuit doit être placée uniquement dans J");
     }
     for (let page = 1; page;) {
       const resultat = await base.lister(page);
@@ -191,9 +200,6 @@ function ouvrir(env) {
     const demande = await base.trouver(numero);
     if (!demande) throw new Refus(404, "Demande introuvable");
     const finale = { ...demande, ...changements };
-    if (finale.jours !== "deux_jours" && finale.zone && finale.zone !== "J") {
-      throw new Refus(409, "Une réservation d’un jour doit être placée dans le circuit J");
-    }
     if (finale.statut === "a_payer") {
       if (!String(finale.zone ?? "").trim() || !String(finale.emplacement ?? "").trim()) {
         throw new Refus(409, "Attribuez une zone et un code emplacement avant le statut « À payer »");
@@ -202,7 +208,7 @@ function ouvrir(env) {
         throw new Refus(409, "Indiquez un montant valide avant le statut « À payer »");
       }
     }
-    if (finale.statut !== "annule" && (finale.statut === "a_payer" || Object.hasOwn(changements, "zone") || Object.hasOwn(changements, "emplacement"))) {
+    if (finale.statut !== "annule" && (finale.statut === "a_payer" || Object.hasOwn(changements, "zone") || Object.hasOwn(changements, "emplacement") || (Object.hasOwn(changements, "jours") && finale.emplacement))) {
       await verifierAttribution(finale);
     }
     if (!await base.modifier(numero, changements)) throw new Refus(404, "Demande introuvable");
