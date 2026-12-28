@@ -26,6 +26,7 @@ const priorite = (d) => {
   return (d.jours !== "deux_jours" && type.priorite_un_jour) || type.priorite;
 };
 const emplacementAttribue = (d) => Boolean(String(d.zone ?? "").trim() && String(d.emplacement ?? "").trim());
+const emplacementsDe = (d) => String(d.emplacement ?? "").split(/[,;]+/).map((code) => code.trim().toUpperCase()).filter(Boolean);
 const zonesDemandees = (d) => String(d.circuits ?? "").toUpperCase().match(/[A-Z]/g) ?? [];
 const preteAPayer = (d) => ["recu", "incomplet"].includes(d.statut) && emplacementAttribue(d) && montantValable(d.montant);
 const euros = (n) => enEuros(n, "fr");
@@ -75,7 +76,7 @@ function afficherEmplacements() {
   groupe.replaceChildren();
   const ns = "http://www.w3.org/2000/svg";
   for (const place of emplacements) {
-    const occupant = actif.find((d) => d.zone === place.zone && String(d.emplacement).toUpperCase() === place.code);
+    const occupant = actif.find((d) => emplacementsDe(d).includes(place.code));
     const repere = document.createElementNS(ns, "g");
     repere.classList.add("emplacement-repere", occupant ? "occupe" : "libre");
     repere.dataset.emplacement = place.code;
@@ -305,7 +306,7 @@ $(".attribution-emplacements").addEventListener("click", async (e) => {
   const repere = e.target.closest("[data-emplacement]");
   if (!repere) return;
   const place = emplacements.find((x) => x.code === repere.dataset.emplacement);
-  const occupant = demandes.find((d) => d.zone === place.zone && String(d.emplacement).toUpperCase() === place.code);
+  const occupant = demandes.find((d) => emplacementsDe(d).includes(place.code));
   if (occupant) { ouvrir(occupant); return; }
   const demande = demandes.find((d) => d.numero === demandeChoisie && d.statut !== "annule");
   if (!demande) {
@@ -316,9 +317,12 @@ $(".attribution-emplacements").addEventListener("click", async (e) => {
   const etat = $("[data-attribution-etat]");
   etat.textContent = `Attribution de ${place.code} à ${demande.prenom} ${demande.nom}…`;
   try {
-    const montant = place.prix ?? estimer(demande);
-    await serveur.modifier(demande.numero, { zone: place.zone, emplacement: place.code, montant });
-    Object.assign(demande, { zone: place.zone, emplacement: place.code, montant });
+    const codes = [...new Set([...emplacementsDe(demande), place.code])];
+    const zones = [...new Set(codes.map((code) => emplacements.find((x) => x.code === code)?.zone).filter(Boolean))];
+    const montant = codes.reduce((somme, code) => somme + (emplacements.find((x) => x.code === code)?.prix ?? 0), 0) || estimer(demande);
+    const changements = { zone: zones.join(", "), emplacement: codes.join(", "), montant };
+    await serveur.modifier(demande.numero, changements);
+    Object.assign(demande, changements);
     afficher();
     etat.textContent = `${place.code} attribué à ${demande.prenom} ${demande.nom}.`;
   } catch (erreur) {
