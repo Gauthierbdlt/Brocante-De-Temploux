@@ -70,16 +70,22 @@ const prioriteInfo = (d) => {
   const apartirdu = r.priorites?.anciens_change_et_nouveaux_apartirde || "04-15";
   const avantFinMars = Boolean(date && date <= annee + "-" + jusquau);
   const depuis15Avril = Boolean(date && date >= annee + "-" + apartirdu);
+  const dateLisible = (moisJour) => {
+    const [mois, jour] = moisJour.split("-").map(Number);
+    return new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2020, mois - 1, jour, 12)));
+  };
+  const limiteAffichee = dateLisible(jusquau);
+  const debutAffiche = dateLisible(apartirdu);
   const p1 = Number(r.types.riverain.priorite || 1);
   const p2 = Number(r.types.ancien.priorite || 2);
   const p3 = Number(r.types.ancien_change.priorite || 3);
   const p4 = Number(r.types.nouveau.priorite || 4);
   const p5 = Number(r.types.nouveau.priorite_un_jour || 5);
-  if (avantFinMars && d.situation === "riverain") return { rang: p1, libelle: "P1 · Riverain", detail: "Demande reçue au plus tard le 31 mars." };
-  if (avantFinMars && d.situation === "ancien") return { rang: p2, libelle: "P2 · Ancien, même place", detail: "Demande reçue au plus tard le 31 mars." };
-  if (depuis15Avril && d.situation === "ancien_change") return { rang: p3, libelle: "P3 · Ancien, changement de place", detail: "Demande reçue à partir du 15 avril." };
-  if (depuis15Avril && d.situation === "nouveau" && d.jours === "deux_jours") return { rang: p4, libelle: "P4 · Nouveau, deux jours", detail: "Demande reçue à partir du 15 avril." };
-  if (depuis15Avril && d.situation === "nouveau" && d.jours !== "deux_jours") return { rang: p5, libelle: "P5 · Nouveau, un jour", detail: "Demande reçue à partir du 15 avril." };
+  if (avantFinMars && d.situation === "riverain") return { rang: p1, libelle: "P" + p1 + " · " + r.types.riverain.titre, detail: "Demande reçue au plus tard le " + limiteAffichee + "." };
+  if (avantFinMars && d.situation === "ancien") return { rang: p2, libelle: "P" + p2 + " · " + r.types.ancien.titre, detail: "Demande reçue au plus tard le " + limiteAffichee + "." };
+  if (depuis15Avril && d.situation === "ancien_change") return { rang: p3, libelle: "P" + p3 + " · " + r.types.ancien_change.titre, detail: "Demande reçue à partir du " + debutAffiche + "." };
+  if (depuis15Avril && d.situation === "nouveau" && d.jours === "deux_jours") return { rang: p4, libelle: "P" + p4 + " · " + r.types.nouveau.titre + ", deux jours", detail: "Demande reçue à partir du " + debutAffiche + "." };
+  if (depuis15Avril && d.situation === "nouveau" && d.jours !== "deux_jours") return { rang: p5, libelle: "P" + p5 + " · " + r.types.nouveau.titre + ", un jour", detail: "Demande reçue à partir du " + debutAffiche + "." };
   const raison = !date ? "Date de réception absente : priorité impossible à appliquer."
     : !avantFinMars && !depuis15Avril ? "La période du 1er au 14 avril n’a pas de priorité définie."
     : "Cette combinaison de date et de catégorie n’a pas de priorité définie.";
