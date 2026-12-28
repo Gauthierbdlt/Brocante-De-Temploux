@@ -18,7 +18,7 @@ eleventyExcludeFromCollections: true
 <main class="cadre atelier comite">
   <header class="titre-page">
     <h1>Réservations de stands</h1>
-    <p class="intro">Toutes les demandes faites sur le site, à trier, à suivre et à exporter vers Excel.</p>
+    <p class="intro">Suivez les demandes, attribuez une zone et un emplacement, puis préparez le paiement. L’attribution doit être faite avant le passage au statut « À payer ».</p>
   </header>
   <noscript><p class="avis">Activez JavaScript pour ouvrir cette page.</p></noscript>
   {% if not reservations.serveur %}<p class="avis">Ces demandes sont inventées, pour essayer la page. Rien n'est enregistré : tout revient au départ quand vous la rechargez.</p>{% endif %}
@@ -45,15 +45,22 @@ eleventyExcludeFromCollections: true
       <label>Statut<select name="statut"><option value="">Tous</option>{% for code, titre in reservations.statuts %}<option value="{{ code }}">{{ titre }}</option>{% endfor %}</select></label>
       <label>Année<select name="edition"></select></label>
       <label>Ordre<select name="ordre"><option value="priorite">Priorité, puis date</option><option value="date">Les plus récentes</option><option value="nom">Nom</option></select></label>
+      <label>Emplacement<select name="attribution"><option value="">Tous</option><option value="a_attribuer">À attribuer</option><option value="attribue">Attribués</option></select></label>
     </div>
     <div class="comite-barre">
       <p class="compte" role="status"></p>
       <p class="totaux"></p>
       <p class="boutons"><button class="bouton" type="button" data-exporter>Exporter en Excel</button><button class="bouton clair" type="button" data-actualiser>Actualiser</button><button class="bouton clair" type="button" data-quitter hidden>Se déconnecter</button></p>
     </div>
+    <section class="comite-indicateurs" aria-label="Suivi des emplacements et paiements">
+      <article class="comite-indicateur"><span>Demandes à attribuer</span><strong data-indicateur="a_attribuer">0</strong><small>Zone ou code manquant</small></article>
+      <article class="comite-indicateur"><span>Demandes attribuées</span><strong data-indicateur="attribuees">0</strong><small>Zone et code renseignés</small></article>
+      <article class="comite-indicateur"><span>Prêtes à demander le paiement</span><strong data-indicateur="pretes">0</strong><small>Emplacement et montant renseignés</small></article>
+      <article class="comite-indicateur"><span>Paiements reçus</span><strong data-indicateur="payees">0</strong><small>Statut payé ou date reçue</small></article>
+    </section>
     <div class="cadre-demandes" tabindex="0" role="region" aria-label="Liste des demandes">
       <table>
-        <thead><tr><th>Numéro</th><th>Nom</th><th>Type</th><th>Jours</th><th>Stand</th><th>Zones voulues</th><th>Place</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead>
+        <thead><tr><th>Numéro</th><th>Nom</th><th>Type</th><th>Jours</th><th>Stand</th><th>Zones voulues</th><th>Emplacement attribué</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -67,7 +74,7 @@ eleventyExcludeFromCollections: true
       <div class="champ moitie"><label for="f-situation">Type</label><select id="f-situation" name="situation">{% for code, t in reservations.types %}<option value="{{ code }}">{{ t.titre }}</option>{% endfor %}</select></div>
       <div class="champ moitie"><label for="f-statut">Statut</label><select id="f-statut" name="statut">{% for code, titre in reservations.statuts %}<option value="{{ code }}">{{ titre }}</option>{% endfor %}</select></div>
       <div class="champ moitie"><label for="f-zone">Zone</label><select id="f-zone" name="zone"><option value="">À choisir</option>{% for lettre, z in plan.zones %}<option value="{{ lettre }}">{{ lettre }}, {{ z.rue }}</option>{% endfor %}</select></div>
-      <div class="champ moitie"><label for="f-emplacement">Emplacement</label><input id="f-emplacement" name="emplacement" maxlength="60" autocomplete="off"></div>
+      <div class="champ moitie"><label for="f-emplacement">Code emplacement</label><input id="f-emplacement" name="emplacement" maxlength="60" autocomplete="off" aria-describedby="aide-emplacement"><p class="aide" id="aide-emplacement">Attribuez la zone et le code avant de passer la demande à « À payer ». En mode essai, les exemples sont fictifs.</p></div>
       <div class="champ"><label for="f-montant">Montant demandé, en euros</label><input id="f-montant" name="montant" type="number" min="0" max="99999" step="0.01" inputmode="decimal"><p class="aide estime"></p></div>
       <div class="champ moitie"><label for="f-demande-le">Paiement demandé le</label><input id="f-demande-le" name="paiement_demande_le" type="date"></div>
       <div class="champ moitie"><label for="f-paye-le">Payé le</label><input id="f-paye-le" name="paye_le" type="date"></div>
