@@ -73,6 +73,7 @@ const detailTarif = (d) => {
 };
 const metres = (n) => new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 2 }).format(Number(n) || 0);
 const jourCourt = (d) => new Intl.DateTimeFormat("fr-BE").format(new Date(d + "T12:00"));
+const dateReceptionAffichee = (d) => Number.isFinite(dateRecue(d)) ? new Intl.DateTimeFormat("fr-BE", { dateStyle: "medium", timeZone: "Europe/Brussels" }).format(new Date(dateRecue(d))) : "date non renseignée";
 const paye = (d) => d.paye_le ? "Payé le " + jourCourt(d.paye_le) : d.paiement_demande_le ? "Demandé le " + jourCourt(d.paiement_demande_le) : "";
 const quand = (d) => new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeStyle: "short" }).format(new Date(d));
 const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -196,7 +197,8 @@ function afficherPaiements() {
     const tr = document.createElement("tr");
     const action = Object.assign(document.createElement("button"), { type: "button", className: "bouton petit", textContent: d.statut === "paye" || d.statut === "place" ? "Confirmer / renvoyer" : d.statut === "a_payer" ? "Ouvrir l’appel de paiement" : "Vérifier avant paiement" });
     action.addEventListener("click", () => ouvrir(d));
-    const cellules = [d.numero, `${d.prenom} ${d.nom}`, d.montant == null ? `À calculer · ${euros(estimer(d))}` : euros(d.montant), [d.zone, d.emplacement].filter(Boolean).join(" · ") || "Aucun emplacement", d.statut === "paye" ? `Reçu le ${d.paye_le || "date non renseignée"}` : r.statuts[d.statut]];
+    const estimation = estimer(d);
+    const cellules = [d.numero, d.prenom + " " + d.nom, d.montant == null ? (estimation == null ? "À calculer / vérifier" : "Estimation circuit · " + euros(estimation)) : euros(d.montant), [d.zone, d.emplacement].filter(Boolean).join(" · ") || "Aucun emplacement", d.statut === "paye" ? "Reçu le " + (d.paye_le ? jourCourt(d.paye_le) : "date non renseignée") : r.statuts[d.statut]];
     for (const valeur of cellules) { const td = document.createElement("td"); td.textContent = valeur; tr.append(td); }
     const td = document.createElement("td"); td.append(action); tr.append(td);
     return tr;
@@ -236,7 +238,7 @@ function afficher() {
     const attribution = emplacementAttribue(d) ? d.zone + " · " + d.emplacement + (correspondanceEmplacements(d) ? " · demandé" : "") : "À attribuer";
     const estime = d.montant == null ? estimer(d) : d.montant;
     const montant = d.montant == null ? (estime == null ? "À calculer" : "Est. " + euros(estime)) : euros(d.montant);
-    const cases = [bouton, d.prenom + " " + d.nom, prioriteInfo(d).libelle, dimensions, preferences, attribution, montant, statut];
+    const cases = [bouton, d.prenom + " " + d.nom, prioriteInfo(d).libelle + " · " + dateReceptionAffichee(d), dimensions, preferences, attribution, montant, statut];
     tr.append(...cases.map((c) => { const td = document.createElement("td"); td.append(c); return td; }));
     return tr;
   });
@@ -292,7 +294,7 @@ function ouvrir(d) {
   const lien = (href, textContent) => Object.assign(document.createElement("a"), { href, textContent });
   const lignes = [
     ["Reçue le", quand(d.recue_le)],
-    ["Priorité", prioriteInfo(d).libelle],
+    ["Priorité", prioriteInfo(d).libelle + " — " + prioriteInfo(d).detail],
     ["Emplacements spécifiques demandés", d.emplacements_souhaites],
     ["Adresse", `${d.rue} ${d.numero_maison}, ${d.code_postal} ${d.localite}`],
     ["GSM", lien(`tel:${d.gsm.replace(/[^\d+]/g, "")}`, d.gsm)],
@@ -441,7 +443,7 @@ async function calculerPlacements() {
       const adresse = p.place ? [p.place.rue, p.place.adresse].filter(Boolean).join(" ") : "";
       const valeurs = [
         p.demande.numero + " · " + p.demande.prenom + " " + p.demande.nom,
-        p.priorite,
+        p.priorite + (p.prioriteDetail ? " — " + p.prioriteDetail : ""),
         p.place ? p.place.code + " · " + adresse + " · Zone " + p.place.zone : (p.erreur || "Aucune place disponible"),
         p.place ? (respectes.length ? respectes.join("; ") : "Aucun critère préférentiel indiqué") : "Aucune proposition",
         p.place ? (ecarts.length ? ecarts.join("; ") : "Aucun écart parmi les critères renseignés") : "À examiner manuellement",
