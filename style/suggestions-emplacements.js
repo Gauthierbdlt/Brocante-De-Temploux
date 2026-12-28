@@ -15,6 +15,6 @@ export function recommanderEmplacements(demande, emplacements, demandes) {
       const raison = specifique ? "emplacement demandé" : zone ? "zone préférée" : "place disponible";
       return { ...p, score, raison };
     })
-    .filter((p) => Number(p.profondeur) >= Number(demande.profondeur) && Number(p.largeur) >= Number(demande.facade))
+    .filter((p) => Number(p.profondeur) >= Number(demande.profondeur) && Number(p.largeur) >= Number(demande.facade) && (demande.jours === "deux_jours" || String(p.zone).toUpperCase() === "J"))
     .sort((a, b) => b.score - a.score || Number(a.prix) - Number(b.prix));
 }

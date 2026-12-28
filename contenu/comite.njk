@@ -38,7 +38,8 @@ eleventyExcludeFromCollections: true
   </form>
   <p class="erreur comite-erreur" role="alert"></p>
 
-  <section class="tableau-demandes" hidden>
+  <nav class="comite-pages" aria-label="Outils du comité"><a href="#demandes">Demandes</a><a href="#placement">Placement</a><a href="#inventaire">Emplacements</a><a href="#paiements">Paiements</a></nav>
+  <section class="tableau-demandes" id="demandes" hidden>
     <div class="comite-outils">
       <label>Chercher<input type="search" name="cherche" placeholder="Nom, numéro, communication…"></label>
       <label>Type<select name="situation"><option value="">Tous</option>{% for code, t in reservations.types %}<option value="{{ code }}">{{ t.titre }}</option>{% endfor %}</select></label>
@@ -59,12 +60,13 @@ eleventyExcludeFromCollections: true
       <article class="comite-indicateur"><span>Prêtes à demander le paiement</span><strong data-indicateur="pretes">0</strong><small>Emplacement et montant renseignés</small></article>
       <article class="comite-indicateur"><span>Paiements reçus</span><strong data-indicateur="payees">0</strong><small>Statut payé ou date reçue</small></article>
     </section>
-    <section class="placement-comite" aria-labelledby="titre-placement">
+    <section class="placement-comite" id="placement" aria-labelledby="titre-placement">
       <h2 id="titre-placement">Placer les brocanteurs</h2>
       <p>Calculez des propositions à partir des priorités, des zones souhaitées, des emplacements demandés et des dimensions. Rien n’est enregistré avant validation individuelle.</p>
       <button class="bouton" type="button" data-calculer-placements>Lancer le calcul des propositions</button>
       <div class="placement-resultats" data-propositions aria-live="polite"></div>
     </section>
+    <section class="inventaire-comite" id="inventaire"><h2>Emplacements disponibles</h2><p>Inventaire actif avec adresse, dimensions et disponibilité.</p><div class="cadre-demandes"><table><thead><tr><th>Code</th><th>Zone</th><th>Adresse</th><th>Dimensions</th><th>Description</th><th>État</th></tr></thead><tbody data-inventaire></tbody></table></div></section>
     <details class="attribution"><summary>Voir les emplacements sur la carte</summary><div class="attribution-contenu">
       <h2 id="titre-attribution">Attribuer un emplacement sur le plan</h2>
       <p class="aide">Choisissez une demande, puis cliquez sur une ou plusieurs places libres, côte à côte. Chaque clic ajoute une place et son prix.</p>
@@ -112,7 +114,7 @@ eleventyExcludeFromCollections: true
       <div class="champ"><label for="f-montant">Montant demandé, en euros</label><input id="f-montant" name="montant" type="number" min="0" max="99999" step="0.01" inputmode="decimal"><p class="aide estime"></p></div>
       <div class="champ moitie"><label for="f-demande-le">Paiement demandé le</label><input id="f-demande-le" name="paiement_demande_le" type="date"></div>
       <div class="champ moitie"><label for="f-paye-le">Payé le</label><input id="f-paye-le" name="paye_le" type="date"></div>
-      <section class="demander-paiement" hidden>
+      <section class="demander-paiement" id="paiements" hidden>
         <h3>Demande de paiement</h3>
         <p>Communication : <strong class="reference"></strong></p>
         {% if paiement.compte | compteEssai %}<p class="aide">Le compte est inventé, pour les essais. N'envoyez rien à un exposant.</p>{% endif %}
@@ -126,7 +128,7 @@ eleventyExcludeFromCollections: true
           </ol>{% endif %}
           <details><summary>Voir l'e-mail</summary><iframe class="apercu-mail" title="Aperçu de l'e-mail" sandbox></iframe></details>
         </div>
-        <p class="boutons"><button class="bouton" type="button" data-paye>Paiement reçu</button><button class="bouton clair" type="button" data-pdf-paiement>Télécharger le PDF</button><a data-voir target="_blank" rel="noopener">Voir la page de paiement</a></p>
+        <p class="boutons"><button class="bouton" type="button" data-paye>Paiement reçu</button><button class="bouton clair" type="button" data-confirmation-paiement hidden>Préparer la confirmation de paiement et d’emplacement</button><button class="bouton clair" type="button" data-pdf-paiement>Télécharger le PDF</button><a data-voir target="_blank" rel="noopener">Voir la page de paiement</a></p>
         <p class="copie-etat" role="status"></p>
       </section>
       <div class="champ"><label for="f-note">Note du comité, invisible pour l'exposant</label><textarea id="f-note" name="note" rows="3" maxlength="2000"></textarea></div>

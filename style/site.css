@@ -607,3 +607,9 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .placement-tableau th, .placement-tableau td { padding: 12px; border-bottom: 1px solid var(--trait); text-align: left; vertical-align: top; }
 .placement-tableau th { background: var(--doux); color: var(--encre); }
 @media (max-width: 760px) { .placement-comite { padding: 16px; } .placement-tableau { min-width: 740px; } }
+
+.comite-pages { position: sticky; top: 76px; z-index: 8; display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; padding: 8px; border-radius: 99px; background: var(--doux); }
+.comite-pages a { padding: 8px 16px; border-radius: 99px; background: var(--fond); color: var(--encre); font-weight: 650; text-decoration: none; }
+.inventaire-comite { margin: 24px 0; }
+.inventaire-comite h2 { margin-bottom: 10px; }
+.inventaire-comite .cadre-demandes { margin-top: 12px; }

@@ -117,6 +117,13 @@ function afficherEmplacements() {
     ? "Choisissez une demande. Les places sont fictives et leur attribution sera enregistrée dans Baserow."
     : "Choisissez une demande pour commencer.";
 }
+function afficherInventaire() {
+  const corps = $("[data-inventaire]");
+  if (!corps) return;
+  const codesOccupes = new Set(demandes.filter((d) => d.statut !== "annule").flatMap(emplacementsDe));
+  corps.replaceChildren(...emplacements.map((p) => { const tr = document.createElement("tr"); const vals = [p.code, p.zone, `${p.rue} ${p.adresse}`, `${p.largeur} × ${p.profondeur} m`, p.description || "—", codesOccupes.has(String(p.code).toUpperCase()) ? "Attribué" : "Libre"]; for (const v of vals) { const td = document.createElement("td"); td.textContent = v; tr.append(td); } return tr; }));
+}
+
 function afficher() {
   const visibles = choisies();
   const actives = demandes.filter((d) => d.statut !== "annule");
@@ -128,6 +135,7 @@ function afficher() {
   };
   for (const [nom, valeur] of Object.entries(indicateurs)) $(`[data-indicateur="${nom}"]`).textContent = String(valeur);
   afficherEmplacements();
+  afficherInventaire();
   const lignes = visibles.map((d) => {
     const tr = document.createElement("tr");
     const bouton = Object.assign(document.createElement("button"), { type: "button", textContent: d.numero });
@@ -251,6 +259,7 @@ function preparerPaiement(d) {
   if (bloc.hidden) return;
   const { html } = mailPaiement(d);
   $(".reference", bloc).textContent = communication(d.numero);
+  $("[data-confirmation-paiement]", fiche).hidden = d.statut !== "paye" && d.statut !== "place";
   $(".copie-etat", bloc).textContent = "";
   $("[data-a-envoyer]", bloc).hidden = $("[data-paye]", bloc).hidden = d.statut !== "a_payer";
   $("[data-voir]", bloc).href = pagePaiement(d);
@@ -447,7 +456,16 @@ const enregistrerPaiement = (bouton, changements) => agir(bouton, async () => {
 for (const bouton of fiche.querySelectorAll("[data-pdf-paiement]")) {
   bouton.addEventListener("click", () => agir(bouton, async () => telecharger(await pdfPaiement(ouverte))));
 }
-$("[data-paye]", fiche).addEventListener("click", (e) => enregistrerPaiement(e.target, { statut: "paye", paye_le: aujourdhui() }));
+$("[data-paye]", fiche).addEventListener("click", async (e) => {
+  await enregistrerPaiement(e.target, { statut: "paye", paye_le: aujourdhui() });
+  $("[data-confirmation-paiement]", fiche).hidden = false;
+});
+$("[data-confirmation-paiement]", fiche).addEventListener("click", () => {
+  const d = ouverte;
+  const objet = `Brocante de Temploux — paiement reçu et emplacement confirmé, demande ${d.numero}`;
+  const corps = `Bonjour ${d.prenom},\n\nNous confirmons la réception de votre paiement pour la Brocante de Temploux. Votre emplacement attribué : ${d.zone}, ${d.emplacement}.\n\nÀ bientôt,\nLe comité de la Brocante de Temploux`;
+  location.href = `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
+});
 $("[data-envoye]", fiche)?.addEventListener("click", (e) => enregistrerPaiement(e.target, { paiement_demande_le: aujourdhui() }));
 // Un site ne peut ouvrir la messagerie qu'avec du texte simple, sans pièce jointe : l'e-mail mis en forme se colle,
 // et le PDF se télécharge. Si la copie est refusée, le texte simple est déjà dans le message.
