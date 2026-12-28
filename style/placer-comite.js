@@ -1,32 +1,35 @@
-// Règles transparentes : contraintes d’abord, préférences ensuite. Aucun taux de satisfaction inventé.
-export function calculerPropositions(demandes, emplacements, prioriteInfo, recommander) {
-  const actifs = demandes.filter((d) => d.statut !== "annule");
-  const ordre = [...actifs].sort((a, b) => {
-    const pa = prioriteInfo(a), pb = prioriteInfo(b);
-    return pa.rang - pb.rang || new Date(a.recue_le) - new Date(b.recue_le);
-  });
+// Propositions explicables : contraintes de placement, préférences, tarif calculé à partir des règles du site.
+const liste = (texte) => String(texte ?? "").split(/[,;|]+/).map((v) => v.trim().toUpperCase()).filter(Boolean);
+const zones = (texte) => liste(texte).filter((v) => /^[A-Z]$/.test(v));
+const dateRecue = (demande) => { const valeur = Date.parse(demande.recue_le ?? ""); return Number.isFinite(valeur) ? valeur : Infinity; };
+
+export function calculerPropositions(demandes, emplacements, prioriteInfo, recommander, estimer) {
+  const actives = demandes.filter((d) => d.statut !== "annule");
+  const ordre = [...actives].sort((a, b) => prioriteInfo(a).rang - prioriteInfo(b).rang
+    || dateRecue(a) - dateRecue(b) || String(a.numero).localeCompare(String(b.numero)));
   const aTraiter = ordre.filter((d) => !String(d.emplacement ?? "").trim());
-  const planning = [...actifs], resultats = [];
+  const planning = [...actives];
+  const resultats = [];
   for (const demande of aTraiter) {
     const priorite = prioriteInfo(demande);
     const place = recommander(demande, emplacements, planning)[0] ?? null;
     if (!place) {
-      resultats.push({ demande, place: null, priorite: priorite.libelle, criteres: [], taux: null,
-        erreur: "Aucune place disponible ne satisfait les contraintes de dimensions et de jour." });
+      resultats.push({ demande, place: null, priorite: priorite.libelle, criteres: [], montant: null,
+        erreur: "Aucun emplacement libre ne respecte les dimensions et la règle du circuit J, lorsqu’elle s’applique. Vérifiez l’inventaire ; le calcul ne regroupe pas automatiquement deux adresses." });
       continue;
     }
-    const souhaitees = String(demande.emplacements_souhaites ?? "").split(/[,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
-    const zones = String(demande.circuits ?? "").toUpperCase().match(/[A-Z]/g) ?? [];
+    const codesDemandes = liste(demande.emplacements_souhaites);
+    const zonesDemandees = zones(demande.circuits);
     const criteres = [];
     const ajouter = (libelle, respecte) => criteres.push({ libelle, respecte });
-    if (souhaitees.length) ajouter(`Code demandé : ${souhaitees.join(", ")}`, souhaitees.includes(String(place.code).toUpperCase()));
-    if (zones.length) ajouter(`Zone demandée : ${zones.join(", ")}`, zones.includes(String(place.zone).toUpperCase()));
-    ajouter(`Dimensions : ${demande.facade} × ${demande.profondeur} m`,
-      Number(place.largeur) >= Number(demande.facade) && Number(place.profondeur) >= Number(demande.profondeur));
-    if (demande.jours !== "deux_jours") ajouter("Règle d’un jour : circuit J", String(place.zone).toUpperCase() === "J");
-    const taux = Math.round(100 * criteres.filter((c) => c.respecte).length / criteres.length);
-    resultats.push({ demande, place, priorite: priorite.libelle, criteres, taux,
-      montant: (demande.jours === "deux_jours" ? 9.5 : 5.5) * Number(demande.facade) * Number(demande.profondeur) });
+    ajouter("Largeur : " + place.largeur + " m disponible pour " + demande.facade + " m demandés", Number(place.largeur) >= Number(demande.facade));
+    ajouter("Profondeur : " + place.profondeur + " m disponible pour " + demande.profondeur + " m demandés", Number(place.profondeur) >= Number(demande.profondeur));
+    if (demande.jours !== "deux_jours") ajouter("Réservation d’un jour : circuit J", String(place.zone).toUpperCase() === "J");
+    if (zonesDemandees.length) ajouter("Zone souhaitée : " + zonesDemandees.join(", "), zonesDemandees.includes(String(place.zone).toUpperCase()));
+    if (codesDemandes.length) ajouter("Emplacement(s) souhaité(s) : " + codesDemandes.join(", "), codesDemandes.includes(String(place.code).toUpperCase()));
+    const montant = estimer(demande);
+    resultats.push({ demande, place, priorite: priorite.libelle, criteres, montant,
+      erreur: montant == null ? "Estimation impossible : vérifiez la durée et les dimensions de la demande." : "" });
     planning.push({ ...demande, zone: place.zone, emplacement: place.code, statut: "a_payer" });
   }
   return resultats;
