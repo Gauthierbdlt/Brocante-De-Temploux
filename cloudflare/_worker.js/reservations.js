@@ -141,6 +141,9 @@ function ouvrir(env) {
     const demande = await base.trouver(numero);
     if (!demande) throw new Refus(404, "Demande introuvable");
     if (demande.statut !== "a_payer") throw new Refus(409, "Cette demande n'est pas « À payer »");
+    if (!String(demande.zone ?? "").trim() || !String(demande.emplacement ?? "").trim()) {
+      throw new Refus(409, "Attribuez une zone et un code emplacement avant de demander le paiement");
+    }
     if (!courrier.pret) return repondre({ envoye: false });
     await courrier.demanderPaiement(demande, objet, html, pdf);
     await base.modifier(numero, { paiement_demande_le: new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date()) });
@@ -152,6 +155,17 @@ function ouvrir(env) {
     const changements = Object.fromEntries(Object.entries(corps).map(([nom, v]) =>
       [nom, Object.hasOwn(SUIVI, nom) ? SUIVI[nom](v, nom) : refuser(nom)]));
     if (!Object.keys(changements).length) throw new Refus(400, "Rien à modifier");
+    const demande = await base.trouver(numero);
+    if (!demande) throw new Refus(404, "Demande introuvable");
+    const finale = { ...demande, ...changements };
+    if (finale.statut === "a_payer") {
+      if (!String(finale.zone ?? "").trim() || !String(finale.emplacement ?? "").trim()) {
+        throw new Refus(409, "Attribuez une zone et un code emplacement avant le statut « À payer »");
+      }
+      if (!Number.isFinite(finale.montant) || finale.montant < 0.01 || finale.montant > 99999.99) {
+        throw new Refus(409, "Indiquez un montant valide avant le statut « À payer »");
+      }
+    }
     if (!await base.modifier(numero, changements)) throw new Refus(404, "Demande introuvable");
     return repondre({ numero });
   }
