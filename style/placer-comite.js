@@ -10,7 +10,7 @@ export function calculerPropositions(demandes, emplacements, priorite, recommand
     const places = recommander(demande, emplacements, planning);
     const place = places[0] ?? null;
     if (!place) {
-      resultats.push({ demande, place: null, satisfaction: 0, explication: "Aucune place libre ne respecte les dimensions demandées." });
+      resultats.push({ demande, place: null, satisfaction: 0, respectes: [], nonRespectes: ["Aucune place libre ne respecte les dimensions demandées."], explication: "Aucune proposition disponible." });
       continue;
     }
     const souhaitees = String(demande.emplacements_souhaites ?? "").split(/[,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
@@ -19,14 +19,13 @@ export function calculerPropositions(demandes, emplacements, priorite, recommand
     const zoneOk = zones.includes(String(place.zone).toUpperCase());
     const tailleOk = Number(place.largeur) >= Number(demande.facade) && Number(place.profondeur) >= Number(demande.profondeur);
     const satisfaction = codeOk && zoneOk ? 100 : codeOk ? 90 : zoneOk ? 80 : 60;
-    const points = [];
-    if (codeOk) points.push("code précis demandé respecté");
-    else if (souhaitees.length) points.push(`code demandé non disponible (${souhaitees.join(", ")})`);
-    if (zoneOk) points.push(`zone préférée ${place.zone} respectée`);
-    else if (zones.length) points.push(`zone ${place.zone} proposée hors préférences (${zones.join(", ")})`);
-    points.push(tailleOk ? "largeur et profondeur suffisantes" : "dimensions à vérifier");
-    points.push(`prix calculé : ${Number(place.prix).toFixed(2)} €`);
-    resultats.push({ demande, place, satisfaction, explication: points.join(" · ") });
+    const respectes = [], nonRespectes = [];
+    if (codeOk) respectes.push(`Emplacement demandé ${place.code}`); else if (souhaitees.length) nonRespectes.push(`Codes demandés : ${souhaitees.join(", ")} (indisponibles)`);
+    if (zoneOk) respectes.push(`Zone préférée ${place.zone}`); else if (zones.length) nonRespectes.push(`Zone proposée ${place.zone}, hors zones demandées ${zones.join(", ")}`);
+    if (tailleOk) respectes.push("Largeur et profondeur demandées"); else nonRespectes.push("Dimensions insuffisantes");
+    if (demande.jours !== "deux_jours" && place.zone !== "J") nonRespectes.push("Règle d’un jour : placement dans le circuit J");
+    if (demande.jours !== "deux_jours" && place.zone === "J") respectes.push("Règle d’un jour : circuit J");
+    resultats.push({ demande, place, satisfaction, respectes, nonRespectes, explication: [...respectes, ...nonRespectes].join(" · ") });
     planning.push({ ...demande, zone: place.zone, emplacement: place.code, statut: "a_payer" });
   }
   return resultats;
