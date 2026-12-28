@@ -3,6 +3,7 @@ import { lireInvitation, ouvrirServeur } from "./reservations-serveur.js";
 import { ouvrirExemples } from "./reservations-exemples.js";
 import { communication, euros as enEuros, lienPaiement, montantValable } from "./paiement.js";
 import { emplacementsExemples } from "./emplacements-exemples.js";
+import { recommanderEmplacements } from "./suggestions-emplacements.js";
 
 const $ = (s, ou = document) => ou.querySelector(s);
 const { reservations: r, prix, pdf, paiement, edition } = JSON.parse($("#reglages").textContent);
@@ -65,7 +66,7 @@ function choisies() {
 function afficherEmplacements() {
   const select = $("#demande-a-attribuer");
   if (!select) return;
-  const actif = demandes.filter((d) => d.statut !== "annule");
+  const actif = demandes.filter((d) => d.statut !== "annule").sort((a, b) => priorite(a) - priorite(b) || new Date(a.recue_le) - new Date(b.recue_le));
   const avant = demandeChoisie || select.value;
   select.replaceChildren(new Option("Choisir une demande…", ""));
   for (const d of actif) {
@@ -74,6 +75,11 @@ function afficherEmplacements() {
   }
   select.value = actif.some((d) => d.numero === avant) ? avant : "";
   demandeChoisie = select.value;
+  const demande = actif.find((d) => d.numero === demandeChoisie);
+  const suggestions = demande ? recommanderEmplacements(demande, emplacements, demandes) : [];
+  $("[data-recommandations]").textContent = suggestions.length
+    ? `Suggestions : ${suggestions.slice(0, 3).map((s) => `${s.code} (${s.raison}, ${euros(s.prix)})`).join(" · ")}`
+    : demande ? "Aucune place disponible ne correspond exactement aux dimensions. Vérifiez la carte et proposez une autre solution." : "";
   const groupe = $(".attribution-emplacements");
   groupe.replaceChildren();
   const ns = "http://www.w3.org/2000/svg";
@@ -81,6 +87,7 @@ function afficherEmplacements() {
     const occupant = actif.find((d) => emplacementsDe(d).includes(place.code));
     const repere = document.createElementNS(ns, "g");
     repere.classList.add("emplacement-repere", occupant ? "occupe" : "libre");
+    if (suggestions.some((s) => s.code === place.code)) repere.classList.add("recommande");
     if (occupant && emplacementsSouhaites(occupant).includes(place.code)) repere.classList.add("correspond");
     repere.dataset.emplacement = place.code;
     const x = place.x ?? (place.longitude - 4.749) * 70833;
