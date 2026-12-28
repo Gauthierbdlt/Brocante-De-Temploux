@@ -505,7 +505,12 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .comite .avis, .connexion { margin-top: 24px; }
 .comite-erreur { margin-top: 16px; }
 .tableau-demandes { padding: 0; margin: 0; }
-.comite-outils { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 16px; margin-top: 32px; color: var(--encre); font-weight: 600; }
+.comite-outils { display: grid; grid-template-columns: 2fr repeat(5, 1fr); gap: 16px; margin-top: 32px; color: var(--encre); font-weight: 600; }
+.comite-indicateurs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 24px; }
+.comite-indicateur { display: grid; gap: 6px; min-height: 116px; padding: 18px; border: 1px solid var(--trait); border-radius: var(--rond-petit); background: var(--fond); }
+.comite-indicateur span { color: var(--encre); font-weight: 600; }
+.comite-indicateur strong { color: var(--rouge-fonce); font: 700 2rem/1 Titres, sans-serif; font-variant-numeric: tabular-nums; }
+.comite-indicateur small { color: var(--texte); }
 .comite-outils input, .comite select { width: 100%; min-height: 48px; margin-top: 6px; padding: 8px 14px; border: 1.5px solid var(--bord); border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; font-weight: 400; }
 .comite-barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 24px 0 16px; }
 .comite-barre .compte { color: var(--encre); font: 700 1.4rem/1.2 Titres, sans-serif; }
@@ -529,8 +534,8 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .fiche-demande dt { color: var(--encre); font-weight: 600; }
 .fiche-demande dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .lien-efface { min-height: 44px; padding: 0; border: 0; background: none; color: var(--rouge-fonce); font: inherit; text-decoration: underline; cursor: pointer; }
-@media (max-width: 960px) { .comite-outils { grid-template-columns: 1fr 1fr; } .comite-outils label:first-child { grid-column: 1 / -1; } }
-@media (max-width: 480px) { .fiche-demande { padding: 20px; } .fiche-demande dl { grid-template-columns: 1fr; gap: 0; } .fiche-demande dd { margin-bottom: 8px; } }
+@media (max-width: 960px) { .comite-outils { grid-template-columns: 1fr 1fr; } .comite-outils label:first-child { grid-column: 1 / -1; } .comite-indicateurs { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .fiche-demande { padding: 20px; } .fiche-demande dl { grid-template-columns: 1fr; gap: 0; } .fiche-demande dd { margin-bottom: 8px; } .comite-indicateurs { grid-template-columns: 1fr; } }
 
 .demander-paiement { grid-column: 1 / -1; padding: 18px 22px; border-radius: var(--rond-petit); background: #fff1c9; color: #4d3a08; }
 .demander-paiement .boutons { margin-top: 12px; }
