@@ -322,7 +322,7 @@ async function calculerPlacements() {
     table.className = "placement-tableau";
     const thead = document.createElement("thead");
     const trh = document.createElement("tr");
-    for (const titre of ["Demande", "Proposition", "Satisfaction estimée", "Correspondance et changements", "Validation"]) {
+    for (const titre of ["Demande", "Proposition", "Satisfaction estimée", "Respecté", "Non respecté / à vérifier", "Validation"]) {
       const th = document.createElement("th"); th.textContent = titre; trh.append(th);
     }
     thead.append(trh); table.append(thead);
@@ -330,15 +330,15 @@ async function calculerPlacements() {
     for (const p of propositions) {
       const tr = document.createElement("tr");
       const valeurs = [`${p.demande.numero} · ${p.demande.prenom} ${p.demande.nom}`,
-        `${p.place.code} · Zone ${p.place.zone} · ${euros(p.place.prix)}`,
-        `${p.satisfaction}%`, p.explication];
+        p.place ? `${p.place.code} · Zone ${p.place.zone} · ${euros(estimer(p.demande))}` : "Aucune place disponible",
+        `${p.satisfaction}%`, (p.respectes ?? []).join(" · ") || "Aucun critère confirmé", (p.nonRespectes ?? []).join(" · ") || "Aucun écart détecté"];
       for (const valeur of valeurs) { const td = document.createElement("td"); td.textContent = valeur; tr.append(td); }
       const td = document.createElement("td");
-      const valider = Object.assign(document.createElement("button"), { type: "button", className: "bouton petit", textContent: "Valider cette proposition" });
+      const valider = Object.assign(document.createElement("button"), { type: "button", className: "bouton petit", textContent: "Valider cette proposition", disabled: !p.place });
       valider.addEventListener("click", async () => {
         valider.disabled = true;
         try {
-          const changes = { zone: p.place.zone, emplacement: p.place.code, montant: p.place.prix };
+          const changes = { zone: p.place.zone, emplacement: p.place.code, montant: estimer(p.demande) };
           await serveur.modifier(p.demande.numero, changes);
           Object.assign(p.demande, changes);
           await charger();
