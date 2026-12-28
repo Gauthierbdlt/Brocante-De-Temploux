@@ -22,6 +22,8 @@ const priorite = (d) => {
   const type = r.types[d.situation];
   return (d.jours !== "deux_jours" && type.priorite_un_jour) || type.priorite;
 };
+const emplacementAttribue = (d) => Boolean(String(d.zone ?? "").trim() && String(d.emplacement ?? "").trim());
+const preteAPayer = (d) => ["recu", "incomplet"].includes(d.statut) && emplacementAttribue(d) && montantValable(d.montant);
 const euros = (n) => enEuros(n, "fr");
 const metres = (n) => new Intl.NumberFormat("fr-BE").format(n);
 const jourCourt = (d) => new Intl.DateTimeFormat("fr-BE").format(new Date(`${d}T12:00`));
@@ -34,6 +36,7 @@ const filtre = (nom) => $(`.comite-outils [name="${nom}"]`).value;
 function choisies() {
   // La communication d'un virement se cherche avec ou sans ses signes : +++261/2270/00155+++ ou 261227000185.
   const mots = simple(filtre("cherche").replace(/[+*]{3}|(?<=\d)\/(?=\d)/g, "")).split(/\s+/).filter(Boolean);
+  const attribution = filtre("attribution");
   const parDate = (a, b) => new Date(a.recue_le) - new Date(b.recue_le);
   const ordres = {
     priorite: (a, b) => priorite(a) - priorite(b) || parDate(a, b),
@@ -42,20 +45,32 @@ function choisies() {
   };
   return demandes.filter((d) => {
     const texte = simple([d.numero, d.prenom, d.nom, d.localite, d.email, d.gsm, d.zone, d.emplacement, communication(d.numero).replace(/\D/g, "")].join(" "));
+    const correspondAttribution = !attribution || (attribution === "attribue"
+      ? emplacementAttribue(d)
+      : d.statut !== "annule" && !emplacementAttribue(d));
     return mots.every((m) => texte.includes(m))
+      && correspondAttribution
       && ["situation", "statut", "edition"].every((nom) => !filtre(nom) || String(d[nom]) === filtre(nom));
   }).sort(ordres[filtre("ordre")]);
 }
 
 function afficher() {
   const visibles = choisies();
+  const actives = demandes.filter((d) => d.statut !== "annule");
+  const indicateurs = {
+    a_attribuer: actives.filter((d) => !emplacementAttribue(d)).length,
+    attribuees: actives.filter(emplacementAttribue).length,
+    pretes: actives.filter(preteAPayer).length,
+    payees: actives.filter((d) => d.statut === "paye" || Boolean(d.paye_le)).length,
+  };
+  for (const [nom, valeur] of Object.entries(indicateurs)) $(`[data-indicateur="${nom}"]`).textContent = String(valeur);
   const lignes = visibles.map((d) => {
     const tr = document.createElement("tr");
     const bouton = Object.assign(document.createElement("button"), { type: "button", textContent: d.numero });
     bouton.addEventListener("click", () => ouvrir(d));
     const statut = Object.assign(document.createElement("span"), { className: `pastille pastille-${d.statut}`, textContent: r.statuts[d.statut] });
     const cases = [bouton, `${d.nom} ${d.prenom}`, r.types[d.situation].titre, r.jours[d.jours], `${metres(d.facade)} × ${metres(d.profondeur)} m`,
-      d.circuits, [d.zone, d.emplacement].filter(Boolean).join(", "), d.montant == null ? `≈ ${euros(estimer(d))}` : euros(d.montant), statut, paye(d)];
+      d.circuits, emplacementAttribue(d) ? `${d.zone}, ${d.emplacement}` : "À attribuer", d.montant == null ? `≈ ${euros(estimer(d))}` : euros(d.montant), statut, paye(d)];
     tr.append(...cases.map((c) => { const td = document.createElement("td"); td.append(c); return td; }));
     return tr;
   });
@@ -243,6 +258,10 @@ suivi.addEventListener("submit", (e) => {
   for (const nom of ["paiement_demande_le", "paye_le"]) valeurs[nom] ||= null;
   if (valeurs.statut === "paye" && ouverte.statut !== "paye") valeurs.paye_le ??= aujourdhui();
   const changements = Object.fromEntries(Object.entries(valeurs).filter(([nom, v]) => v !== ouverte[nom]));
+  if (valeurs.statut === "a_payer" && !emplacementAttribue(valeurs)) {
+    $(".erreur", suivi).textContent = "Attribuez une zone et un code emplacement avant de passer la demande à « À payer ».";
+    return (suivi.elements.zone.value ? suivi.elements.emplacement : suivi.elements.zone).focus();
+  }
   if (valeurs.statut === "a_payer" && !montantValable(valeurs.montant)) {
     $(".erreur", suivi).textContent = "Indiquez le montant à payer avant de choisir « À payer ».";
     return suivi.elements.montant.focus();
