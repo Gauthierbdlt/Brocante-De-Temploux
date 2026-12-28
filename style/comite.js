@@ -104,11 +104,6 @@ const correspondanceEmplacements = (d) => { const souhaites = emplacementsSouhai
 const preteAPayer = (d) => ["recu", "incomplet"].includes(d.statut) && emplacementAttribue(d) && montantValable(d.montant);
 const euros = (n) => n == null || n === "" || !Number.isFinite(Number(n)) ? "À calculer" : enEuros(Number(n), "fr");
 const formatNombre = (n) => new Intl.NumberFormat("fr-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n));
-const detailTarif = (d) => {
-  const total = estimer(d), tarif = tarifCircuit(d), surface = Number(d.facade) * Number(d.profondeur);
-  if (total == null) return "Estimation impossible : vérifiez la durée et les dimensions.";
-  return "Circuit : " + metres(d.facade) + " × " + metres(d.profondeur) + " m = " + formatNombre(surface) + " m² × " + formatNombre(tarif) + " €/m² = " + euros(total) + ". Tarif chapiteau à confirmer séparément.";
-};
 const metres = (n) => new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 2 }).format(Number(n) || 0);
 const jourCourt = (d) => new Intl.DateTimeFormat("fr-BE").format(new Date(d + "T12:00"));
 const dateReceptionAffichee = (d) => Number.isFinite(dateRecue(d)) ? new Intl.DateTimeFormat("fr-BE", { dateStyle: "medium", timeZone: "Europe/Brussels" }).format(new Date(dateRecue(d))) : "date non renseignée";
