@@ -308,6 +308,50 @@ async function exporter() {
   }).toFile(`reservations-temploux-${filtre("edition")}-au-${jour}.xlsx`);
 }
 
+// Propositions calculées à la demande : seule la validation écrit dans Baserow.
+async function calculerPlacements() {
+  const cible = $("[data-propositions]");
+  const bouton = $("[data-calculer-placements]");
+  bouton.disabled = true;
+  cible.textContent = "Calcul des propositions…";
+  try {
+    const { calculerPropositions } = await import("./placer-comite.js");
+    const propositions = calculerPropositions(demandes, emplacements, priorite, recommanderEmplacements);
+    if (!propositions.length) { cible.textContent = "Aucune demande sans emplacement à traiter."; return; }
+    const table = document.createElement("table");
+    table.className = "placement-tableau";
+    const thead = document.createElement("thead");
+    const trh = document.createElement("tr");
+    for (const titre of ["Demande", "Proposition", "Satisfaction estimée", "Correspondance et changements", "Validation"]) {
+      const th = document.createElement("th"); th.textContent = titre; trh.append(th);
+    }
+    thead.append(trh); table.append(thead);
+    const tbody = document.createElement("tbody");
+    for (const p of propositions) {
+      const tr = document.createElement("tr");
+      const valeurs = [`${p.demande.numero} · ${p.demande.prenom} ${p.demande.nom}`,
+        `${p.place.code} · Zone ${p.place.zone} · ${euros(p.place.prix)}`,
+        `${p.satisfaction}%`, p.explication];
+      for (const valeur of valeurs) { const td = document.createElement("td"); td.textContent = valeur; tr.append(td); }
+      const td = document.createElement("td");
+      const valider = Object.assign(document.createElement("button"), { type: "button", className: "bouton petit", textContent: "Valider cette proposition" });
+      valider.addEventListener("click", async () => {
+        valider.disabled = true;
+        try {
+          const changes = { zone: p.place.zone, emplacement: p.place.code, montant: p.place.prix };
+          await serveur.modifier(p.demande.numero, changes);
+          Object.assign(p.demande, changes);
+          await charger();
+          await calculerPlacements();
+        } catch (e) { valider.disabled = false; cible.textContent = `Validation impossible : ${e.message}`; }
+      });
+      td.append(valider); tr.append(td); tbody.append(tr);
+    }
+    table.append(tbody); cible.replaceChildren(table);
+  } catch (e) { cible.textContent = `Le calcul n’a pas abouti : ${e.message}`; }
+  finally { bouton.disabled = false; }
+}
+
 // ---------- Boutons ----------
 $("#demande-a-attribuer").addEventListener("change", (e) => {
   demandeChoisie = e.target.value;
@@ -349,6 +393,7 @@ $(".attribution-emplacements").addEventListener("keydown", (e) => {
 $(".comite-outils").addEventListener("input", afficher);
 $("[data-actualiser]").addEventListener("click", charger);
 $("[data-quitter]").addEventListener("click", () => deconnecter());
+$("[data-calculer-placements]").addEventListener("click", calculerPlacements);
 $("[data-exporter]").addEventListener("click", async () => {
   erreur.textContent = "";
   try { await exporter(); } catch (e) { console.error(e); erreur.textContent = "Le fichier Excel n'a pas pu être créé. Rechargez la page et réessayez."; }
