@@ -94,11 +94,12 @@ function afficherEmplacements() {
     groupe.append(repere);
   }
   const etat = $("[data-attribution-etat]");
-  if (r.serveur) etat.textContent = "Les emplacements de démonstration sont désactivés. Définissez les vrais emplacements avant toute attribution.";
-  else if (demandeChoisie) {
+  if (demandeChoisie) {
     const d = actif.find((x) => x.numero === demandeChoisie);
     etat.textContent = `Demande choisie : ${d.prenom} ${d.nom}. Cliquez sur un repère libre.`;
-  } else etat.textContent = "Choisissez une demande pour commencer.";
+  } else etat.textContent = r.serveur
+    ? "Choisissez une demande. Les places sont fictives et leur attribution sera enregistrée dans Baserow."
+    : "Choisissez une demande pour commencer.";
 }
 function afficher() {
   const visibles = choisies();
@@ -293,7 +294,6 @@ $(".attribution-emplacements").addEventListener("click", async (e) => {
   const place = emplacementsExemples.find((x) => x.code === repere.dataset.emplacement);
   const occupant = demandes.find((d) => d.zone === place.zone && String(d.emplacement).toUpperCase() === place.code);
   if (occupant) { ouvrir(occupant); return; }
-  if (r.serveur) return;
   const demande = demandes.find((d) => d.numero === demandeChoisie && d.statut !== "annule");
   if (!demande) {
     $("[data-attribution-etat]").textContent = "Choisissez d’abord une demande dans la liste.";
