@@ -59,6 +59,12 @@ eleventyExcludeFromCollections: true
       <article class="comite-indicateur"><span>Prêtes à demander le paiement</span><strong data-indicateur="pretes">0</strong><small>Emplacement et montant renseignés</small></article>
       <article class="comite-indicateur"><span>Paiements reçus</span><strong data-indicateur="payees">0</strong><small>Statut payé ou date reçue</small></article>
     </section>
+    <section class="placement-comite" aria-labelledby="titre-placement">
+      <h2 id="titre-placement">Placer les brocanteurs</h2>
+      <p>Calculez des propositions à partir des priorités, des zones souhaitées, des emplacements demandés et des dimensions. Rien n’est enregistré avant validation individuelle.</p>
+      <button class="bouton" type="button" data-calculer-placements>Lancer le calcul des propositions</button>
+      <div class="placement-resultats" data-propositions aria-live="polite"></div>
+    </section>
     <details class="attribution"><summary>Voir les emplacements sur la carte</summary><div class="attribution-contenu">
       <h2 id="titre-attribution">Attribuer un emplacement sur le plan</h2>
       <p class="aide">Choisissez une demande, puis cliquez sur une ou plusieurs places libres, côte à côte. Chaque clic ajoute une place et son prix.</p>
