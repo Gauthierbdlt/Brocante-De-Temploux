@@ -46,12 +46,18 @@ if (vues.length && visionneuse) {
 }
 
 // Demande de stand : les réponses, avec le nom court de chaque choix (« codes » dans reglages/formulaires.yml).
-const lireDemande = (form) => ({
-  edition: Number(form.dataset.annee),
-  langue: document.documentElement.lang,
-  ...Object.fromEntries([...new FormData(form)].map(([nom, valeur]) =>
-    [nom, $(`[name="${nom}"]:checked`, form)?.dataset.code ?? valeur.trim()])),
-});
+const lireDemande = (form) => {
+  const demande = {
+    edition: Number(form.dataset.annee),
+    langue: document.documentElement.lang,
+    ...Object.fromEntries([...new FormData(form)].map(([nom, valeur]) =>
+      [nom, $(`[name="${nom}"]:checked`, form)?.dataset.code ?? valeur.trim()])),
+  };
+  if (demande.emplacements_souhaites) {
+    demande.remarque = [demande.remarque, `Demande d'emplacements spécifiques : ${demande.emplacements_souhaites}`].filter(Boolean).join("\n");
+  }
+  return demande;
+};
 
 // Enregistre la demande si un serveur est réglé. En cas de panne, l'exposant envoie son PDF lui-même, sans numéro.
 async function enregistrer(form, demande) {
