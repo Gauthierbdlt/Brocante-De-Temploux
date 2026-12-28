@@ -28,6 +28,8 @@ const priorite = (d) => {
 const emplacementAttribue = (d) => Boolean(String(d.zone ?? "").trim() && String(d.emplacement ?? "").trim());
 const emplacementsDe = (d) => String(d.emplacement ?? "").split(/[,;]+/).map((code) => code.trim().toUpperCase()).filter(Boolean);
 const zonesDemandees = (d) => String(d.circuits ?? "").toUpperCase().match(/[A-Z]/g) ?? [];
+const emplacementsSouhaites = (d) => String(d.emplacements_souhaites ?? "").split(/[,;]+/).map((code) => code.trim().toUpperCase()).filter(Boolean);
+const correspondanceEmplacements = (d) => { const souhaites = emplacementsSouhaites(d); const places = emplacementsDe(d); return souhaites.length && places.length ? places.filter((code) => souhaites.includes(code)).length : 0; };
 const preteAPayer = (d) => ["recu", "incomplet"].includes(d.statut) && emplacementAttribue(d) && montantValable(d.montant);
 const euros = (n) => enEuros(n, "fr");
 const metres = (n) => new Intl.NumberFormat("fr-BE").format(n);
@@ -79,6 +81,7 @@ function afficherEmplacements() {
     const occupant = actif.find((d) => emplacementsDe(d).includes(place.code));
     const repere = document.createElementNS(ns, "g");
     repere.classList.add("emplacement-repere", occupant ? "occupe" : "libre");
+    if (occupant && emplacementsSouhaites(occupant).includes(place.code)) repere.classList.add("correspond");
     repere.dataset.emplacement = place.code;
     const x = place.x ?? (place.longitude - 4.749) * 70833;
     const y = place.y ?? (50.4835 - place.latitude) * 111200;
@@ -124,7 +127,7 @@ function afficher() {
     bouton.addEventListener("click", () => ouvrir(d));
     const statut = Object.assign(document.createElement("span"), { className: `pastille pastille-${d.statut}`, textContent: r.statuts[d.statut] });
     const cases = [bouton, `${d.nom} ${d.prenom}`, r.types[d.situation].titre, r.jours[d.jours], `${metres(d.facade)} × ${metres(d.profondeur)} m`,
-      d.circuits, emplacementAttribue(d) ? `${d.zone}, ${d.emplacement}` : "À attribuer", d.montant == null ? `≈ ${euros(estimer(d))}` : euros(d.montant), statut, paye(d)];
+      d.circuits, emplacementAttribue(d) ? `${d.zone}, ${d.emplacement}${correspondanceEmplacements(d) ? " ✓ demandé" : ""}` : "À attribuer", emplacementsSouhaites(d).join(", ") || "Aucun", d.montant == null ? `≈ ${euros(estimer(d))}` : euros(d.montant), statut, paye(d)];
     tr.append(...cases.map((c) => { const td = document.createElement("td"); td.append(c); return td; }));
     return tr;
   });
@@ -177,6 +180,7 @@ function ouvrir(d) {
   const lien = (href, textContent) => Object.assign(document.createElement("a"), { href, textContent });
   const lignes = [
     ["Reçue le", quand(d.recue_le)],
+    ["Emplacements spécifiques demandés", d.emplacements_souhaites],
     ["Adresse", `${d.rue} ${d.numero_maison}, ${d.code_postal} ${d.localite}`],
     ["GSM", lien(`tel:${d.gsm.replace(/[^\d+]/g, "")}`, d.gsm)],
     ["Téléphone", d.telephone],

@@ -596,3 +596,6 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .attribution > summary { min-height: 44px; color: var(--encre); font-weight: 650; cursor: pointer; }
 .attribution-contenu { padding-top: 12px; }
 @media (max-width: 960px) { .comite-outils { grid-template-columns: 1fr 1fr; } }
+
+/* Repères qui répondent aux emplacements préférés de l’exposant */
+.attribution-plan .emplacement-repere.correspond circle { stroke: #ffc52e; stroke-width: 9; }
