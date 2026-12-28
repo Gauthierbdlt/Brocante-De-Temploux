@@ -2,6 +2,7 @@
 import { lireInvitation, ouvrirServeur } from "./reservations-serveur.js";
 import { ouvrirExemples } from "./reservations-exemples.js";
 import { communication, euros as enEuros, lienPaiement, montantValable } from "./paiement.js";
+import { emplacementsExemples } from "./emplacements-exemples.js";
 
 const $ = (s, ou = document) => ou.querySelector(s);
 const { reservations: r, prix, pdf, paiement, edition } = JSON.parse($("#reglages").textContent);
@@ -15,6 +16,7 @@ const suivi = $("form", fiche);
 const SESSION = "comite-jeton";
 let demandes = [];
 let ouverte = null;
+let demandeChoisie = "";
 
 // ---------- Calculs ----------
 const estimer = (d) => prix[d.jours === "deux_jours" ? "deux_jours" : "un_jour"] * d.facade * d.profondeur;
@@ -54,6 +56,50 @@ function choisies() {
   }).sort(ordres[filtre("ordre")]);
 }
 
+function afficherEmplacements() {
+  const select = $("#demande-a-attribuer");
+  if (!select) return;
+  const actif = demandes.filter((d) => d.statut !== "annule");
+  const avant = demandeChoisie || select.value;
+  select.replaceChildren(new Option("Choisir une demande…", ""));
+  for (const d of actif) {
+    const option = new Option(`${d.numero} · ${d.prenom} ${d.nom}${emplacementAttribue(d) ? ` · ${d.zone}-${d.emplacement}` : ""}`, d.numero);
+    select.add(option);
+  }
+  select.value = actif.some((d) => d.numero === avant) ? avant : "";
+  demandeChoisie = select.value;
+  const groupe = $(".attribution-emplacements");
+  groupe.replaceChildren();
+  const ns = "http://www.w3.org/2000/svg";
+  for (const place of emplacementsExemples) {
+    const occupant = actif.find((d) => d.zone === place.zone && String(d.emplacement).toUpperCase() === place.code);
+    const repere = document.createElementNS(ns, "g");
+    repere.classList.add("emplacement-repere", occupant ? "occupe" : "libre");
+    repere.dataset.emplacement = place.code;
+    repere.setAttribute("transform", `translate(${place.x} ${place.y})`);
+    repere.setAttribute("role", "button");
+    repere.setAttribute("tabindex", "0");
+    repere.setAttribute("aria-label", occupant ? `${place.code}, attribué à ${occupant.prenom} ${occupant.nom}. Ouvrir la demande.` : `${place.code}, libre. Cliquer pour attribuer la demande choisie.`);
+    const rond = document.createElementNS(ns, "circle");
+    rond.setAttribute("r", "27");
+    const texte = document.createElementNS(ns, "text");
+    texte.setAttribute("dy", ".35em");
+    texte.textContent = place.code;
+    repere.append(rond, texte);
+    if (occupant) {
+      const nom = document.createElementNS(ns, "title");
+      nom.textContent = `${occupant.prenom} ${occupant.nom}`;
+      repere.append(nom);
+    }
+    groupe.append(repere);
+  }
+  const etat = $("[data-attribution-etat]");
+  if (r.serveur) etat.textContent = "Les emplacements de démonstration sont désactivés. Définissez les vrais emplacements avant toute attribution.";
+  else if (demandeChoisie) {
+    const d = actif.find((x) => x.numero === demandeChoisie);
+    etat.textContent = `Demande choisie : ${d.prenom} ${d.nom}. Cliquez sur un repère libre.`;
+  } else etat.textContent = "Choisissez une demande pour commencer.";
+}
 function afficher() {
   const visibles = choisies();
   const actives = demandes.filter((d) => d.statut !== "annule");
@@ -64,6 +110,7 @@ function afficher() {
     payees: actives.filter((d) => d.statut === "paye" || Boolean(d.paye_le)).length,
   };
   for (const [nom, valeur] of Object.entries(indicateurs)) $(`[data-indicateur="${nom}"]`).textContent = String(valeur);
+  afficherEmplacements();
   const lignes = visibles.map((d) => {
     const tr = document.createElement("tr");
     const bouton = Object.assign(document.createElement("button"), { type: "button", textContent: d.numero });
@@ -116,6 +163,8 @@ function deconnecter(message = "") {
 // ---------- Fiche d'une demande ----------
 function ouvrir(d) {
   ouverte = d;
+  demandeChoisie = d.numero;
+  afficherEmplacements();
   $("h2", suivi).textContent = `${d.numero}, ${d.prenom} ${d.nom}`;
   const lien = (href, textContent) => Object.assign(document.createElement("a"), { href, textContent });
   const lignes = [
@@ -234,6 +283,40 @@ async function exporter() {
 }
 
 // ---------- Boutons ----------
+$("#demande-a-attribuer").addEventListener("change", (e) => {
+  demandeChoisie = e.target.value;
+  afficherEmplacements();
+});
+$(".attribution-emplacements").addEventListener("click", async (e) => {
+  const repere = e.target.closest("[data-emplacement]");
+  if (!repere) return;
+  const place = emplacementsExemples.find((x) => x.code === repere.dataset.emplacement);
+  const occupant = demandes.find((d) => d.zone === place.zone && String(d.emplacement).toUpperCase() === place.code);
+  if (occupant) { ouvrir(occupant); return; }
+  if (r.serveur) return;
+  const demande = demandes.find((d) => d.numero === demandeChoisie && d.statut !== "annule");
+  if (!demande) {
+    $("[data-attribution-etat]").textContent = "Choisissez d’abord une demande dans la liste.";
+    $("#demande-a-attribuer").focus();
+    return;
+  }
+  const etat = $("[data-attribution-etat]");
+  etat.textContent = `Attribution de ${place.code} à ${demande.prenom} ${demande.nom}…`;
+  try {
+    await serveur.modifier(demande.numero, { zone: place.zone, emplacement: place.code });
+    Object.assign(demande, { zone: place.zone, emplacement: place.code });
+    afficher();
+    etat.textContent = `${place.code} attribué à ${demande.prenom} ${demande.nom}.`;
+  } catch (erreur) {
+    etat.textContent = `L’attribution n’a pas été enregistrée. ${erreur.message}`;
+  }
+});
+$(".attribution-emplacements").addEventListener("keydown", (e) => {
+  if (["Enter", " "].includes(e.key) && e.target.matches("[data-emplacement]")) {
+    e.preventDefault();
+    e.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  }
+});
 $(".comite-outils").addEventListener("input", afficher);
 $("[data-actualiser]").addEventListener("click", charger);
 $("[data-quitter]").addEventListener("click", () => deconnecter());

@@ -58,6 +58,32 @@ eleventyExcludeFromCollections: true
       <article class="comite-indicateur"><span>Prêtes à demander le paiement</span><strong data-indicateur="pretes">0</strong><small>Emplacement et montant renseignés</small></article>
       <article class="comite-indicateur"><span>Paiements reçus</span><strong data-indicateur="payees">0</strong><small>Statut payé ou date reçue</small></article>
     </section>
+    <section class="attribution" aria-labelledby="titre-attribution">
+      <h2 id="titre-attribution">Attribuer un emplacement sur le plan</h2>
+      <p class="aide">Choisissez une demande, puis cliquez sur une place libre. Tous les repères sont fictifs (démo).</p>
+      {% set f = plan_fond %}
+      <div class="attribution-outils">
+        <label for="demande-a-attribuer">Demande à placer</label>
+        <select id="demande-a-attribuer" name="demande-a-attribuer"><option value="">Choisir une demande…</option></select>
+        <p data-attribution-etat role="status">Choisissez une demande pour commencer.</p>
+      </div>
+      <div class="plan attribution-plan">
+        <div class="plan-carte">
+          <div class="plan-vue" tabindex="0" role="region" aria-label="Plan interactif des emplacements">
+            <svg viewBox="{{ f.cadre | join(' ') }}" role="group" aria-label="Plan des zones de brocante">
+              <path class="batiments" d="{{ f.batiments }}"/>
+              {% for genre in ["chemin", "rue", "grande"] %}{% for rue in f.rues %}{% if rue.genre == genre %}<path class="{{ genre }}" d="{{ rue.trace }}"/>{% endif %}{% endfor %}{% endfor %}
+              {% for z, c in f.circuits %}<path class="trace teinte-{{ plan.zones[z].couleur }}" d="{{ c.trace }}"/>{% endfor %}
+              <g class="noms" aria-hidden="true">{% for rue in f.noms %}<text x="{{ rue.x }}" y="{{ rue.y }}" transform="rotate({{ rue.angle }} {{ rue.x }} {{ rue.y }})">{{ rue.nom }}</text>{% endfor %}</g>
+              {% for z, c in f.circuits %}{% set xy = [c.latitude, c.longitude] | surPlan(f.origine) %}<g class="lettre teinte-{{ plan.zones[z].couleur }}" transform="translate({{ xy[0] }} {{ xy[1] }})"><rect x="-32" y="-32" width="64" height="64" rx="18"/><text dy=".36em">{{ z }}</text></g>{% endfor %}
+              <g class="attribution-emplacements" aria-label="Emplacements de démonstration"></g>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <p class="aide attribution-legende"><span class="repere-libre">●</span> Libre <span class="repere-occupe">●</span> Attribué</p>
+      {% if reservations.serveur %}<p class="aide">La carte montre le plan des zones. Les repères de démonstration sont désactivés tant que les vrais emplacements ne sont pas définis.</p>{% endif %}
+    </section>
     <div class="cadre-demandes" tabindex="0" role="region" aria-label="Liste des demandes">
       <table>
         <thead><tr><th>Numéro</th><th>Nom</th><th>Type</th><th>Jours</th><th>Stand</th><th>Zones voulues</th><th>Emplacement attribué</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead>
