@@ -23,7 +23,7 @@ let demandeChoisie = "";
 // ---------- Calculs ----------
 const estimer = (d) => prix[d.jours === "deux_jours" ? "deux_jours" : "un_jour"] * d.facade * d.profondeur;
 const prioriteInfo = (d) => {
-  const date = String(d.recue_le ?? "").slice(0, 10);
+  const date = d.recue_le ? new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date(d.recue_le)) : "";
   const annee = Number(d.edition || edition);
   const avantFinMars = date && date <= `${annee}-03-31`;
   const depuis15Avril = date && date >= `${annee}-04-15`;
@@ -166,7 +166,7 @@ function afficher() {
     const bouton = Object.assign(document.createElement("button"), { type: "button", textContent: d.numero });
     bouton.addEventListener("click", () => ouvrir(d));
     const statut = Object.assign(document.createElement("span"), { className: `pastille pastille-${d.statut}`, textContent: r.statuts[d.statut] });
-    const cases = [bouton, `${d.nom} ${d.prenom}`, r.types[d.situation].titre, r.jours[d.jours], `${metres(d.facade)} × ${metres(d.profondeur)} m`,
+    const cases = [bouton, `${d.nom} ${d.prenom}`, r.types[d.situation].titre, prioriteInfo(d).libelle, r.jours[d.jours], `${metres(d.facade)} × ${metres(d.profondeur)} m`,
       d.circuits, emplacementAttribue(d) ? `${d.zone}, ${d.emplacement}${correspondanceEmplacements(d) ? " ✓ demandé" : ""}` : "À attribuer", emplacementsSouhaites(d).join(", ") || "Aucun", d.montant == null ? `≈ ${euros(estimer(d))}` : euros(d.montant), statut, paye(d)];
     tr.append(...cases.map((c) => { const td = document.createElement("td"); td.append(c); return td; }));
     return tr;
@@ -221,6 +221,7 @@ function ouvrir(d) {
   const lien = (href, textContent) => Object.assign(document.createElement("a"), { href, textContent });
   const lignes = [
     ["Reçue le", quand(d.recue_le)],
+    ["Priorité", prioriteInfo(d).libelle],
     ["Emplacements spécifiques demandés", d.emplacements_souhaites],
     ["Adresse", `${d.rue} ${d.numero_maison}, ${d.code_postal} ${d.localite}`],
     ["GSM", lien(`tel:${d.gsm.replace(/[^\d+]/g, "")}`, d.gsm)],
@@ -467,6 +468,10 @@ suivi.addEventListener("submit", (e) => {
   for (const nom of ["paiement_demande_le", "paye_le"]) valeurs[nom] ||= null;
   if (valeurs.statut === "paye" && ouverte.statut !== "paye") valeurs.paye_le ??= aujourdhui();
   const changements = Object.fromEntries(Object.entries(valeurs).filter(([nom, v]) => v !== ouverte[nom]));
+  if (valeurs.jours !== "deux_jours" && valeurs.zone && valeurs.zone !== "J") {
+    $(".erreur", suivi).textContent = "Une réservation d’un jour doit être placée dans le circuit J.";
+    return suivi.elements.zone.focus();
+  }
   if (valeurs.statut === "a_payer" && !emplacementAttribue(valeurs)) {
     $(".erreur", suivi).textContent = "Attribuez une zone et un code emplacement avant de passer la demande à « À payer ».";
     return (suivi.elements.zone.value ? suivi.elements.emplacement : suivi.elements.zone).focus();
