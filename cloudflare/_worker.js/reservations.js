@@ -37,7 +37,7 @@ const DEMANDE = {
   prenom: texte(80, true), nom: texte(80, true), rue: texte(120, true), numero_maison: texte(20, true),
   code_postal: texte(12, true), localite: texte(80, true), gsm: texte(30, true), telephone: texte(30), email, tva: texte(30),
   genre: choix("brocante", "collections", "les_deux"), jours: choix("deux_jours", "samedi", "dimanche"),
-  facade: nombre(1, 200), profondeur: nombre(1, 3), circuits: texte(80), collections: texte(200),
+  facade: nombre(1, 200), profondeur: nombre(1, 3), circuits: texte(80), collections: texte(200), emplacements_souhaites: texte(200),
   laissez_passer: entier(0, 50), remarque: texte(500),
 };
 const SUIVI = {
