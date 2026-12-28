@@ -9,13 +9,25 @@ Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""
 ## Pour le comité
 
 - **Le numéro** : `261227-001` est la première demande du 27 décembre 2026. Il figure sur le PDF et dans l'objet de l'e-mail. Un numéro effacé n'est jamais redonné.
-- **Le type** : Habitant, Ancien même place, Ancien autre place, Nouveau. L'exposant le choisit, le comité peut le corriger. Il donne l'ordre de priorité, d'après le calendrier de la page « Règles et prix ».
-- **Le statut** : Reçu, Incomplet, À payer, Payé, Placé, Annulé. Le changer n'envoie aucun e-mail. Pour passer une demande à « À payer », renseignez d’abord une zone, un code d’emplacement et un montant. Le serveur bloque aussi l’envoi du paiement si l’emplacement manque. La page conserve un emplacement par demande, selon les champs actuels de la base.
-- **Demander le paiement** : attribuez la zone et le code d’emplacement, indiquez le montant, choisissez « À payer », enregistrez. Cliquez sur « Préparer l'e-mail » : l'e-mail mis en forme est copié, dans la langue de l'exposant, le PDF avec QR code se télécharge et votre messagerie s'ouvre. Collez l'e-mail, joignez le PDF, envoyez, puis notez l'envoi. Une fois Brevo réglé, un seul bouton « Envoyer » fait tout.
+- **Le type** : Riverain, Ancien même place, Ancien autre place, Nouveau. Il est choisi sur le formulaire et peut être corrigé par le comité. La priorité est calculée selon le type et la date de réception : P1/P2 jusqu’au 31 mars ; P3/P4/P5 à partir du 15 avril. Les cas non couverts sont signalés « À arbitrer ».
+- **Le statut** : Reçu, Incomplet, À payer, Payé, Placé, Annulé. Le changer n’envoie aucun e-mail. Avant « À payer », attribuez une zone, au moins un code valide et un montant ; le serveur contrôle le type, les dimensions, les conflits et les règles de jour.
+- **Demander le paiement** : attribuez la place avant « À payer », vérifiez l’estimation puis enregistrez. Tant que Brevo n’est pas réglé, « Préparer l’e-mail » copie le message, télécharge le PDF et ouvre la messagerie ; joignez le PDF puis envoyez. Une fois Brevo réglé, le bouton « Envoyer » effectue l’envoi.
 - **Le PDF est une demande de paiement, pas une facture.** Il porte le numéro de la demande de stand. Une vraie facture a son propre numéro et des mentions légales : voyez avec le comptable.
 - **Retrouver un paiement** : copiez la communication du relevé bancaire dans « Chercher », vérifiez le montant, puis cliquez sur « Paiement reçu ». Le site ne voit pas les virements arriver. Au-dessus de la liste, « À recevoir » et « Reçu » additionnent les demandes affichées.
 - **Excel** : le bouton exporte les demandes affichées. Choisissez un statut ou un type pour n'en exporter qu'une partie.
-- Les titres des types et des statuts se changent dans `reglages/reservations.yml`.
+- Les titres des types, statuts et bornes de priorité se changent dans `reglages/reservations.yml`.
+
+## Emplacements, priorités et prix
+
+Le comité utilise quatre vues : demandes, propositions, emplacements et paiements. Le calcul classe les demandes par priorité officielle puis par date de réception. Il propose un emplacement individuel disponible qui respecte le type, les dimensions et la règle de jour. Les codes demandés puis les zones souhaitées départagent les places compatibles. Chaque proposition détaille les critères qui correspondent et ceux qui ne correspondent pas.
+
+Une réservation d’un jour en circuit est limitée à la zone J. Le chapiteau est réservé aux collectionneurs ; le tarif d’un jour publié couvre le samedi. Les règles ne donnent pas de tarif chapiteau pour le dimanche : le système le signale sans inventer de montant.
+
+Le prix circuit est calculé ainsi, puis arrondi au centime : façade × profondeur × 5,50 €/m² pour un jour ; façade × profondeur × 9,50 €/m² pour deux jours. Le prix circuit ne dépend pas de la zone. Le chapiteau est calculé en mètres de table : 10 €/m pour le samedi seul, 18 €/m pour deux jours.
+
+Le tableau `Emplacements` contient le code, la zone, le type (« Circuit » ou « Chapiteau »), l’adresse, la largeur, la profondeur, les coordonnées, le statut actif, les notes et le champ « Démo ». Les fausses adresses actuelles sont marquées « Démo ». Pour un circuit, les dimensions doivent couvrir la demande ; sous chapiteau, la largeur représente les mètres de table demandés. Le registre ne connaît pas les voisinages : si plusieurs codes sont attribués, le comité doit vérifier leur contiguïté sur la carte. Cette validation est enregistrée dans `contiguite_confirmee`.
+
+Le tableau `Tarifs` conserve les quatre tarifs officiels. Le site et le comité calculent à partir de `reglages/site.yml`, qui est la source de calcul. Si un tarif change, mettez à jour ce fichier et la référence `Tarifs` ensemble.
 
 ## Le paiement par QR code
 
@@ -54,7 +66,7 @@ Le petit programme garde la clé de Baserow. Dans une page du site, n'importe qu
 
 ## Mettre Baserow en route
 
-1. **Les tableaux.** Dans un espace réservé à la brocante, une base « Réservations » contient `demandes` et `numeros`. Ne changez ni les noms des tableaux, ni ceux des colonnes, ni les mots des listes (`recu`, `a_payer`…) : le programme les cherche tels quels. Vous pouvez ajouter des colonnes et des vues.
+1. **Les tableaux.** Dans un espace réservé à la brocante, une base « Réservations » contient `demandes`, `numeros`, `Emplacements` et `Tarifs`. Ne changez ni les noms des tableaux, ni ceux des colonnes, ni les mots des listes (`recu`, `a_payer`…) : le programme les cherche tels quels. Vous pouvez ajouter des colonnes et des vues.
 2. **Pas de doublon.** Trois colonnes ont la contrainte « Unique with empty » : `numero` et `reference` dans `demandes`, `numero` dans `numeros`. Sans elle, le programme refuse les demandes et l'exposant envoie son PDF lui-même.
 3. **La clé.** Dans Baserow, créez un « database token » limité à cet espace, avec les quatre droits. Dans Cloudflare, ouvrez le projet, **Settings**, **Variables and Secrets**, et ajoutez-la chiffrée sous le nom `BASEROW_JETON`, pour **Production** et **Preview**. Une nouvelle clé sert à partir de la publication suivante.
 4. Faites une demande d'essai, retrouvez-la dans `comite.html`, puis effacez-la.
@@ -69,6 +81,7 @@ Avec un Baserow installé sur votre propre serveur, ajoutez aussi `BASEROW_ADRES
 | `recue_le`, `modifiee_le` | date avec heure |
 | `paiement_demande_le`, `paye_le` | date |
 | `remarque`, `note` | texte long |
+| `contiguite_confirmee` | booléen |
 | toutes les autres | texte. Un nombre perdrait le « 0 » ou le « + » du début |
 
 `numeros` n'a que la colonne `numero`. Elle retient les numéros donnés aujourd'hui, pour ne jamais redonner celui d'une demande effacée. Le programme efface lui-même ceux des jours passés.

@@ -13,10 +13,15 @@ envoi_automatique: false
 # Le type de réservant et son ordre de priorité, d'après le calendrier de la page « Règles et prix ».
 # Le mot avant « : » est enregistré dans la base : ne le changez pas, changez seulement le titre.
 types:
-  riverain: { titre: Habitant, priorite: 1 }
+  riverain: { titre: Riverain, priorite: 1 }
   ancien: { titre: "Ancien, même place", priorite: 2 }
   ancien_change: { titre: "Ancien, autre place", priorite: 3 }
   nouveau: { titre: Nouveau, priorite: 4, priorite_un_jour: 5 }
+
+# Délais officiels d'attribution ; l'intervalle du 1er au 14 avril n'est pas défini.
+priorites:
+  riverains_et_anciens_meme_place_jusquau: "03-31"
+  anciens_change_et_nouveaux_apartirde: "04-15"
 
 statuts:
   recu: Reçu

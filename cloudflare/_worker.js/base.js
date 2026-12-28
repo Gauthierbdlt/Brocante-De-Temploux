@@ -7,7 +7,7 @@ const DATES = ["recue_le", "modifiee_le", "paiement_demande_le", "paye_le"];
 const COLONNES = [
   "numero", "recue_le", "modifiee_le", "edition", "langue", "situation", "prenom", "nom", "rue", "numero_maison",
   "code_postal", "localite", "gsm", "telephone", "email", "tva", "genre", "jours", "facade", "profondeur", "circuits",
-  "collections", "emplacements_souhaites", "laissez_passer", "remarque", "statut", "zone", "emplacement", "montant", "paiement_demande_le",
+  "collections", "emplacements_souhaites", "laissez_passer", "remarque", "statut", "zone", "emplacement", "contiguite_confirmee", "montant", "paiement_demande_le",
   "paye_le", "note", "reference", "envois",
 ];
 const CACHEES = ["reference", "envois"]; // jamais montrées au comité
@@ -194,7 +194,7 @@ export function ouvrirBase(env) {
     },
 
     /** Le comité se connecte avec son compte Baserow, s'il est membre de l'espace. Donne un jeton, ou « null ». */
-    async listerEmplacements() { const { results } = await chercher("Emplacements", { size: PAR_PAGE, page: 1 }); return results.filter((l) => l["Active"] && l["Latitude"] && l["Longitude"]).map((l) => ({ code: String(l.Name || ""), zone: String(l.Zone || ""), rue: String(l.Rue || ""), adresse: String(l.Adresse || ""), description: String(l.Notes || ""), latitude: Number(l.Latitude), longitude: Number(l.Longitude), largeur: Number(l["Largeur (m)"] || 0), profondeur: Number(l["Profondeur (m)"] || 0), tarif: Number(l["Tarif rue (€/m²)"] || 0), prix: Number(l["Prix calculé (€)"] || 0), demo: Boolean(l["Démo"]) })); },
+    async listerEmplacements() { const { results } = await chercher("Emplacements", { size: PAR_PAGE, page: 1 }); return results.filter((l) => l["Active"] && l["Latitude"] && l["Longitude"]).map((l) => ({ code: String(l.Name || ""), zone: String(l.Zone || ""), rue: String(l.Rue || ""), adresse: String(l.Adresse || ""), description: String(l.Notes || ""), latitude: Number(l.Latitude), longitude: Number(l.Longitude), largeur: Number(l["Largeur (m)"] || 0), profondeur: Number(l["Profondeur (m)"] || 0), type: String(l["Type d’emplacement"]?.value ?? l["Type d’emplacement"] ?? "Circuit"), actif: Boolean(l["Active"]), demo: Boolean(l["Démo"]) })); },
     async connecter(email, motDePasse) {
       const compte = await appeler("POST", "/user/token-auth/", { email, password: motDePasse }, "");
       if (compte.code >= 500 || compte.code === 429) throw new Error(`Connexion à Baserow : ${compte.code}`);

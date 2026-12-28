@@ -31,6 +31,7 @@ const date = (v, nom) => {
   return /^20\d\d-\d\d-\d\d$/.test(t) && new Date(`${t}T00:00:00Z`).toJSON()?.startsWith(t) ? t : refuser(nom);
 };
 
+const booleen = (v, nom) => typeof v === "boolean" ? v : refuser(nom);
 const situation = choix("riverain", "ancien", "ancien_change", "nouveau");
 const DEMANDE = {
   edition: entier(2026, 2100), langue: choix("fr", "en", "nl"), situation,
@@ -42,7 +43,7 @@ const DEMANDE = {
 };
 const SUIVI = {
   situation, statut: choix("recu", "incomplet", "a_payer", "paye", "place", "annule"),
-  zone: texte(10), emplacement: texte(60), note: texte(2000),
+  zone: texte(10), emplacement: texte(60), contiguite_confirmee: booleen, note: texte(2000),
   montant: (v, nom) => v === null || v === "" ? null : nombre(0, 99999)(v, nom),
   paiement_demande_le: date, paye_le: date,
 };
@@ -79,6 +80,47 @@ async function lireReference(corps) {
 function ouvrir(env) {
   const base = ouvrirBase(env);
   const courrier = ouvrirCourrier(env);
+
+  // Vérifie les codes, la zone, la capacité réelle de l’inventaire et les conflits avant attribution/paiement.
+  async function verifierAttribution(demande) {
+    const codes = String(demande.emplacement ?? "").split(/[,;|]+/).map((v) => v.trim().toUpperCase()).filter(Boolean);
+    if (!codes.length || new Set(codes).size !== codes.length) throw new Refus(409, "Choisissez un ou plusieurs codes d’emplacement distincts");
+    const emplacements = await base.listerEmplacements();
+    const places = codes.map((code) => emplacements.find((p) => p.code.toUpperCase() === code));
+    if (places.some((place) => !place || place.actif === false)) throw new Refus(409, "Un code attribué ne correspond pas à un emplacement actif de l’inventaire");
+    const types = [...new Set(places.map((place) => String(place.type || "Circuit").toLowerCase() === "chapiteau" ? "Chapiteau" : "Circuit"))];
+    if (types.length !== 1) throw new Refus(409, "Une attribution ne peut pas mélanger circuit et chapiteau");
+    const type = types[0];
+    const zonesPlaces = [...new Set(places.map((place) => place.zone.toUpperCase()))].sort();
+    const zonesDemandees = [...new Set(String(demande.zone ?? "").split(/[,;|]+/).map((v) => v.trim().toUpperCase()).filter(Boolean))].sort();
+    if (zonesPlaces.length !== zonesDemandees.length || zonesPlaces.some((zone, i) => zone !== zonesDemandees[i])) {
+      throw new Refus(409, "La zone enregistrée ne correspond pas aux codes attribués");
+    }
+    const largeur = places.reduce((somme, place) => somme + Number(place.largeur || 0), 0);
+    const profondeurInsuffisante = type === "Circuit" && places.some((place) => Number(place.profondeur) < Number(demande.profondeur));
+    if (largeur < Number(demande.facade) || profondeurInsuffisante) {
+      throw new Refus(409, type === "Chapiteau" ? "Les mètres de table attribués ne couvrent pas la longueur demandée" : "Les emplacements attribués ne couvrent pas les dimensions demandées");
+    }
+    if (type === "Chapiteau") {
+      if (!["collections", "les_deux"].includes(demande.genre)) throw new Refus(409, "Le chapiteau est réservé aux collectionneurs");
+      if (demande.jours !== "deux_jours" && demande.jours !== "samedi") {
+        throw new Refus(409, "Le tarif chapiteau d’un jour est publié pour le samedi seulement");
+      }
+    } else if (demande.jours !== "deux_jours" && places.some((place) => place.zone.toUpperCase() !== "J")) {
+      throw new Refus(409, "Une réservation d’un jour en circuit doit être placée uniquement dans J");
+    }
+    if (codes.length > 1 && demande.contiguite_confirmee !== true) {
+      throw new Refus(409, "Confirmez que les emplacements attribués sont côte à côte");
+    }
+    for (let page = 1; page;) {
+      const resultat = await base.lister(page);
+      if (resultat.demandes.some((autre) => autre.numero !== demande.numero && autre.statut !== "annule"
+        && String(autre.emplacement ?? "").split(/[,;|]+/).some((code) => codes.includes(code.trim().toUpperCase())))) {
+        throw new Refus(409, "Un emplacement est déjà attribué à une autre demande");
+      }
+      page = resultat.suite;
+    }
+  }
 
   async function limiter(req, quoi, maximum) {
     const ip = req.headers.get("CF-Connecting-IP") ?? "";
@@ -147,6 +189,7 @@ function ouvrir(env) {
     if (!Number.isFinite(demande.montant) || demande.montant < 0.01 || demande.montant > 99999.99) {
       throw new Refus(409, "Indiquez un montant valide avant de demander le paiement");
     }
+    await verifierAttribution(demande);
     if (!courrier.pret) return repondre({ envoye: false });
     await courrier.demanderPaiement(demande, objet, html, pdf);
     await base.modifier(numero, { paiement_demande_le: new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date()) });
@@ -168,6 +211,9 @@ function ouvrir(env) {
       if (!Number.isFinite(finale.montant) || finale.montant < 0.01 || finale.montant > 99999.99) {
         throw new Refus(409, "Indiquez un montant valide avant le statut « À payer »");
       }
+    }
+    if (finale.statut !== "annule" && (finale.statut === "a_payer" || Object.hasOwn(changements, "zone") || Object.hasOwn(changements, "emplacement") || (Object.hasOwn(changements, "jours") && finale.emplacement))) {
+      await verifierAttribution(finale);
     }
     if (!await base.modifier(numero, changements)) throw new Refus(404, "Demande introuvable");
     return repondre({ numero });

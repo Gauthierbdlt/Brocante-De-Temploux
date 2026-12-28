@@ -18,7 +18,7 @@ eleventyExcludeFromCollections: true
 <main class="cadre atelier comite">
   <header class="titre-page">
     <h1>Réservations de stands</h1>
-    <p class="intro">Suivez les demandes, attribuez une zone et un emplacement, puis préparez le paiement. L’attribution doit être faite avant le passage au statut « À payer ».</p>
+    <p class="intro">Un parcours simple : vérifier la demande, attribuer le ou les emplacements, puis demander et confirmer le paiement.</p>
   </header>
   <noscript><p class="avis">Activez JavaScript pour ouvrir cette page.</p></noscript>
   {% if not reservations.serveur %}<p class="avis">Ces demandes sont inventées, pour essayer la page. Rien n'est enregistré : tout revient au départ quand vous la rechargez.</p>{% endif %}
@@ -38,72 +38,68 @@ eleventyExcludeFromCollections: true
   </form>
   <p class="erreur comite-erreur" role="alert"></p>
 
-  <nav class="comite-pages" aria-label="Outils du comité"><a href="#demandes">Demandes</a><a href="#placement">Placement</a><a href="#inventaire">Emplacements</a><a href="#paiements">Paiements</a></nav>
-  <section class="tableau-demandes" id="demandes" hidden>
-    <div class="comite-outils">
-      <label>Chercher<input type="search" name="cherche" placeholder="Nom, numéro, communication…"></label>
-      <label>Type<select name="situation"><option value="">Tous</option>{% for code, t in reservations.types %}<option value="{{ code }}">{{ t.titre }}</option>{% endfor %}</select></label>
-      <label>Statut<select name="statut"><option value="">Tous</option>{% for code, titre in reservations.statuts %}<option value="{{ code }}">{{ titre }}</option>{% endfor %}</select></label>
-      <label>Année<select name="edition"></select></label>
-      <label>Zone demandée<select name="zone_demandee"><option value="">Toutes</option>{% for lettre, z in plan.zones %}<option value="{{ lettre }}">{{ lettre }} — {{ z.rue }}</option>{% endfor %}</select></label>
-      <label>Ordre<select name="ordre"><option value="priorite">Priorité, puis date</option><option value="date">Les plus récentes</option><option value="nom">Nom</option></select></label>
-      <label>Emplacement<select name="attribution"><option value="">Tous</option><option value="a_attribuer">À attribuer</option><option value="attribue">Attribués</option></select></label>
-    </div>
-    <div class="comite-barre">
-      <p class="compte" role="status"></p>
-      <p class="totaux"></p>
-      <p class="boutons"><button class="bouton" type="button" data-exporter>Exporter en Excel</button><button class="bouton clair" type="button" data-actualiser>Actualiser</button><button class="bouton clair" type="button" data-quitter hidden>Se déconnecter</button></p>
-    </div>
-    <section class="comite-indicateurs" aria-label="Suivi des emplacements et paiements">
-      <article class="comite-indicateur"><span>Demandes à attribuer</span><strong data-indicateur="a_attribuer">0</strong><small>Zone ou code manquant</small></article>
-      <article class="comite-indicateur"><span>Demandes attribuées</span><strong data-indicateur="attribuees">0</strong><small>Zone et code renseignés</small></article>
-      <article class="comite-indicateur"><span>Prêtes à demander le paiement</span><strong data-indicateur="pretes">0</strong><small>Emplacement et montant renseignés</small></article>
-      <article class="comite-indicateur"><span>Paiements reçus</span><strong data-indicateur="payees">0</strong><small>Statut payé ou date reçue</small></article>
+  <section class="tableau-demandes" hidden>
+    <nav class="comite-pages" aria-label="Pages du comité">
+      <a href="#demandes" data-vue="demandes">Demandes</a>
+      <a href="#placement" data-vue="placement">Placement</a>
+      <a href="#emplacements" data-vue="emplacements">Emplacements</a>
+      <a href="#paiements" data-vue="paiements">Paiements</a>
+      <button class="bouton clair petit" type="button" data-actualiser>Actualiser</button>
+      <button class="bouton clair petit" type="button" data-quitter hidden>Se déconnecter</button>
+    </nav>
+    <section class="comite-vue" data-page="demandes">
+      <header class="comite-vue-titre"><div><p class="sur-titre">Accueil du comité</p><h2>Demandes</h2><p>Rechercher une réservation et ouvrir sa fiche pour corriger ou attribuer.</p></div><button class="bouton clair" type="button" data-exporter>Exporter la liste</button></header>
+      <div class="comite-outils">
+        <label>Chercher<input type="search" name="cherche" placeholder="Nom, numéro, communication…"></label>
+        <label>Type<select name="situation"><option value="">Tous</option>{% for code, t in reservations.types %}<option value="{{ code }}">{{ t.titre }}</option>{% endfor %}</select></label>
+        <label>Statut<select name="statut"><option value="">Tous</option>{% for code, titre in reservations.statuts %}<option value="{{ code }}">{{ titre }}</option>{% endfor %}</select></label>
+        <label>Année<select name="edition"></select></label>
+        <label>Zone demandée<select name="zone_demandee"><option value="">Toutes</option>{% for lettre, z in plan.zones %}<option value="{{ lettre }}">{{ lettre }} — {{ z.rue }}</option>{% endfor %}</select></label>
+        <label>Ordre<select name="ordre"><option value="priorite">Priorité, puis arrivée</option><option value="date">Plus récentes</option><option value="nom">Nom</option></select></label>
+        <label>Emplacement<select name="attribution"><option value="">Tous</option><option value="a_attribuer">À attribuer</option><option value="attribue">Attribués</option></select></label>
+      </div>
+      <div class="comite-barre"><p class="compte" role="status"></p><p class="totaux"></p></div>
+      <section class="comite-indicateurs" aria-label="Résumé des demandes">
+        <article class="comite-indicateur"><span>À placer</span><strong data-indicateur="a_attribuer">0</strong></article>
+        <article class="comite-indicateur"><span>Emplacement attribué</span><strong data-indicateur="attribuees">0</strong></article>
+        <article class="comite-indicateur"><span>Prêtes pour paiement</span><strong data-indicateur="pretes">0</strong></article>
+        <article class="comite-indicateur"><span>Paiement reçu</span><strong data-indicateur="payees">0</strong></article>
+      </section>
+      <div class="cadre-demandes" tabindex="0" role="region" aria-label="Liste des demandes">
+        <table><thead><tr><th>Demande</th><th>Brocanteur</th><th>Priorité / arrivée</th><th>Réservation</th><th>Préférences</th><th>Emplacement attribué</th><th>Montant</th><th>Statut</th></tr></thead><tbody></tbody></table>
+      </div><p class="vide" hidden>Aucune demande ne correspond.</p>
     </section>
-    <section class="placement-comite" id="placement" aria-labelledby="titre-placement">
-      <h2 id="titre-placement">Placer les brocanteurs</h2>
-      <p>Calculez des propositions à partir des priorités, des zones souhaitées, des emplacements demandés et des dimensions. Rien n’est enregistré avant validation individuelle.</p>
-      <button class="bouton" type="button" data-calculer-placements>Lancer le calcul des propositions</button>
+    <section class="comite-vue" data-page="placement" hidden>
+      <header class="comite-vue-titre"><div><p class="sur-titre">Décision du comité</p><h2>Propositions de placement</h2><p>Les propositions suivent les priorités publiées, puis l’ordre de réception. Chaque ligne explique les critères respectés et les écarts avant validation.</p></div></header>
+      <aside class="comite-regles"><strong>Calcul transparent</strong><ul><li>Priorité : riverains P1 puis anciens qui gardent leur place P2 jusqu’au 31 mars ; à partir du 15 avril, anciens qui changent P3, nouveaux sur deux jours P4, nouveaux sur un jour P5. Les autres cas sont signalés « À arbitrer ».</li><li>Une réservation d’un jour en circuit va dans J. Le chapiteau est réservé aux collectionneurs ; le tarif d’un jour y est publié pour le samedi seulement. Aucun tarif chapiteau d’un jour le dimanche n’a été fourni.</li><li>Une proposition en circuit doit couvrir la largeur et la profondeur demandées. Sous chapiteau, la capacité et le tarif se calculent en mètres de table ; la profondeur n’est pas utilisée.</li><li>Les emplacements précis et les zones demandées servent à départager les emplacements compatibles. Ils ne remplacent pas les règles obligatoires.</li><li>Circuit : samedi 7 h–19 h ou dimanche 7 h–18 h, 5,50 €/m² pour un jour ; samedi 7 h–dimanche 18 h, 9,50 €/m² pour deux jours. Calcul : façade × profondeur × tarif ; arrondi au centime. Le prix est identique dans toutes les zones.</li><li>Chapiteau : réservé aux collectionneurs. Samedi 7 h–22 h, 10 €/mètre de table pour un jour ; samedi 7 h–dimanche 18 h, 18 €/mètre de table pour deux jours. Le type d’emplacement est maintenant indiqué dans l’inventaire.</li><li>Le registre ne décrit pas les voisinages entre adresses : deux places ne sont proposées ensemble qu’après vérification manuelle de leur contiguïté sur la carte.</li></ul><details><summary>Autres règles de fonctionnement</summary><ul><li>La brocante n’est pas une braderie. Pas de marchandise neuve, sauf bande dessinée ; pas d’artisanat, de bijoux fantaisie, de vêtements, de militaria, de fonds de magasin sauf objets de brocante ou de collection. Boissons et nourriture sont réservées à l’organisation.</li><li>Accès au circuit interdit avant le vendredi 18 h. Installation possible à partir de 18 h, sans vente le vendredi. Brocante samedi 7 h–dimanche 18 h. Les exposants du samedi seul libèrent leur place entre 19 h et 20 h, sauf sous chapiteau où le tarif d’un jour couvre jusqu’à 22 h. Le comité demande aux exposants de rester au moins jusqu’à 22 h le samedi et les invite à occuper leur place jusqu’au dimanche 18 h.</li><li>Les exposants respectent les propriétés devant lesquelles leurs places sont attribuées. Les contrôles sont prévus par l’organisation.</li><li>Le formulaire ne contrôle pas automatiquement les marchandises ni l’occupation des propriétés : le comité vérifie ces points.</li></ul></details></aside>
+      <button class="bouton" type="button" data-calculer-placements>Calculer les propositions</button>
       <div class="placement-resultats" data-propositions aria-live="polite"></div>
     </section>
-    <section class="inventaire-comite" id="inventaire"><h2>Emplacements disponibles</h2><p>Inventaire actif avec adresse, dimensions et disponibilité.</p><div class="cadre-demandes"><table><thead><tr><th>Code</th><th>Zone</th><th>Adresse</th><th>Dimensions</th><th>Description</th><th>État</th></tr></thead><tbody data-inventaire></tbody></table></div></section>
-    <details class="attribution"><summary>Voir les emplacements sur la carte</summary><div class="attribution-contenu">
-      <h2 id="titre-attribution">Attribuer un emplacement sur le plan</h2>
-      <p class="aide">Choisissez une demande, puis cliquez sur une ou plusieurs places libres, côte à côte. Chaque clic ajoute une place et son prix.</p>
-      {% set f = plan_fond %}
-      <div class="attribution-outils">
-        <label for="demande-a-attribuer">Demande à placer</label>
-        <select id="demande-a-attribuer" name="demande-a-attribuer"><option value="">Choisir une demande…</option></select>
-        <p data-attribution-etat role="status">Choisissez une demande pour commencer.</p>
-        <p class="aide" data-recommandations></p>
-      </div>
-      <div class="plan attribution-plan">
-        <div class="plan-carte">
-          <div class="plan-vue" tabindex="0" role="region" aria-label="Plan interactif des emplacements">
-            <svg viewBox="{{ f.cadre | join(' ') }}" role="group" aria-label="Plan des zones de brocante">
-              <path class="batiments" d="{{ f.batiments }}"/>
-              {% for genre in ["chemin", "rue", "grande"] %}{% for rue in f.rues %}{% if rue.genre == genre %}<path class="{{ genre }}" d="{{ rue.trace }}"/>{% endif %}{% endfor %}{% endfor %}
-              {% for z, c in f.circuits %}<path class="trace teinte-{{ plan.zones[z].couleur }}" d="{{ c.trace }}"/>{% endfor %}
-              <g class="noms" aria-hidden="true">{% for rue in f.noms %}<text x="{{ rue.x }}" y="{{ rue.y }}" transform="rotate({{ rue.angle }} {{ rue.x }} {{ rue.y }})">{{ rue.nom }}</text>{% endfor %}</g>
-              {% for z, c in f.circuits %}{% set xy = [c.latitude, c.longitude] | surPlan(f.origine) %}<g class="lettre teinte-{{ plan.zones[z].couleur }}" transform="translate({{ xy[0] }} {{ xy[1] }})"><rect x="-32" y="-32" width="64" height="64" rx="18"/><text dy=".36em">{{ z }}</text></g>{% endfor %}
-              <g class="attribution-emplacements" aria-label="Emplacements de démonstration"></g>
-            </svg>
-          </div>
-        </div>
-      </div>
-      <p class="aide attribution-legende"><span class="repere-libre">●</span> Libre <span class="repere-occupe">●</span> Attribué</p>
-      {% if reservations.serveur %}<p class="aide">Les repères sont fictifs. Si vous cliquez, le code et la zone seront enregistrés dans la demande choisie.</p>{% endif %}
-    </div></details>
-    <div class="cadre-demandes" tabindex="0" role="region" aria-label="Liste des demandes">
-      <table>
-        <thead><tr><th>Numéro</th><th>Nom</th><th>Type</th><th>Jours</th><th>Stand</th><th>Zones voulues</th><th>Emplacement attribué</th><th>Emplacements souhaités</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <p class="vide" hidden>Aucune demande ne correspond.</p>
+    <section class="comite-vue" data-page="emplacements" hidden>
+      <header class="comite-vue-titre"><div><p class="sur-titre">Inventaire</p><h2>Emplacements disponibles</h2><p>Chaque ligne indique le code, la zone, le type (circuit ou chapiteau), l’adresse et la capacité. Les repères « Démo fictive » servent aux essais, pas aux attributions réelles.</p></div></header>
+      <div class="cadre-demandes"><table><thead><tr><th>Code</th><th>Zone</th><th>Type</th><th>Adresse</th><th>Capacité</th><th>Description</th><th>État</th><th>Donnée</th></tr></thead><tbody data-inventaire></tbody></table></div>
+      <details class="attribution"><summary>Afficher la carte</summary><div class="attribution-contenu">
+        {% set f = plan_fond %}
+        <div class="attribution-outils"><label for="demande-a-attribuer">Demande à placer<select id="demande-a-attribuer" data-choisir-demande><option value="">Choisir une demande…</option></select></label><p class="attribution-etat" data-attribution-etat role="status">Choisissez une demande pour afficher les places compatibles.</p><label class="attribution-contiguite" data-contiguite-wrap hidden><input type="checkbox" data-confirmer-contiguite> J’ai vérifié sur la carte que ces places sont côte à côte.</label><button class="bouton petit" type="button" data-valider-attribution disabled>Confirmer l’attribution</button><p class="aide" data-recommandations></p></div>
+        <div class="plan attribution-plan"><div class="plan-carte"><div class="plan-vue" tabindex="0" role="region" aria-label="Plan interactif des emplacements">
+          <svg viewBox="{{ f.cadre | join(' ') }}" role="group" aria-label="Plan des zones">
+            <path class="batiments" d="{{ f.batiments }}"/>
+            {% for genre in ["chemin", "rue", "grande"] %}{% for rue in f.rues %}{% if rue.genre == genre %}<path class="{{ genre }}" d="{{ rue.trace }}"/>{% endif %}{% endfor %}{% endfor %}
+            {% for z, c in f.circuits %}<path class="trace teinte-{{ plan.zones[z].couleur }}" d="{{ c.trace }}"/>{% endfor %}
+            <g class="noms" aria-hidden="true">{% for rue in f.noms %}<text x="{{ rue.x }}" y="{{ rue.y }}" transform="rotate({{ rue.angle }} {{ rue.x }} {{ rue.y }})">{{ rue.nom }}</text>{% endfor %}</g>
+            {% for z, c in f.circuits %}{% set xy = [c.latitude, c.longitude] | surPlan(f.origine) %}<g class="lettre teinte-{{ plan.zones[z].couleur }}" transform="translate({{ xy[0] }} {{ xy[1] }})"><rect x="-32" y="-32" width="64" height="64" rx="18"/><text dy=".36em">{{ z }}</text></g>{% endfor %}
+            <g class="attribution-emplacements" aria-label="Emplacements"></g>
+          </svg></div></div></div>
+      </div></details>
+    </section>
+    <section class="comite-vue" data-page="paiements" hidden>
+      <header class="comite-vue-titre"><div><p class="sur-titre">Suivi des règlements</p><h2>Paiements</h2><p>Le comité envoie l’appel de paiement après l’attribution, enregistre le virement reçu, puis confirme par e-mail le paiement et l’emplacement.</p></div></header>
+      <div class="comite-regles"><p>L’envoi automatique dépend de la configuration Brevo. La confirmation manuelle s’ouvre dans la messagerie du comité.</p></div>
+      <div class="cadre-demandes"><table><thead><tr><th>Demande</th><th>Exposant</th><th>Montant</th><th>Emplacement</th><th>État du paiement</th><th>Action</th></tr></thead><tbody data-paiements></tbody></table></div>
+    </section>
   </section>
-
-  <dialog class="fiche-demande" aria-labelledby="fiche-titre">
+  
+<dialog class="fiche-demande" aria-labelledby="fiche-titre">
     <form class="formulaire" method="dialog">
       <header><h2 id="fiche-titre"></h2><button class="rond" type="button" data-ferme aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></header>
       <dl></dl>
