@@ -161,6 +161,9 @@ function ouvrir(env) {
     const demande = await base.trouver(numero);
     if (!demande) throw new Refus(404, "Demande introuvable");
     const finale = { ...demande, ...changements };
+    if (finale.jours !== "deux_jours" && finale.zone && finale.zone !== "J") {
+      throw new Refus(409, "Une réservation d’un jour doit être placée dans le circuit J");
+    }
     if (finale.statut === "a_payer") {
       if (!String(finale.zone ?? "").trim() || !String(finale.emplacement ?? "").trim()) {
         throw new Refus(409, "Attribuez une zone et un code emplacement avant le statut « À payer »");
