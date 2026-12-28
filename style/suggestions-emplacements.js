@@ -16,5 +16,5 @@ export function recommanderEmplacements(demande, emplacements, demandes) {
       return { ...p, score, raison };
     })
     .filter((p) => Number(p.profondeur) >= Number(demande.profondeur) && Number(p.largeur) >= Number(demande.facade) && (demande.jours === "deux_jours" || String(p.zone).toUpperCase() === "J"))
-    .sort((a, b) => b.score - a.score || Number(a.prix) - Number(b.prix));
+    .sort((a, b) => b.score - a.score || (Number(a.largeur) - Number(demande.facade)) - (Number(b.largeur) - Number(demande.facade)) || String(a.code).localeCompare(String(b.code)));
 }
