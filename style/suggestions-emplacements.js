@@ -1,20 +1,27 @@
-// Classe les emplacements libres avec des critères lisibles et modifiables par le comité.
+// Classe les emplacements avec des règles lisibles : emplacement demandé, zone demandée, puis surface la plus proche.
+const liste = (texte) => String(texte ?? "").split(/[,;|]+/).map((v) => v.trim().toUpperCase()).filter(Boolean);
+const zones = (texte) => liste(texte).filter((v) => /^[A-Z]$/.test(v));
+const codes = (texte) => liste(texte);
+
 export function recommanderEmplacements(demande, emplacements, demandes) {
   const codesOccupes = new Set(demandes.filter((d) => d.numero !== demande.numero && d.statut !== "annule")
-    .flatMap((d) => String(d.emplacement ?? "").split(/[,;]+/).map((c) => c.trim().toUpperCase()).filter(Boolean)));
-  const zones = String(demande.circuits ?? "").toUpperCase().match(/[A-Z]/g) ?? [];
-  const souhaites = String(demande.emplacements_souhaites ?? "").split(/[,;]+/).map((c) => c.trim().toUpperCase()).filter(Boolean);
+    .flatMap((d) => codes(d.emplacement)));
+  const zonesDemandees = zones(demande.circuits);
+  const emplacementsDemandes = codes(demande.emplacements_souhaites);
   return emplacements.filter((p) => p.actif !== false && !codesOccupes.has(String(p.code).toUpperCase()))
     .map((p) => {
-      const place = String(p.code).toUpperCase();
-      const specifique = souhaites.includes(place);
-      const zone = zones.includes(String(p.zone).toUpperCase());
-      const profondeurOk = Number(p.profondeur) >= Number(demande.profondeur);
-      const largeurOk = Number(p.largeur) >= Number(demande.facade);
-      let score = (specifique ? 1000 : 0) + (zone ? 250 : 0) + (profondeurOk ? 100 : -500) + (largeurOk ? 100 : -500);
-      const raison = specifique ? "emplacement demandé" : zone ? "zone préférée" : "place disponible";
-      return { ...p, score, raison };
+      const code = String(p.code).toUpperCase();
+      const correspondAuCode = emplacementsDemandes.includes(code);
+      const correspondALaZone = zonesDemandees.includes(String(p.zone).toUpperCase());
+      return { ...p, correspondAuCode, correspondALaZone,
+        raison: correspondAuCode ? "emplacement demandé" : correspondALaZone ? "zone demandée" : "emplacement libre compatible" };
     })
-    .filter((p) => Number(p.profondeur) >= Number(demande.profondeur) && Number(p.largeur) >= Number(demande.facade) && (demande.jours === "deux_jours" || String(p.zone).toUpperCase() === "J"))
-    .sort((a, b) => b.score - a.score || (Number(a.largeur) - Number(demande.facade)) - (Number(b.largeur) - Number(demande.facade)) || String(a.code).localeCompare(String(b.code)));
+    .filter((p) => Number(p.largeur) >= Number(demande.facade)
+      && Number(p.profondeur) >= Number(demande.profondeur)
+      && (demande.jours === "deux_jours" || String(p.zone).toUpperCase() === "J"))
+    .sort((a, b) => Number(b.correspondAuCode) - Number(a.correspondAuCode)
+      || Number(b.correspondALaZone) - Number(a.correspondALaZone)
+      || (Number(a.largeur) - Number(demande.facade)) - (Number(b.largeur) - Number(demande.facade))
+      || (Number(a.profondeur) - Number(demande.profondeur)) - (Number(b.profondeur) - Number(demande.profondeur))
+      || String(a.code).localeCompare(String(b.code)));
 }
