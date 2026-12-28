@@ -589,3 +589,10 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .attribution-outils { grid-template-columns: 1fr; }
   .attribution-outils label, .attribution-outils select, .attribution-outils [role="status"] { grid-column: 1; grid-row: auto; }
 }
+
+/* Attribution : la carte reste secondaire au tableau */
+.comite-outils { grid-template-columns: 2fr repeat(6, minmax(0, 1fr)); }
+.attribution { margin: 20px 0; padding: 14px 18px; background: var(--doux); border-radius: var(--rond-petit); }
+.attribution > summary { min-height: 44px; color: var(--encre); font-weight: 650; cursor: pointer; }
+.attribution-contenu { padding-top: 12px; }
+@media (max-width: 960px) { .comite-outils { grid-template-columns: 1fr 1fr; } }
