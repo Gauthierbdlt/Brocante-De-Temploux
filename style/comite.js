@@ -142,7 +142,7 @@ function selectionCarte() {
   const type = types[0] || "Circuit";
   const largeur = places.reduce((somme, p) => somme + Number(p.largeur || 0), 0);
   const profondeurOk = type === "Chapiteau" || (places.length === codes.length && places.every((p) => Number(p.profondeur) >= Number(demande?.profondeur)));
-  const dimensionsOk = Boolean(demande && places.length === codes.length && types.length === 1 && largeur >= Number(demande.facade) && profondeurOk);
+  const dimensionsOk = Boolean(demande && places.length === codes.length && types.length === 1 && zones.length > 0 && largeur >= Number(demande.facade) && profondeurOk);
   const reglesJourOk = Boolean(demande && (demande.jours === "deux_jours"
     || (type === "Chapiteau" ? demande.jours === "samedi" : zones.length > 0 && zones.every((zone) => zone === "J"))));
   const collectionneur = demande && ["collections", "les_deux"].includes(demande.genre);
@@ -520,7 +520,7 @@ async function calculerPlacements() {
           if (Number(placeActuelle.largeur) < Number(demandeActuelle.facade) || (typeActuel === "Circuit" && Number(placeActuelle.profondeur) < Number(demandeActuelle.profondeur))) throw new Error("Les dimensions ne correspondent plus à la demande.");
           const montant = estimer(demandeActuelle, [placeActuelle]);
           if (montant == null) throw new Error("Le montant ne peut pas être calculé avec les dimensions actuelles.");
-          const changes = { zone: placeActuelle.zone, emplacement: placeActuelle.code, montant };
+          const changes = { zone: placeActuelle.zone, emplacement: placeActuelle.code, contiguite_confirmee: false, montant };
           await serveur.modifier(demandeActuelle.numero, changes);
           Object.assign(demandeActuelle, changes);
           await charger();
@@ -588,7 +588,7 @@ $("[data-valider-attribution]").addEventListener("click", async (e) => {
     if (!validation.contiguiteVerifiee) throw new Error("Confirmez sur la carte que les deux emplacements sont côte à côte.");
     const montant = estimer(validation.demande, validation.places);
     if (montant == null) throw new Error("Le tarif du circuit ne peut pas être calculé. Vérifiez la durée et les dimensions.");
-    const changements = { zone: validation.zones.join(", "), emplacement: validation.codes.join(", "), montant };
+    const changements = { zone: validation.zones.join(", "), emplacement: validation.codes.join(", "), contiguite_confirmee: validation.codes.length > 1, montant };
     await serveur.modifier(validation.demande.numero, changements);
     Object.assign(validation.demande, changements);
     emplacementsSelectionnes = new Set(validation.codes);
@@ -659,6 +659,11 @@ suivi.addEventListener("submit", (e) => {
     if (!zonesCoherentes) {
       $(".erreur", suivi).textContent = "La zone doit correspondre à la zone de chaque code attribué.";
       return suivi.elements.zone.focus();
+    }
+    if (codes.length > 1 && ouverte.contiguite_confirmee !== true) {
+      $(".erreur", suivi).textContent = "Confirmez sur la carte que les deux emplacements sont côte à côte avant de demander le paiement.";
+      $(".attribution").open = true;
+      return $("[data-confirmer-contiguite]").focus();
     }
     if (type === "Chapiteau" && !["collections", "les_deux"].includes(ouverte.genre)) {
       $(".erreur", suivi).textContent = "Le chapiteau est réservé aux collectionneurs.";
