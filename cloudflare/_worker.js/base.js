@@ -7,7 +7,7 @@ const DATES = ["recue_le", "modifiee_le", "paiement_demande_le", "paye_le"];
 const COLONNES = [
   "numero", "recue_le", "modifiee_le", "edition", "langue", "situation", "prenom", "nom", "rue", "numero_maison",
   "code_postal", "localite", "gsm", "telephone", "email", "tva", "genre", "jours", "facade", "profondeur", "circuits",
-  "collections", "emplacements_souhaites", "laissez_passer", "remarque", "statut", "zone", "emplacement", "montant", "paiement_demande_le",
+  "collections", "emplacements_souhaites", "laissez_passer", "remarque", "statut", "zone", "emplacement", "contiguite_confirmee", "montant", "paiement_demande_le",
   "paye_le", "note", "reference", "envois",
 ];
 const CACHEES = ["reference", "envois"]; // jamais montrées au comité
