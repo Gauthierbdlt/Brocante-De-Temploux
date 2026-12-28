@@ -55,7 +55,7 @@ export function ouvrirBase(env) {
     if (!tables || tablesDe !== cle) {
       const toutes = exiger(await appeler("GET", "/database/tables/all-tables/"));
       const trouvees = {};
-      for (const voulue of Object.keys(UNIQUES)) {
+      for (const voulue of [...Object.keys(UNIQUES), "Emplacements"]) {
         const memes = toutes.filter((t) => t.name === voulue);
         if (memes.length !== 1) throw new Error(`Baserow : ${memes.length} tableau(x) « ${voulue} » au lieu d'un seul`);
         trouvees[voulue] = memes[0].id;
@@ -194,6 +194,7 @@ export function ouvrirBase(env) {
     },
 
     /** Le comité se connecte avec son compte Baserow, s'il est membre de l'espace. Donne un jeton, ou « null ». */
+    async listerEmplacements() { const { results } = await chercher("Emplacements", { size: PAR_PAGE, page: 1 }); return results.filter((l) => l["Active"] && l["Latitude"] && l["Longitude"]).map((l) => ({ code: String(l.Name || ""), zone: String(l.Zone || ""), rue: String(l.Rue || ""), adresse: String(l.Adresse || ""), latitude: Number(l.Latitude), longitude: Number(l.Longitude), largeur: Number(l["Largeur (m)"] || 0), profondeur: Number(l["Profondeur (m)"] || 0), tarif: Number(l["Tarif rue (€/m²)"] || 0), prix: Number(l["Prix calculé (€)"] || 0), demo: Boolean(l["Démo"]) })); },
     async connecter(email, motDePasse) {
       const compte = await appeler("POST", "/user/token-auth/", { email, password: motDePasse }, "");
       if (compte.code >= 500 || compte.code === 429) throw new Error(`Connexion à Baserow : ${compte.code}`);
