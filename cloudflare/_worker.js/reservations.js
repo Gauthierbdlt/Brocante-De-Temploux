@@ -31,6 +31,7 @@ const date = (v, nom) => {
   return /^20\d\d-\d\d-\d\d$/.test(t) && new Date(`${t}T00:00:00Z`).toJSON()?.startsWith(t) ? t : refuser(nom);
 };
 
+const booleen = (v, nom) => typeof v === "boolean" ? v : refuser(nom);
 const situation = choix("riverain", "ancien", "ancien_change", "nouveau");
 const DEMANDE = {
   edition: entier(2026, 2100), langue: choix("fr", "en", "nl"), situation,
@@ -42,7 +43,7 @@ const DEMANDE = {
 };
 const SUIVI = {
   situation, statut: choix("recu", "incomplet", "a_payer", "paye", "place", "annule"),
-  zone: texte(10), emplacement: texte(60), note: texte(2000),
+  zone: texte(10), emplacement: texte(60), contiguite_confirmee: booleen, note: texte(2000),
   montant: (v, nom) => v === null || v === "" ? null : nombre(0, 99999)(v, nom),
   paiement_demande_le: date, paye_le: date,
 };
@@ -107,6 +108,9 @@ function ouvrir(env) {
       }
     } else if (demande.jours !== "deux_jours" && places.some((place) => place.zone.toUpperCase() !== "J")) {
       throw new Refus(409, "Une réservation d’un jour en circuit doit être placée uniquement dans J");
+    }
+    if (codes.length > 1 && demande.contiguite_confirmee !== true) {
+      throw new Refus(409, "Confirmez que les emplacements attribués sont côte à côte");
     }
     for (let page = 1; page;) {
       const resultat = await base.lister(page);
