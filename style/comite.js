@@ -26,6 +26,7 @@ const priorite = (d) => {
   return (d.jours !== "deux_jours" && type.priorite_un_jour) || type.priorite;
 };
 const emplacementAttribue = (d) => Boolean(String(d.zone ?? "").trim() && String(d.emplacement ?? "").trim());
+const zonesDemandees = (d) => String(d.circuits ?? "").toUpperCase().match(/[A-Z]/g) ?? [];
 const preteAPayer = (d) => ["recu", "incomplet"].includes(d.statut) && emplacementAttribue(d) && montantValable(d.montant);
 const euros = (n) => enEuros(n, "fr");
 const metres = (n) => new Intl.NumberFormat("fr-BE").format(n);
@@ -53,7 +54,8 @@ function choisies() {
       : d.statut !== "annule" && !emplacementAttribue(d));
     return mots.every((m) => texte.includes(m))
       && correspondAttribution
-      && ["situation", "statut", "edition"].every((nom) => !filtre(nom) || String(d[nom]) === filtre(nom));
+      && ["situation", "statut", "edition"].every((nom) => !filtre(nom) || String(d[nom]) === filtre(nom))
+      && (!filtre("zone_demandee") || zonesDemandees(d).includes(filtre("zone_demandee")));
   }).sort(ordres[filtre("ordre")]);
 }
 
@@ -191,6 +193,13 @@ function ouvrir(d) {
     dd.append(v);
     return [dt, dd];
   }));
+  const zone = suivi.elements.zone;
+  const options = [...zone.options].slice(1);
+  const voulues = zonesDemandees(d);
+  options.sort((a, b) => Number(voulues.includes(b.value)) - Number(voulues.includes(a.value)));
+  zone.replaceChildren(zone.options[0], ...options);
+  const aideZone = $("#aide-zone");
+  aideZone.textContent = voulues.length ? `Zones demandées : ${voulues.join(", ")}. Les zones correspondantes sont proposées en premier.` : "Aucune zone préférée indiquée.";
   for (const nom of ["situation", "statut", "zone", "emplacement", "montant", "paiement_demande_le", "paye_le", "note"]) suivi.elements[nom].value = d[nom] ?? "";
   $(".estime", suivi).textContent = `Estimation avec les prix du site : ${euros(estimer(d))}`;
   $(".erreur", suivi).textContent = "";
