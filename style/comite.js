@@ -107,10 +107,11 @@ function selectionCarte() {
   const zones = [...new Set(places.map((p) => String(p.zone).toUpperCase()).filter(Boolean))];
   const largeur = places.reduce((somme, p) => somme + Number(p.largeur || 0), 0);
   const profondeurOk = places.length === codes.length && places.every((p) => Number(p.profondeur) >= Number(demande?.profondeur));
-  const dimensionsOk = Boolean(demande && places.length === codes.length && largeur >= Number(demande.facade) && profondeurOk);
+  const dimensionsOk = Boolean(demande && places.length === codes.length && zones.length > 0 && largeur >= Number(demande.facade) && profondeurOk);
   const unJourOk = Boolean(demande && (demande.jours === "deux_jours" || (zones.length > 0 && zones.every((zone) => zone === "J"))));
+  const disponible = Boolean(demande) && !codes.some((code) => demandes.some((d) => d.numero !== demande.numero && d.statut !== "annule" && emplacementsDe(d).includes(code)));
   const contiguiteVerifiee = codes.length < 2 || Boolean($("[data-confirmer-contiguite]")?.checked);
-  return { demande, codes, places, zones, largeur, dimensionsOk, unJourOk, contiguiteVerifiee };
+  return { demande, codes, places, zones, largeur, dimensionsOk, unJourOk, disponible, contiguiteVerifiee };
 }
 
 function afficherEmplacements() {
@@ -174,14 +175,14 @@ function afficherEmplacements() {
   const etat = $("[data-attribution-etat]");
   const bouton = $("[data-valider-attribution]");
   const contiguite = $("[data-contiguite-wrap]");
-  const controle = $("[data-confirmer-contiguite]");
   if (contiguite) contiguite.hidden = emplacementsSelectionnes.size < 2;
   const validation = selectionCarte();
-  if (bouton) bouton.disabled = !validation.demande || !validation.codes.length || !validation.dimensionsOk || !validation.unJourOk || !validation.contiguiteVerifiee;
+  if (bouton) bouton.disabled = !validation.demande || !validation.codes.length || !validation.disponible || !validation.dimensionsOk || !validation.unJourOk || !validation.contiguiteVerifiee;
   if (!etat) return;
   if (!validation.demande) etat.textContent = "Choisissez une demande avant de sélectionner un repère.";
   else if (!validation.codes.length) etat.textContent = "Demande choisie : " + validation.demande.prenom + " " + validation.demande.nom + ". Cliquez sur une place libre.";
   else if (validation.places.length !== validation.codes.length) etat.textContent = "Une place sélectionnée n’est plus active dans l’inventaire. Actualisez avant de continuer.";
+  else if (!validation.disponible) etat.textContent = "Au moins une place est maintenant attribuée à une autre demande. Actualisez l’inventaire.";
   else if (!validation.unJourOk) etat.textContent = "Une réservation d’un jour doit être attribuée uniquement dans le circuit J.";
   else if (!validation.dimensionsOk) etat.textContent = "Sélection : " + metres(validation.largeur) + " m de largeur. Il faut au moins " + metres(validation.demande.facade) + " m et " + metres(validation.demande.profondeur) + " m de profondeur sur chaque place.";
   else if (validation.codes.length > 1 && !validation.contiguiteVerifiee) etat.textContent = "Dimensions couvertes (" + metres(validation.largeur) + " m). Vérifiez que les places sont côte à côte, puis cochez la confirmation.";
@@ -513,22 +514,27 @@ $(".attribution-emplacements").addEventListener("click", (e) => {
 });
 $("[data-valider-attribution]").addEventListener("click", async (e) => {
   const bouton = e.currentTarget;
-  const validation = selectionCarte();
+  const demandeNumero = demandeChoisie;
   const etat = $("[data-attribution-etat]");
-  if (!validation.demande || !validation.codes.length || !validation.dimensionsOk || !validation.unJourOk || !validation.contiguiteVerifiee) {
-    afficherEmplacements();
-    return;
-  }
   bouton.disabled = true;
-  etat.textContent = "Enregistrement de l’attribution…";
+  etat.textContent = "Vérification de la disponibilité et enregistrement…";
   try {
+    await charger();
+    if (erreur.textContent) throw new Error(erreur.textContent);
+    demandeChoisie = demandeNumero;
+    afficherEmplacements();
+    const validation = selectionCarte();
+    if (!validation.demande || !validation.codes.length || !validation.disponible) throw new Error("La demande ou l’un des emplacements a changé. Vérifiez la carte et recommencez.");
+    if (!validation.unJourOk) throw new Error("Une réservation d’un jour doit être attribuée uniquement dans le circuit J.");
+    if (!validation.dimensionsOk) throw new Error("Les dimensions attribuées ne couvrent pas la largeur et la profondeur demandées.");
+    if (!validation.contiguiteVerifiee) throw new Error("Confirmez sur la carte que les deux emplacements sont côte à côte.");
     const montant = estimer(validation.demande);
     if (montant == null) throw new Error("Le tarif du circuit ne peut pas être calculé. Vérifiez la durée et les dimensions.");
     const changements = { zone: validation.zones.join(", "), emplacement: validation.codes.join(", "), montant };
     await serveur.modifier(validation.demande.numero, changements);
     Object.assign(validation.demande, changements);
-    await charger();
     emplacementsSelectionnes = new Set(validation.codes);
+    await charger();
     afficherEmplacements();
     etat.textContent = validation.codes.join(", ") + " attribué(s) à " + validation.demande.prenom + " " + validation.demande.nom + ". Montant calculé : " + euros(montant) + ".";
   } catch (erreur) {
@@ -578,15 +584,26 @@ suivi.addEventListener("submit", (e) => {
     return (suivi.elements.zone.value ? suivi.elements.emplacement : suivi.elements.zone).focus();
   }
   if (valeurs.statut === "a_payer") {
-    const codes = emplacementsDe(valeurs);
+    const codes = [...new Set(emplacementsDe(valeurs))];
     const places = codes.map((code) => emplacements.find((p) => String(p.code).toUpperCase() === code));
     const placesValides = places.length > 0 && places.every((p) => p && p.actif !== false);
     const largeurAttribuee = placesValides ? places.reduce((somme, p) => somme + Number(p.largeur || 0), 0) : 0;
     const profondeurAttribuee = placesValides && places.every((p) => Number(p.profondeur) >= Number(valeurs.profondeur));
     const occupee = codes.some((code) => demandes.some((d) => d.numero !== ouverte.numero && d.statut !== "annule" && emplacementsDe(d).includes(code)));
+    const zonesPlaces = [...new Set(places.filter(Boolean).map((p) => String(p.zone).toUpperCase()))].sort();
+    const zonesFormulaire = [...new Set(listeCodes(valeurs.zone))].sort();
+    const zonesCoherentes = zonesPlaces.length === zonesFormulaire.length && zonesPlaces.every((zone, index) => zone === zonesFormulaire[index]);
+    if (changements.emplacement && codes.length > 1) {
+      $(".erreur", suivi).textContent = "Pour attribuer plusieurs places, utilisez la carte : elle demande de vérifier leur contiguïté.";
+      return suivi.elements.emplacement.focus();
+    }
     if (!placesValides) {
       $(".erreur", suivi).textContent = "Chaque code attribué doit correspondre à un emplacement actif de l’inventaire.";
       return suivi.elements.emplacement.focus();
+    }
+    if (!zonesCoherentes) {
+      $(".erreur", suivi).textContent = "La zone doit correspondre à la zone de chaque code attribué.";
+      return suivi.elements.zone.focus();
     }
     if (occupee) {
       $(".erreur", suivi).textContent = "Au moins un code est déjà attribué à une autre demande. Actualisez puis vérifiez l’inventaire.";
