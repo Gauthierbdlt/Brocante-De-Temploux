@@ -222,6 +222,7 @@ function afficherEmplacements() {
   else if (!validation.codes.length) etat.textContent = "Demande choisie : " + validation.demande.prenom + " " + validation.demande.nom + ". Cliquez sur une place libre.";
   else if (validation.places.length !== validation.codes.length) etat.textContent = "Une place sélectionnée n’est plus active dans l’inventaire. Actualisez avant de continuer.";
   else if (!validation.disponible) etat.textContent = "Au moins une place est maintenant attribuée à une autre demande. Actualisez l’inventaire.";
+  else if (validation.types.length !== 1) etat.textContent = "Ne mélangez pas circuit et chapiteau dans une même attribution.";
   else if (!validation.marchandiseOk) etat.textContent = "Le chapiteau est réservé aux collectionneurs : vérifiez le type de marchandise indiqué.";
   else if (!validation.reglesJourOk) etat.textContent = validation.type === "Chapiteau"
     ? "Le tarif chapiteau d’un jour est publié pour le samedi seulement. Pour dimanche, demandez un arbitrage du comité."
@@ -241,7 +242,7 @@ function afficherPaiements() {
     const action = Object.assign(document.createElement("button"), { type: "button", className: "bouton petit", textContent: d.statut === "paye" || d.statut === "place" ? "Confirmer / renvoyer" : d.statut === "a_payer" ? "Ouvrir l’appel de paiement" : "Vérifier avant paiement" });
     action.addEventListener("click", () => ouvrir(d));
     const estimation = estimer(d, placesDeDemande(d));
-    const cellules = [d.numero, d.prenom + " " + d.nom, d.montant == null ? (estimation == null ? "À calculer / vérifier" : "Estimation circuit · " + euros(estimation)) : euros(d.montant), [d.zone, d.emplacement].filter(Boolean).join(" · ") || "Aucun emplacement", d.statut === "paye" ? "Reçu le " + (d.paye_le ? jourCourt(d.paye_le) : "date non renseignée") : r.statuts[d.statut]];
+    const cellules = [d.numero, d.prenom + " " + d.nom, d.montant == null ? (estimation == null ? "À calculer / vérifier" : (placesDeDemande(d).some((p) => typePlace(p) === "Chapiteau") ? "Estimation chapiteau · " : "Estimation circuit · ") + euros(estimation)) : euros(d.montant), [d.zone, d.emplacement].filter(Boolean).join(" · ") || "Aucun emplacement", d.statut === "paye" ? "Reçu le " + (d.paye_le ? jourCourt(d.paye_le) : "date non renseignée") : r.statuts[d.statut]];
     for (const valeur of cellules) { const td = document.createElement("td"); td.textContent = valeur; tr.append(td); }
     const td = document.createElement("td"); td.append(action); tr.append(td);
     return tr;
@@ -252,7 +253,15 @@ function afficherInventaire() {
   const corps = $("[data-inventaire]");
   if (!corps) return;
   const codesOccupes = new Set(demandes.filter((d) => d.statut !== "annule").flatMap(emplacementsDe));
-  corps.replaceChildren(...emplacements.map((p) => { const tr = document.createElement("tr"); const vals = [p.code, p.zone, `${p.rue} ${p.adresse}`, `${p.largeur} × ${p.profondeur} m`, p.description || "Description non renseignée", codesOccupes.has(String(p.code).toUpperCase()) ? "Attribué" : "Libre", p.demo ? "Démo" : "À confirmer"]; for (const v of vals) { const td = document.createElement("td"); td.textContent = v; tr.append(td); } return tr; }));
+  corps.replaceChildren(...emplacements.map((p) => {
+    const tr = document.createElement("tr");
+    const type = typePlace(p);
+    const dimensions = type === "Chapiteau" ? metres(p.largeur) + " m de table" : metres(p.largeur) + " × " + metres(p.profondeur) + " m";
+    const valeurs = [p.code, p.zone, type, [p.rue, p.adresse].filter(Boolean).join(" "), dimensions,
+      p.description || "Description non renseignée", codesOccupes.has(String(p.code).toUpperCase()) ? "Attribué" : "Libre", p.demo ? "Démo fictive" : "À confirmer"];
+    for (const valeur of valeurs) { const td = document.createElement("td"); td.textContent = valeur; tr.append(td); }
+    return tr;
+  }));
 }
 
 function afficher() {
@@ -491,7 +500,7 @@ async function calculerPlacements() {
         p.place ? p.place.code + " · " + adresse + " · Zone " + p.place.zone : (p.erreur || "Aucune place disponible"),
         p.place ? (respectes.length ? respectes.join("; ") : "Aucun critère préférentiel indiqué") : "Aucune proposition",
         p.place ? (ecarts.length ? ecarts.join("; ") : "Aucun écart parmi les critères renseignés") : "À examiner manuellement",
-        p.montant == null ? "À calculer / vérifier" : detailTarif(p.demande),
+        p.montant == null ? "À calculer / vérifier" : detailTarif(p.demande, p.place ? [p.place] : []),
       ];
       for (const valeur of valeurs) { const td = document.createElement("td"); td.textContent = valeur; tr.append(td); }
       const td = document.createElement("td");
@@ -505,8 +514,10 @@ async function calculerPlacements() {
           const occupee = demandes.some((d) => d.numero !== p.demande.numero && d.statut !== "annule" && emplacementsDe(d).includes(String(p.place.code).toUpperCase()));
           if (!demandeActuelle || emplacementAttribue(demandeActuelle)) throw new Error("La demande a changé depuis le calcul. Recalculez les propositions.");
           if (!placeActuelle || placeActuelle.actif === false || occupee) throw new Error("Cette place n’est plus disponible. Actualisez puis recalculez.");
-          if (demandeActuelle.jours !== "deux_jours" && String(placeActuelle.zone).toUpperCase() !== "J") throw new Error("Une réservation d’un jour doit rester dans le circuit J.");
-          if (Number(placeActuelle.largeur) < Number(demandeActuelle.facade) || (typePlace(placeActuelle) === "Circuit" && Number(placeActuelle.profondeur) < Number(demandeActuelle.profondeur))) throw new Error("Les dimensions ne correspondent plus à la demande.");
+          const typeActuel = typePlace(placeActuelle);
+          if (typeActuel === "Chapiteau" && !["collections", "les_deux"].includes(demandeActuelle.genre)) throw new Error("Le chapiteau est réservé aux collectionneurs.");
+          if (demandeActuelle.jours !== "deux_jours" && (typeActuel === "Chapiteau" ? demandeActuelle.jours !== "samedi" : String(placeActuelle.zone).toUpperCase() !== "J")) throw new Error(typeActuel === "Chapiteau" ? "Le tarif chapiteau d’un jour est publié pour le samedi seulement." : "Une réservation d’un jour en circuit doit rester dans J.");
+          if (Number(placeActuelle.largeur) < Number(demandeActuelle.facade) || (typeActuel === "Circuit" && Number(placeActuelle.profondeur) < Number(demandeActuelle.profondeur))) throw new Error("Les dimensions ne correspondent plus à la demande.");
           const montant = estimer(demandeActuelle, [placeActuelle]);
           if (montant == null) throw new Error("Le montant ne peut pas être calculé avec les dimensions actuelles.");
           const changes = { zone: placeActuelle.zone, emplacement: placeActuelle.code, montant };
@@ -649,9 +660,9 @@ suivi.addEventListener("submit", (e) => {
       $(".erreur", suivi).textContent = "La zone doit correspondre à la zone de chaque code attribué.";
       return suivi.elements.zone.focus();
     }
-    if (type === "Chapiteau" && !["collections", "les_deux"].includes(valeurs.genre)) {
+    if (type === "Chapiteau" && !["collections", "les_deux"].includes(ouverte.genre)) {
       $(".erreur", suivi).textContent = "Le chapiteau est réservé aux collectionneurs.";
-      return suivi.elements.elements.genre?.focus?.();
+      return suivi.elements.emplacement.focus();
     }
     if (occupee) {
       $(".erreur", suivi).textContent = "Au moins un code est déjà attribué à une autre demande. Actualisez puis vérifiez l’inventaire.";
