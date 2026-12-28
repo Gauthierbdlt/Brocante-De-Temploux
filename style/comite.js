@@ -15,6 +15,7 @@ const fiche = $(".fiche-demande");
 const suivi = $("form", fiche);
 const SESSION = "comite-jeton";
 let demandes = [];
+let emplacements = emplacementsExemples;
 let ouverte = null;
 let demandeChoisie = "";
 
@@ -71,15 +72,17 @@ function afficherEmplacements() {
   const groupe = $(".attribution-emplacements");
   groupe.replaceChildren();
   const ns = "http://www.w3.org/2000/svg";
-  for (const place of emplacementsExemples) {
+  for (const place of emplacements) {
     const occupant = actif.find((d) => d.zone === place.zone && String(d.emplacement).toUpperCase() === place.code);
     const repere = document.createElementNS(ns, "g");
     repere.classList.add("emplacement-repere", occupant ? "occupe" : "libre");
     repere.dataset.emplacement = place.code;
-    repere.setAttribute("transform", `translate(${place.x} ${place.y})`);
+    const x = place.x ?? (place.longitude - 4.749) * 70833;
+    const y = place.y ?? (50.4835 - place.latitude) * 111200;
+    repere.setAttribute("transform", `translate(${Math.round(x)} ${Math.round(y)})`);
     repere.setAttribute("role", "button");
     repere.setAttribute("tabindex", "0");
-    repere.setAttribute("aria-label", occupant ? `${place.code}, attribué à ${occupant.prenom} ${occupant.nom}. Ouvrir la demande.` : `${place.code}, libre. Cliquer pour attribuer la demande choisie.`);
+    repere.setAttribute("aria-label", occupant ? `${place.code}, ${place.rue} ${place.adresse}, ${euros(place.prix)}, attribué à ${occupant.prenom} ${occupant.nom}. Ouvrir la demande.` : `${place.code}, ${place.rue} ${place.adresse}, ${euros(place.prix)}, libre. Cliquer pour attribuer la demande choisie.`);
     const rond = document.createElementNS(ns, "circle");
     rond.setAttribute("r", "27");
     const texte = document.createElementNS(ns, "text");
@@ -135,6 +138,7 @@ function afficher() {
 async function charger() {
   try {
     demandes = await serveur.lister();
+    if (r.serveur) emplacements = await serveur.listerEmplacements();
   } catch (e) {
     if (e.code !== 401) { erreur.textContent = `La liste ne s'est pas chargée. ${e.message}`; return; }
     return deconnecter(sessionStorage.getItem(SESSION) ? "Votre session est terminée. Reconnectez-vous." : "");
@@ -291,7 +295,7 @@ $("#demande-a-attribuer").addEventListener("change", (e) => {
 $(".attribution-emplacements").addEventListener("click", async (e) => {
   const repere = e.target.closest("[data-emplacement]");
   if (!repere) return;
-  const place = emplacementsExemples.find((x) => x.code === repere.dataset.emplacement);
+  const place = emplacements.find((x) => x.code === repere.dataset.emplacement);
   const occupant = demandes.find((d) => d.zone === place.zone && String(d.emplacement).toUpperCase() === place.code);
   if (occupant) { ouvrir(occupant); return; }
   const demande = demandes.find((d) => d.numero === demandeChoisie && d.statut !== "annule");
@@ -303,8 +307,9 @@ $(".attribution-emplacements").addEventListener("click", async (e) => {
   const etat = $("[data-attribution-etat]");
   etat.textContent = `Attribution de ${place.code} à ${demande.prenom} ${demande.nom}…`;
   try {
-    await serveur.modifier(demande.numero, { zone: place.zone, emplacement: place.code });
-    Object.assign(demande, { zone: place.zone, emplacement: place.code });
+    const montant = place.prix ?? estimer(demande);
+    await serveur.modifier(demande.numero, { zone: place.zone, emplacement: place.code, montant });
+    Object.assign(demande, { zone: place.zone, emplacement: place.code, montant });
     afficher();
     etat.textContent = `${place.code} attribué à ${demande.prenom} ${demande.nom}.`;
   } catch (erreur) {

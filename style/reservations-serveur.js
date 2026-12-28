@@ -22,6 +22,7 @@ export function ouvrirServeur(adresse) {
     connecter: async (email, motDePasse) => (jeton = (await appeler("POST", "/connexion", { email, mot_de_passe: motDePasse })).jeton),
     reprendre: (ancienJeton) => (jeton = ancienJeton),
     choisirMotDePasse: (motDePasse) => appeler("POST", "/mot-de-passe", { mot_de_passe: motDePasse }),
+    listerEmplacements: () => appeler("GET", "/emplacements"),
     lister: async () => {
       const toutes = [];
       for (let page = 1; page;) {

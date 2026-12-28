@@ -184,10 +184,11 @@ function ouvrir(env) {
     if (appel === "POST connexion") return await connecter(req);
 
     // À partir d'ici, réservé au comité.
-    if (!["POST demandes/n/paiement", "GET demandes", "PATCH demandes/n", "DELETE demandes/n"].includes(appel)) throw new Refus(404, "Adresse inconnue");
+    if (!["POST demandes/n/paiement", "GET demandes", "GET emplacements", "PATCH demandes/n", "DELETE demandes/n"].includes(appel)) throw new Refus(404, "Adresse inconnue");
     const jeton = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
     if (!await base.jetonValable(jeton)) throw new Refus(401, "Connectez-vous");
     if (req.method === "POST") return await reclamerPaiement(req, numero);
+    if (req.method === "GET" && quoi === "emplacements") return repondre(await base.listerEmplacements());
     if (req.method === "GET") return repondre(await base.lister(Math.max(1, parseInt(new URL(req.url).searchParams.get("page")) || 1)));
     if (req.method === "PATCH") return await suivre(req, numero);
     if (!await base.supprimer(numero)) throw new Refus(404, "Demande introuvable");
