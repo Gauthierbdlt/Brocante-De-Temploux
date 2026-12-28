@@ -73,17 +73,8 @@ function choisies() {
 }
 
 function afficherEmplacements() {
-  const select = $("#demande-a-attribuer");
-  if (!select) return;
   const actif = demandes.filter((d) => d.statut !== "annule").sort((a, b) => priorite(a) - priorite(b) || new Date(a.recue_le) - new Date(b.recue_le));
-  const avant = demandeChoisie || select.value;
-  select.replaceChildren(new Option("Choisir une demande…", ""));
-  for (const d of actif) {
-    const option = new Option(`${d.numero} · ${d.prenom} ${d.nom}${emplacementAttribue(d) ? ` · ${d.zone}-${d.emplacement}` : ""}`, d.numero);
-    select.add(option);
-  }
-  select.value = actif.some((d) => d.numero === avant) ? avant : "";
-  demandeChoisie = select.value;
+  if (!actif.some((d) => d.numero === demandeChoisie)) demandeChoisie = "";
   const demande = actif.find((d) => d.numero === demandeChoisie);
   const suggestions = demande ? recommanderEmplacements(demande, emplacements, demandes) : [];
   $("[data-recommandations]").textContent = suggestions.length
@@ -421,12 +412,16 @@ $(".attribution-emplacements").addEventListener("click", async (e) => {
     $("#demande-a-attribuer").focus();
     return;
   }
+  if (demande.jours !== "deux_jours" && place.zone !== "J") {
+    $("[data-attribution-etat]").textContent = "Cette demande d’un jour ne peut être placée que dans le circuit J.";
+    return;
+  }
   const etat = $("[data-attribution-etat]");
   etat.textContent = `Attribution de ${place.code} à ${demande.prenom} ${demande.nom}…`;
   try {
     const codes = [...new Set([...emplacementsDe(demande), place.code])];
     const zones = [...new Set(codes.map((code) => emplacements.find((x) => x.code === code)?.zone).filter(Boolean))];
-    const montant = codes.reduce((somme, code) => somme + (emplacements.find((x) => x.code === code)?.prix ?? 0), 0) || estimer(demande);
+    const montant = estimer(demande);
     const changements = { zone: zones.join(", "), emplacement: codes.join(", "), montant };
     await serveur.modifier(demande.numero, changements);
     Object.assign(demande, changements);
