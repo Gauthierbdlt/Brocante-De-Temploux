@@ -22,10 +22,19 @@ let demandeChoisie = "";
 
 // ---------- Calculs ----------
 const estimer = (d) => prix[d.jours === "deux_jours" ? "deux_jours" : "un_jour"] * d.facade * d.profondeur;
-const priorite = (d) => {
-  const type = r.types[d.situation];
-  return (d.jours !== "deux_jours" && type.priorite_un_jour) || type.priorite;
+const prioriteInfo = (d) => {
+  const date = String(d.recue_le ?? "").slice(0, 10);
+  const annee = Number(d.edition || edition);
+  const avantFinMars = date && date <= `${annee}-03-31`;
+  const depuis15Avril = date && date >= `${annee}-04-15`;
+  if (avantFinMars && d.situation === "riverain") return { rang: 1, libelle: "P1 · riverain (demande reçue avant le 31 mars)" };
+  if (avantFinMars && d.situation === "ancien") return { rang: 2, libelle: "P2 · garde sa place (demande reçue avant le 31 mars)" };
+  if (depuis15Avril && d.situation === "ancien_change") return { rang: 3, libelle: "P3 · ancien qui change/modifie sa place" };
+  if (depuis15Avril && d.situation === "nouveau" && d.jours === "deux_jours") return { rang: 4, libelle: "P4 · nouveau, deux jours" };
+  if (depuis15Avril && d.situation === "nouveau" && d.jours !== "deux_jours") return { rang: 5, libelle: "P5 · nouveau, un jour" };
+  return { rang: 99, libelle: "Priorité non définie par les règles fournies pour cette date/catégorie · validation comité requise" };
 };
+const priorite = (d) => prioriteInfo(d).rang;
 const emplacementAttribue = (d) => Boolean(String(d.zone ?? "").trim() && String(d.emplacement ?? "").trim());
 const emplacementsDe = (d) => String(d.emplacement ?? "").split(/[,;]+/).map((code) => code.trim().toUpperCase()).filter(Boolean);
 const zonesDemandees = (d) => String(d.circuits ?? "").toUpperCase().match(/[A-Z]/g) ?? [];
@@ -117,11 +126,26 @@ function afficherEmplacements() {
     ? "Choisissez une demande. Les places sont fictives et leur attribution sera enregistrée dans Baserow."
     : "Choisissez une demande pour commencer.";
 }
+function afficherPaiements() {
+  const corps = $("[data-paiements]");
+  if (!corps) return;
+  const lignes = demandes.filter((d) => ["a_payer", "paye", "place"].includes(d.statut) || (emplacementAttribue(d) && ["recu", "incomplet"].includes(d.statut)));
+  corps.replaceChildren(...lignes.map((d) => {
+    const tr = document.createElement("tr");
+    const action = Object.assign(document.createElement("button"), { type: "button", className: "bouton petit", textContent: d.statut === "paye" || d.statut === "place" ? "Confirmer / renvoyer" : d.statut === "a_payer" ? "Ouvrir l’appel de paiement" : "Vérifier avant paiement" });
+    action.addEventListener("click", () => ouvrir(d));
+    const cellules = [d.numero, `${d.prenom} ${d.nom}`, d.montant == null ? `À calculer · ${euros(estimer(d))}` : euros(d.montant), [d.zone, d.emplacement].filter(Boolean).join(" · ") || "Aucun emplacement", d.statut === "paye" ? `Reçu le ${d.paye_le || "date non renseignée"}` : r.statuts[d.statut]];
+    for (const valeur of cellules) { const td = document.createElement("td"); td.textContent = valeur; tr.append(td); }
+    const td = document.createElement("td"); td.append(action); tr.append(td);
+    return tr;
+  }));
+}
+
 function afficherInventaire() {
   const corps = $("[data-inventaire]");
   if (!corps) return;
   const codesOccupes = new Set(demandes.filter((d) => d.statut !== "annule").flatMap(emplacementsDe));
-  corps.replaceChildren(...emplacements.map((p) => { const tr = document.createElement("tr"); const vals = [p.code, p.zone, `${p.rue} ${p.adresse}`, `${p.largeur} × ${p.profondeur} m`, p.description || "—", codesOccupes.has(String(p.code).toUpperCase()) ? "Attribué" : "Libre"]; for (const v of vals) { const td = document.createElement("td"); td.textContent = v; tr.append(td); } return tr; }));
+  corps.replaceChildren(...emplacements.map((p) => { const tr = document.createElement("tr"); const vals = [p.code, p.zone, `${p.rue} ${p.adresse}`, `${p.largeur} × ${p.profondeur} m`, p.description || "Description non renseignée", codesOccupes.has(String(p.code).toUpperCase()) ? "Attribué" : "Libre", p.demo ? "Démo" : "À confirmer"]; for (const v of vals) { const td = document.createElement("td"); td.textContent = v; tr.append(td); } return tr; }));
 }
 
 function afficher() {
@@ -136,6 +160,7 @@ function afficher() {
   for (const [nom, valeur] of Object.entries(indicateurs)) $(`[data-indicateur="${nom}"]`).textContent = String(valeur);
   afficherEmplacements();
   afficherInventaire();
+  afficherPaiements();
   const lignes = visibles.map((d) => {
     const tr = document.createElement("tr");
     const bouton = Object.assign(document.createElement("button"), { type: "button", textContent: d.numero });
@@ -173,6 +198,7 @@ async function charger() {
   nouveau.hidden = true;
   liste.hidden = false;
   afficher();
+  afficherVue(location.hash.slice(1));
 }
 
 function deconnecter(message = "") {
@@ -361,6 +387,15 @@ async function calculerPlacements() {
   finally { bouton.disabled = false; }
 }
 
+function afficherVue(nom) {
+  const valide = ["demandes", "placement", "emplacements", "paiements"].includes(nom) ? nom : "demandes";
+  for (const section of liste.querySelectorAll("[data-page]")) section.hidden = section.dataset.page !== valide;
+  for (const lien of liste.querySelectorAll("[data-vue]")) {
+    if (lien.dataset.vue === valide) lien.setAttribute("aria-current", "page");
+    else lien.removeAttribute("aria-current");
+  }
+  history.replaceState(null, "", `#${valide}`);
+}
 // ---------- Boutons ----------
 $("#demande-a-attribuer").addEventListener("change", (e) => {
   demandeChoisie = e.target.value;
@@ -400,6 +435,7 @@ $(".attribution-emplacements").addEventListener("keydown", (e) => {
   }
 });
 $(".comite-outils").addEventListener("input", afficher);
+for (const lien of liste.querySelectorAll("[data-vue]")) lien.addEventListener("click", (e) => { e.preventDefault(); afficherVue(lien.dataset.vue); });
 $("[data-actualiser]").addEventListener("click", charger);
 $("[data-quitter]").addEventListener("click", () => deconnecter());
 $("[data-calculer-placements]").addEventListener("click", calculerPlacements);
