@@ -144,6 +144,9 @@ function ouvrir(env) {
     if (!String(demande.zone ?? "").trim() || !String(demande.emplacement ?? "").trim()) {
       throw new Refus(409, "Attribuez une zone et un code emplacement avant de demander le paiement");
     }
+    if (!Number.isFinite(demande.montant) || demande.montant < 0.01 || demande.montant > 99999.99) {
+      throw new Refus(409, "Indiquez un montant valide avant de demander le paiement");
+    }
     if (!courrier.pret) return repondre({ envoye: false });
     await courrier.demanderPaiement(demande, objet, html, pdf);
     await base.modifier(numero, { paiement_demande_le: new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date()) });
