@@ -38,72 +38,68 @@ eleventyExcludeFromCollections: true
   </form>
   <p class="erreur comite-erreur" role="alert"></p>
 
-  <nav class="comite-pages" aria-label="Outils du comité"><a href="#demandes">Demandes</a><a href="#placement">Placement</a><a href="#inventaire">Emplacements</a><a href="#paiements">Paiements</a></nav>
-  <section class="tableau-demandes" id="demandes" hidden>
-    <div class="comite-outils">
-      <label>Chercher<input type="search" name="cherche" placeholder="Nom, numéro, communication…"></label>
-      <label>Type<select name="situation"><option value="">Tous</option>{% for code, t in reservations.types %}<option value="{{ code }}">{{ t.titre }}</option>{% endfor %}</select></label>
-      <label>Statut<select name="statut"><option value="">Tous</option>{% for code, titre in reservations.statuts %}<option value="{{ code }}">{{ titre }}</option>{% endfor %}</select></label>
-      <label>Année<select name="edition"></select></label>
-      <label>Zone demandée<select name="zone_demandee"><option value="">Toutes</option>{% for lettre, z in plan.zones %}<option value="{{ lettre }}">{{ lettre }} — {{ z.rue }}</option>{% endfor %}</select></label>
-      <label>Ordre<select name="ordre"><option value="priorite">Priorité, puis date</option><option value="date">Les plus récentes</option><option value="nom">Nom</option></select></label>
-      <label>Emplacement<select name="attribution"><option value="">Tous</option><option value="a_attribuer">À attribuer</option><option value="attribue">Attribués</option></select></label>
-    </div>
-    <div class="comite-barre">
-      <p class="compte" role="status"></p>
-      <p class="totaux"></p>
-      <p class="boutons"><button class="bouton" type="button" data-exporter>Exporter en Excel</button><button class="bouton clair" type="button" data-actualiser>Actualiser</button><button class="bouton clair" type="button" data-quitter hidden>Se déconnecter</button></p>
-    </div>
-    <section class="comite-indicateurs" aria-label="Suivi des emplacements et paiements">
-      <article class="comite-indicateur"><span>Demandes à attribuer</span><strong data-indicateur="a_attribuer">0</strong><small>Zone ou code manquant</small></article>
-      <article class="comite-indicateur"><span>Demandes attribuées</span><strong data-indicateur="attribuees">0</strong><small>Zone et code renseignés</small></article>
-      <article class="comite-indicateur"><span>Prêtes à demander le paiement</span><strong data-indicateur="pretes">0</strong><small>Emplacement et montant renseignés</small></article>
-      <article class="comite-indicateur"><span>Paiements reçus</span><strong data-indicateur="payees">0</strong><small>Statut payé ou date reçue</small></article>
+  <section class="tableau-demandes" hidden>
+    <nav class="comite-pages" aria-label="Pages du comité">
+      <a href="#demandes" data-vue="demandes">Demandes</a>
+      <a href="#placement" data-vue="placement">Placement</a>
+      <a href="#emplacements" data-vue="emplacements">Emplacements</a>
+      <a href="#paiements" data-vue="paiements">Paiements</a>
+      <button class="bouton clair petit" type="button" data-actualiser>Actualiser</button>
+      <button class="bouton clair petit" type="button" data-quitter hidden>Se déconnecter</button>
+    </nav>
+    <section class="comite-vue" data-page="demandes">
+      <header class="comite-vue-titre"><div><p class="sur-titre">Accueil du comité</p><h2>Demandes</h2><p>Rechercher une réservation et ouvrir sa fiche pour corriger ou attribuer.</p></div><button class="bouton clair" type="button" data-exporter>Exporter la liste</button></header>
+      <div class="comite-outils">
+        <label>Chercher<input type="search" name="cherche" placeholder="Nom, numéro, communication…"></label>
+        <label>Type<select name="situation"><option value="">Tous</option>{% for code, t in reservations.types %}<option value="{{ code }}">{{ t.titre }}</option>{% endfor %}</select></label>
+        <label>Statut<select name="statut"><option value="">Tous</option>{% for code, titre in reservations.statuts %}<option value="{{ code }}">{{ titre }}</option>{% endfor %}</select></label>
+        <label>Année<select name="edition"></select></label>
+        <label>Zone demandée<select name="zone_demandee"><option value="">Toutes</option>{% for lettre, z in plan.zones %}<option value="{{ lettre }}">{{ lettre }} — {{ z.rue }}</option>{% endfor %}</select></label>
+        <label>Ordre<select name="ordre"><option value="priorite">Priorité, puis arrivée</option><option value="date">Plus récentes</option><option value="nom">Nom</option></select></label>
+        <label>Emplacement<select name="attribution"><option value="">Tous</option><option value="a_attribuer">À attribuer</option><option value="attribue">Attribués</option></select></label>
+      </div>
+      <div class="comite-barre"><p class="compte" role="status"></p><p class="totaux"></p></div>
+      <section class="comite-indicateurs" aria-label="Résumé des demandes">
+        <article class="comite-indicateur"><span>À placer</span><strong data-indicateur="a_attribuer">0</strong></article>
+        <article class="comite-indicateur"><span>Emplacement attribué</span><strong data-indicateur="attribuees">0</strong></article>
+        <article class="comite-indicateur"><span>Prêtes pour paiement</span><strong data-indicateur="pretes">0</strong></article>
+        <article class="comite-indicateur"><span>Paiement reçu</span><strong data-indicateur="payees">0</strong></article>
+      </section>
+      <div class="cadre-demandes" tabindex="0" role="region" aria-label="Liste des demandes">
+        <table><thead><tr><th>Numéro</th><th>Nom</th><th>Type</th><th>Jours</th><th>Stand</th><th>Zones souhaitées</th><th>Emplacements demandés</th><th>Attribué</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead><tbody></tbody></table>
+      </div><p class="vide" hidden>Aucune demande ne correspond.</p>
     </section>
-    <section class="placement-comite" id="placement" aria-labelledby="titre-placement">
-      <h2 id="titre-placement">Placer les brocanteurs</h2>
-      <p>Calculez des propositions à partir des priorités, des zones souhaitées, des emplacements demandés et des dimensions. Rien n’est enregistré avant validation individuelle.</p>
-      <button class="bouton" type="button" data-calculer-placements>Lancer le calcul des propositions</button>
+    <section class="comite-vue" data-page="placement" hidden>
+      <header class="comite-vue-titre"><div><p class="sur-titre">Décision du comité</p><h2>Propositions de placement</h2><p>Le calcul classe les demandes par priorité officielle puis par date. Chaque proposition est une suggestion à valider.</p></div></header>
+      <aside class="comite-regles"><strong>Règles utilisées</strong><ul><li>Les réservations d’un jour sont limitées au circuit J.</li><li>La place doit avoir assez de largeur et de profondeur.</li><li>Les emplacements précis demandés puis les zones préférées guident le classement.</li><li>Le tarif du circuit est 5,50 €/m² pour un jour ou 9,50 €/m² pour deux jours ; il ne varie pas selon la zone.</li></ul></aside>
+      <button class="bouton" type="button" data-calculer-placements>Calculer les propositions</button>
       <div class="placement-resultats" data-propositions aria-live="polite"></div>
     </section>
-    <section class="inventaire-comite" id="inventaire"><h2>Emplacements disponibles</h2><p>Inventaire actif avec adresse, dimensions et disponibilité.</p><div class="cadre-demandes"><table><thead><tr><th>Code</th><th>Zone</th><th>Adresse</th><th>Dimensions</th><th>Description</th><th>État</th></tr></thead><tbody data-inventaire></tbody></table></div></section>
-    <details class="attribution"><summary>Voir les emplacements sur la carte</summary><div class="attribution-contenu">
-      <h2 id="titre-attribution">Attribuer un emplacement sur le plan</h2>
-      <p class="aide">Choisissez une demande, puis cliquez sur une ou plusieurs places libres, côte à côte. Chaque clic ajoute une place et son prix.</p>
-      {% set f = plan_fond %}
-      <div class="attribution-outils">
-        <label for="demande-a-attribuer">Demande à placer</label>
-        <select id="demande-a-attribuer" name="demande-a-attribuer"><option value="">Choisir une demande…</option></select>
-        <p data-attribution-etat role="status">Choisissez une demande pour commencer.</p>
-        <p class="aide" data-recommandations></p>
-      </div>
-      <div class="plan attribution-plan">
-        <div class="plan-carte">
-          <div class="plan-vue" tabindex="0" role="region" aria-label="Plan interactif des emplacements">
-            <svg viewBox="{{ f.cadre | join(' ') }}" role="group" aria-label="Plan des zones de brocante">
-              <path class="batiments" d="{{ f.batiments }}"/>
-              {% for genre in ["chemin", "rue", "grande"] %}{% for rue in f.rues %}{% if rue.genre == genre %}<path class="{{ genre }}" d="{{ rue.trace }}"/>{% endif %}{% endfor %}{% endfor %}
-              {% for z, c in f.circuits %}<path class="trace teinte-{{ plan.zones[z].couleur }}" d="{{ c.trace }}"/>{% endfor %}
-              <g class="noms" aria-hidden="true">{% for rue in f.noms %}<text x="{{ rue.x }}" y="{{ rue.y }}" transform="rotate({{ rue.angle }} {{ rue.x }} {{ rue.y }})">{{ rue.nom }}</text>{% endfor %}</g>
-              {% for z, c in f.circuits %}{% set xy = [c.latitude, c.longitude] | surPlan(f.origine) %}<g class="lettre teinte-{{ plan.zones[z].couleur }}" transform="translate({{ xy[0] }} {{ xy[1] }})"><rect x="-32" y="-32" width="64" height="64" rx="18"/><text dy=".36em">{{ z }}</text></g>{% endfor %}
-              <g class="attribution-emplacements" aria-label="Emplacements de démonstration"></g>
-            </svg>
-          </div>
-        </div>
-      </div>
-      <p class="aide attribution-legende"><span class="repere-libre">●</span> Libre <span class="repere-occupe">●</span> Attribué</p>
-      {% if reservations.serveur %}<p class="aide">Les repères sont fictifs. Si vous cliquez, le code et la zone seront enregistrés dans la demande choisie.</p>{% endif %}
-    </div></details>
-    <div class="cadre-demandes" tabindex="0" role="region" aria-label="Liste des demandes">
-      <table>
-        <thead><tr><th>Numéro</th><th>Nom</th><th>Type</th><th>Jours</th><th>Stand</th><th>Zones voulues</th><th>Emplacement attribué</th><th>Emplacements souhaités</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <p class="vide" hidden>Aucune demande ne correspond.</p>
+    <section class="comite-vue" data-page="emplacements" hidden>
+      <header class="comite-vue-titre"><div><p class="sur-titre">Inventaire</p><h2>Emplacements disponibles</h2><p>Les lignes marquées Démo sont fictives. Les descriptions proviennent de la table Emplacements.</p></div></header>
+      <div class="cadre-demandes"><table><thead><tr><th>Code</th><th>Zone</th><th>Adresse</th><th>Dimensions</th><th>Description</th><th>État</th><th>Donnée</th></tr></thead><tbody data-inventaire></tbody></table></div>
+      <details class="attribution"><summary>Afficher la carte</summary><div class="attribution-contenu">
+        {% set f = plan_fond %}
+        <p class="aide">La carte sert à visualiser l’inventaire. Choisissez une demande dans sa fiche pour attribuer une ou plusieurs places.</p>
+        <div class="plan attribution-plan"><div class="plan-carte"><div class="plan-vue" tabindex="0" role="region" aria-label="Plan interactif des emplacements">
+          <svg viewBox="{{ f.cadre | join(' ') }}" role="group" aria-label="Plan des zones">
+            <path class="batiments" d="{{ f.batiments }}"/>
+            {% for genre in ["chemin", "rue", "grande"] %}{% for rue in f.rues %}{% if rue.genre == genre %}<path class="{{ genre }}" d="{{ rue.trace }}"/>{% endif %}{% endfor %}{% endfor %}
+            {% for z, c in f.circuits %}<path class="trace teinte-{{ plan.zones[z].couleur }}" d="{{ c.trace }}"/>{% endfor %}
+            <g class="noms" aria-hidden="true">{% for rue in f.noms %}<text x="{{ rue.x }}" y="{{ rue.y }}" transform="rotate({{ rue.angle }} {{ rue.x }} {{ rue.y }})">{{ rue.nom }}</text>{% endfor %}</g>
+            {% for z, c in f.circuits %}{% set xy = [c.latitude, c.longitude] | surPlan(f.origine) %}<g class="lettre teinte-{{ plan.zones[z].couleur }}" transform="translate({{ xy[0] }} {{ xy[1] }})"><rect x="-32" y="-32" width="64" height="64" rx="18"/><text dy=".36em">{{ z }}</text></g>{% endfor %}
+            <g class="attribution-emplacements" aria-label="Emplacements"></g>
+          </svg></div></div></div>
+      </div></details>
+    </section>
+    <section class="comite-vue" data-page="paiements" hidden>
+      <header class="comite-vue-titre"><div><p class="sur-titre">Suivi des règlements</p><h2>Paiements</h2><p>Préparer l’appel de fonds, enregistrer un paiement reçu et confirmer l’emplacement.</p></div></header>
+      <div class="comite-regles"><p>L’envoi automatique dépend de la configuration Brevo. La confirmation manuelle s’ouvre dans la messagerie du comité.</p></div>
+      <div class="cadre-demandes"><table><thead><tr><th>Demande</th><th>Exposant</th><th>Montant</th><th>Emplacement</th><th>État du paiement</th><th>Action</th></tr></thead><tbody data-paiements></tbody></table></div>
+    </section>
   </section>
-
-  <dialog class="fiche-demande" aria-labelledby="fiche-titre">
+  
+<dialog class="fiche-demande" aria-labelledby="fiche-titre">
     <form class="formulaire" method="dialog">
       <header><h2 id="fiche-titre"></h2><button class="rond" type="button" data-ferme aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></header>
       <dl></dl>
