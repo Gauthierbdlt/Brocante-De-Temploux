@@ -197,13 +197,23 @@ export function ouvrirBase(env) {
     async connecter(email, motDePasse) {
       const compte = await appeler("POST", "/user/token-auth/", { email, password: motDePasse }, "");
       if (compte.code >= 500 || compte.code === 429) throw new Error(`Connexion à Baserow : ${compte.code}`);
-      if (!compte.ok) return null;
+      if (!compte.ok) {
+        if ([400, 401].includes(compte.code)) {
+          throw new Refus(401, "Baserow n’a pas reconnu cette adresse et ce mot de passe. Utilisez le compte Baserow du comité, pas seulement l’adresse publique de réservation. Si ce compte passe par Google ou Microsoft, essayez de définir un mot de passe Baserow depuis « Mot de passe oublié ».");
+        }
+        throw new Refus(403, "Baserow a refusé la connexion. Vérifiez le mode de connexion de ce compte directement sur baserow.io.");
+      }
       if (compte.contenu.two_factor_auth) {
         throw new Refus(403, "Ce compte Baserow demande un second code, que cette page ne sait pas lire. Ouvrez les demandes directement dans Baserow.");
       }
       const membre = await appeler("GET", `/database/fields/table/${await table("demandes")}/`, undefined, `JWT ${compte.contenu.access_token}`);
       if (membre.code >= 500 || membre.code === 429) throw new Error(`Connexion à Baserow : ${membre.code}`);
-      if (!membre.ok) return null;
+      if (!membre.ok) {
+        if ([401, 403, 404].includes(membre.code)) {
+          throw new Refus(403, "Le compte est connecté à Baserow, mais n’a pas accès à la table des demandes. Demandez à l’administrateur d’ajouter ce compte à l’espace Brocante de Temploux et à la base Réservations.");
+        }
+        throw new Error(`Connexion à Baserow : ${membre.code}`);
+      }
       const fin = String(Date.now() + DUREE_SESSION);
       return `${fin}.${enHexa(await crypto.subtle.sign("HMAC", await cleSession(), octets(fin)))}`;
     },
