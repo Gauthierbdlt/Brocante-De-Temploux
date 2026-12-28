@@ -66,12 +66,12 @@ eleventyExcludeFromCollections: true
         <article class="comite-indicateur"><span>Paiement reçu</span><strong data-indicateur="payees">0</strong></article>
       </section>
       <div class="cadre-demandes" tabindex="0" role="region" aria-label="Liste des demandes">
-        <table><thead><tr><th>Numéro</th><th>Nom</th><th>Type</th><th>Jours</th><th>Stand</th><th>Zones souhaitées</th><th>Emplacements demandés</th><th>Attribué</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead><tbody></tbody></table>
+        <table><thead><tr><th>Numéro</th><th>Nom</th><th>Type</th><th>Priorité</th><th>Jours</th><th>Stand</th><th>Zones souhaitées</th><th>Emplacements demandés</th><th>Attribué</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead><tbody></tbody></table>
       </div><p class="vide" hidden>Aucune demande ne correspond.</p>
     </section>
     <section class="comite-vue" data-page="placement" hidden>
       <header class="comite-vue-titre"><div><p class="sur-titre">Décision du comité</p><h2>Propositions de placement</h2><p>Le calcul classe les demandes par priorité officielle puis par date. Chaque proposition est une suggestion à valider.</p></div></header>
-      <aside class="comite-regles"><strong>Règles utilisées</strong><ul><li>Les réservations d’un jour sont limitées au circuit J.</li><li>La place doit avoir assez de largeur et de profondeur.</li><li>Les emplacements précis demandés puis les zones préférées guident le classement.</li><li>Le tarif du circuit est 5,50 €/m² pour un jour ou 9,50 €/m² pour deux jours ; il ne varie pas selon la zone.</li></ul></aside>
+      <aside class="comite-regles"><strong>Règles utilisées</strong><ul><li>Les réservations d’un jour sont limitées au circuit J.</li><li>La place doit avoir assez de largeur et de profondeur.</li><li>Priorités : jusqu’au 31 mars, riverains puis anciens qui gardent leur place ; dès le 15 avril, anciens qui changent puis nouveaux (deux jours avant un jour). Les demandes hors de ces fenêtres sont signalées à revoir.</li><li>Le formulaire ne précise pas encore les chapiteaux : leur tarif doit être confirmé manuellement.</li><li>Les emplacements précis demandés puis les zones préférées guident le classement.</li><li>Le tarif du circuit est 5,50 €/m² pour un jour ou 9,50 €/m² pour deux jours ; il ne varie pas selon la zone.</li></ul></aside>
       <button class="bouton" type="button" data-calculer-placements>Calculer les propositions</button>
       <div class="placement-resultats" data-propositions aria-live="polite"></div>
     </section>
