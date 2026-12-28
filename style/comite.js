@@ -80,7 +80,8 @@ function afficherEmplacements() {
   for (const place of emplacements) {
     const occupant = actif.find((d) => emplacementsDe(d).includes(place.code));
     const repere = document.createElementNS(ns, "g");
-    repere.classList.add("emplacement-repere", occupant ? "occupe" : "libre", occupant && emplacementsSouhaites(occupant).includes(place.code) ? "correspond" : "");
+    repere.classList.add("emplacement-repere", occupant ? "occupe" : "libre");
+    if (occupant && emplacementsSouhaites(occupant).includes(place.code)) repere.classList.add("correspond");
     repere.dataset.emplacement = place.code;
     const x = place.x ?? (place.longitude - 4.749) * 70833;
     const y = place.y ?? (50.4835 - place.latitude) * 111200;
