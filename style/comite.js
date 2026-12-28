@@ -351,29 +351,36 @@ async function calculerPlacements() {
   cible.textContent = "Calcul des propositions…";
   try {
     const { calculerPropositions } = await import("./placer-comite.js");
-    const propositions = calculerPropositions(demandes, emplacements, priorite, recommanderEmplacements);
+    const propositions = calculerPropositions(demandes, emplacements, prioriteInfo, recommanderEmplacements);
     if (!propositions.length) { cible.textContent = "Aucune demande sans emplacement à traiter."; return; }
     const table = document.createElement("table");
     table.className = "placement-tableau";
     const thead = document.createElement("thead");
     const trh = document.createElement("tr");
-    for (const titre of ["Demande", "Proposition", "Satisfaction estimée", "Respecté", "Non respecté / à vérifier", "Validation"]) {
+    for (const titre of ["Demande", "Priorité", "Proposition", "Critères respectés", "Critères non respectés / à vérifier", "Montant", "Validation"]) {
       const th = document.createElement("th"); th.textContent = titre; trh.append(th);
     }
     thead.append(trh); table.append(thead);
     const tbody = document.createElement("tbody");
     for (const p of propositions) {
       const tr = document.createElement("tr");
-      const valeurs = [`${p.demande.numero} · ${p.demande.prenom} ${p.demande.nom}`,
-        p.place ? `${p.place.code} · Zone ${p.place.zone} · ${euros(estimer(p.demande))}` : "Aucune place disponible",
-        `${p.satisfaction}%`, (p.respectes ?? []).join(" · ") || "Aucun critère confirmé", (p.nonRespectes ?? []).join(" · ") || "Aucun écart détecté"];
+      const nombreRespectes = p.criteres?.filter((critere) => critere.respecte).length ?? 0;
+      const totalCriteres = p.criteres?.length ?? 0;
+      const valeurs = [
+        `${p.demande.numero} · ${p.demande.prenom} ${p.demande.nom}`,
+        p.priorite,
+        p.place ? `${p.place.code} · ${p.place.rue} ${p.place.adresse} · Zone ${p.place.zone}` : (p.erreur || "Aucune place disponible"),
+        totalCriteres ? `${nombreRespectes}/${totalCriteres} (${p.taux}%) · ${p.criteres.filter((x) => x.respecte).map((x) => x.libelle).join("; ") || "aucun"}` : "Aucun critère applicable",
+        p.criteres?.filter((x) => !x.respecte).map((x) => x.libelle).join("; ") || "Aucun écart identifié",
+        p.place ? euros(p.montant) : "—",
+      ];
       for (const valeur of valeurs) { const td = document.createElement("td"); td.textContent = valeur; tr.append(td); }
       const td = document.createElement("td");
       const valider = Object.assign(document.createElement("button"), { type: "button", className: "bouton petit", textContent: "Valider cette proposition", disabled: !p.place });
       valider.addEventListener("click", async () => {
         valider.disabled = true;
         try {
-          const changes = { zone: p.place.zone, emplacement: p.place.code, montant: estimer(p.demande) };
+          const changes = { zone: p.place.zone, emplacement: p.place.code, montant: p.montant };
           await serveur.modifier(p.demande.numero, changes);
           Object.assign(p.demande, changes);
           await charger();
