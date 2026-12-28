@@ -14,7 +14,7 @@ export function calculerPropositions(demandes, emplacements, prioriteInfo, recom
     const priorite = prioriteInfo(demande);
     const place = recommander(demande, emplacements, planning)[0] ?? null;
     if (!place) {
-      resultats.push({ demande, place: null, priorite: priorite.libelle, criteres: [], montant: null,
+      resultats.push({ demande, place: null, priorite: priorite.libelle, prioriteDetail: priorite.detail, criteres: [], montant: null,
         erreur: "Aucun emplacement libre ne respecte les dimensions et la règle du circuit J, lorsqu’elle s’applique. Vérifiez l’inventaire ; le calcul ne regroupe pas automatiquement deux adresses." });
       continue;
     }
@@ -28,7 +28,7 @@ export function calculerPropositions(demandes, emplacements, prioriteInfo, recom
     if (zonesDemandees.length) ajouter("Zone souhaitée : " + zonesDemandees.join(", "), zonesDemandees.includes(String(place.zone).toUpperCase()));
     if (codesDemandes.length) ajouter("Emplacement(s) souhaité(s) : " + codesDemandes.join(", "), codesDemandes.includes(String(place.code).toUpperCase()));
     const montant = estimer(demande);
-    resultats.push({ demande, place, priorite: priorite.libelle, criteres, montant,
+    resultats.push({ demande, place, priorite: priorite.libelle, prioriteDetail: priorite.detail, criteres, montant,
       erreur: montant == null ? "Estimation impossible : vérifiez la durée et les dimensions de la demande." : "" });
     planning.push({ ...demande, zone: place.zone, emplacement: place.code, statut: "a_payer" });
   }
