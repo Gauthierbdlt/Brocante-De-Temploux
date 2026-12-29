@@ -15,6 +15,7 @@ Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""
 - **Demander le paiement** : le bouton montre toujours l'e-mail avant l'envoi. Avec le Google Sheet, « Envoyer » le fait partir. Avec Baserow, tant que Brevo n’est pas réglé, « Ouvrir dans ma messagerie » copie le message, télécharge le PDF et ouvre la messagerie : collez, joignez le PDF, envoyez, puis cliquez sur « C'est envoyé ».
 - **Le PDF est une demande de paiement, pas une facture.** Il porte le numéro de la demande de stand. Une vraie facture a son propre numéro et des mentions légales : voyez avec le comptable.
 - **Retrouver un paiement** : copiez la communication du relevé bancaire dans « Chercher », ouvrez la demande, vérifiez le montant, puis cliquez sur « Noter le paiement reçu ». Avec le Google Sheet, l'onglet Paiements lit aussi le relevé de la banque (CSV). Le site ne voit pas les virements arriver tout seul.
+- **Places vendues** : toutes les places données, avec l'exposant, le prix et le paiement, les totaux et un export Excel. Une place compte comme vendue dès qu'elle est attribuée.
 - **Excel** : au-dessus de la liste, « Filtrer, exporter » exporte les demandes affichées. Choisissez une étape ou un type pour n'en exporter qu'une partie.
 - Les titres des types, statuts et bornes de priorité se changent dans `reglages/reservations.yml`.
 
@@ -191,6 +192,17 @@ Formulaire du site ── petit programme (Cloudflare) ── script du classeur
 - **E-mails** : demande, rappel et confirmation partent du compte Google du classeur, avec les textes de l'onglet Modèles e-mails, après un aperçu. Demandes et rappels restent bloqués tant que l'IBAN n'est pas valable. Le réglage « Brouillon » ne concerne que le menu du classeur.
 - **Ce qui reste dans le classeur** : les réglages (IBAN, adresses du comité), les textes des e-mails, la liste des places et les dépenses. Les colonnes J à L d'Emplacements donnent la position sur la carte et une remarque ; sans position, la place figure seulement dans la liste.
 
+### Les dossiers Google Drive
+
+Le script range un dossier par demande dans Drive : `Brocante de Temploux, demandes de stand / 2027 / 261229-001 Prénom Nom`. Il y met en PDF le formulaire reçu, chaque demande de paiement et rappel vraiment partis, et la confirmation, jointe aussi à l'e-mail de l'exposant.
+
+- **Activer, dans cet ordre.** Collez le script dans Apps Script et enregistrez. Rechargez le classeur, puis **Brocante > Dossiers Drive** : Google demande l'autorisation, puis les dossiers des demandes existantes se créent. Ensuite seulement, **Déployer > Gérer les déploiements > crayon > Nouvelle version**. Publier avant d'autoriser couperait les réservations du site.
+- **L'autorisation** que Google affiche couvre tout le Drive. Le script ne touche qu'au dossier choisi et à ceux qu'il y crée.
+- **Partage** : le dossier est au propriétaire du classeur, à lui seul. Il contient des données personnelles : partagez-le avec des adresses précises, jamais « à toute personne qui a le lien ».
+- **L'onglet Dossiers** retient ce qui est déjà rangé. Ne le modifiez pas. Vous pouvez ajouter vos propres fichiers dans les dossiers.
+- **Si Drive ne répond pas**, la réservation et l'e-mail passent quand même. Le document manquant est refait à l'heure suivante si les e-mails automatiques sont activés, ou avec le menu. Un formulaire manquant se rajoute depuis la page du comité.
+- **Effacer une demande pour toujours** met son dossier à la corbeille de Drive, où il reste 30 jours.
+
 ## Changer de serveur
 
 Le site ne connaît ni la base ni son type : il appelle les adresses ci-dessous, à la suite de celle de `serveur`. Il suffit qu'un serveur (PHP, Node ou autre, avec MySQL ou autre) réponde de la même façon.
@@ -216,6 +228,7 @@ Avec le Google Sheet, `GET /demandes` donne aussi `emplacements`, `a_classer` et
 | `POST /demandes/{numero}/courrier` | `type` (`demande`, `rappel`, `confirmation`), `apercu` pour voir l'e-mail sans l'envoyer |
 | `POST /demandes/{numero}/recu` | `montant`, `date`, `moyen` (`virement`, `especes`) |
 | `POST /demandes/{numero}/annuler-recu` | rien |
+| `POST /demandes/{numero}/dossier` | `pdf` (base64) : crée ou complète son dossier Drive |
 | `POST /releve` | `texte` du fichier CSV, `fichier` (son nom) |
 | `POST /classer` | `id` de l'opération, `numero` de la demande |
 

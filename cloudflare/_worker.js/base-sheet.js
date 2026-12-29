@@ -85,6 +85,7 @@ export function ouvrirSheet(env) {
     annulerRecu: (numero) => changer("annuler_recu", { numero }),
     releve: (texte, fichier) => changer("releve", { texte, fichier }),
     classer: (id, numero) => changer("classer", { id, numero }),
+    ranger: (numero, pdf) => changer("dossier", { numero, pdf }), // son dossier dans Google Drive
   };
   // Les e-mails partent du compte Google du classeur : le comité avec le PDF, puis l'exposant.
   const courrier = {

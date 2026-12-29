@@ -4,6 +4,7 @@
  *
  * Ce qu'il fait : reçoit les demandes du site, ou les récupère dans Baserow (lecture seule),
  * donne au comité sa page (comite.html), importe un relevé bancaire CSV, reconnaît les paiements, prépare ou envoie les e-mails.
+ * Il range aussi dans Google Drive un dossier par demande, avec ses PDF (menu Brocante > Dossiers Drive).
  * Il ne se connecte pas à la banque et n'écrit rien dans Baserow.
  * Relier le site : menu Brocante > Relier le site, et RESERVATIONS.md dans le dépôt du site.
  *
@@ -402,10 +403,10 @@ function contexte_() {
     if (r[0] && r[2]) ctx.regles.push({ mot: norm_(r[0]), motBrut: r[0], sens: r[1] || 'Les deux', cat: r[2], label: r[3] });
   });
   lire_('Modèles e-mails', 4).forEach(function (r) { if (r[0]) ctx.modeles[r[0] + '|' + r[1]] = { objet: r[2], message: r[3] }; });
-  lire_('Envois', 4).forEach(function (r) {
+  lire_('Envois', 6).forEach(function (r) {
     if (!(r[0] instanceof Date) || !r[3]) return;
     var e = ctx.envois[r[3]] = ctx.envois[r[3]] || {};
-    if (!e[r[1]] || e[r[1]] < r[0]) { e[r[1]] = r[0]; e.modes = e.modes || {}; e.modes[r[1]] = String(r[2]); }
+    if (!e[r[1]] || e[r[1]] < r[0]) { e[r[1]] = r[0]; e.modes = e.modes || {}; e.modes[r[1]] = String(r[2]); e.montants = e.montants || {}; e.montants[r[1]] = Number(r[5]) || 0; }
     if (r[1] === 'Rappel') e.nbRappels = (e.nbRappels || 0) + 1;
   });
   lire_('Journal', J_NB).forEach(function (r) { if (r[6] && /^À/.test(r[9])) ctx.aVerifier[String(r[6]).trim()] = true; });
@@ -426,6 +427,7 @@ function onOpen() {
     .addItem('E-mails : confirmations de paiement…', 'menuConfirmations')
     .addSeparator()
     .addItem('E-mails automatiques : activer ou arrêter…', 'menuAutomatique')
+    .addItem('Dossiers Drive : créer ou mettre à jour…', 'menuDossiers')
     .addItem('Relier le site…', 'menuSite')
     .addItem('Clé Baserow…', 'menuCle')
     .addToUi();
@@ -712,6 +714,10 @@ function menuAutomatique() {
   ui.alert('Activés. Une seule personne du comité doit le faire.');
 }
 function chaqueHeure() {
+  emailsAutomatiques_();
+  try { rangerTout_(60); } catch (e) { console.error(e); } // un dossier manqué se rattrape ici
+}
+function emailsAutomatiques_() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return; // le même verrou que les demandes du site
   try {
     var ctx = contexte_(), P = ctx.params, mode = String(P.emails_auto || 'Non'), maintenant = new Date();
@@ -733,7 +739,9 @@ function chaqueHeure() {
 }
 function envoyerUn_(ctx, e, mode) {
   var P = ctx.params, log = sh_('Envois'), ligne = L1 + remplies_(lire_('Envois', 1), [0]), ok = true;
-  try { MailApp.sendEmail(e.to, e.objet, e.texte, { htmlBody: e.html, name: P.signature, replyTo: P.adresse_reservation }); }
+  var options = { htmlBody: e.html, name: P.signature, replyTo: P.adresse_reservation };
+  if (e.type === 'Confirmation') try { options.attachments = [document_(ctx, ctx.parNumero[e.numero], e.type, new Date(), e.montant)]; } catch (err) { console.error(err); } // sans PDF plutôt que pas d'e-mail
+  try { MailApp.sendEmail(e.to, e.objet, e.texte, options); }
   catch (err) { ok = false; console.error(err); }
   noterEnvoi_(log, ligne, e, ok ? mode || 'Automatique' : 'Échec');
   if (e.type === 'Accusé' && ok) sh_('Demandes').getRange(e.ligne, C_ACCUSE).setValue(new Date());
@@ -760,7 +768,7 @@ function doPost(e) {
   try {
     var c = JSON.parse(e.postData.contents), cle = PropertiesService.getScriptProperties().getProperty('CLE_SITE');
     var actions = { chercher: siteChercher_, creer: siteCreer_, corriger: siteCorriger_, envoi: siteEnvoi_, code: siteCode_, entrer: siteEntrer_ };
-    var comite = { tout: comiteTout_, modifier: comiteModifier_, supprimer: comiteSupprimer_, courrier: comiteCourrier_, recu: comiteRecu_, annuler_recu: comiteAnnulerRecu_, releve: comiteReleve_, classer: comiteClasser_ };
+    var comite = { tout: comiteTout_, modifier: comiteModifier_, supprimer: comiteSupprimer_, courrier: comiteCourrier_, recu: comiteRecu_, annuler_recu: comiteAnnulerRecu_, releve: comiteReleve_, classer: comiteClasser_, dossier: comiteDossier_ };
     var possede = function (o) { return Object.prototype.hasOwnProperty.call(o, c.action); };
     if (!cle || c.cle !== cle) rep = { erreur: 'cle' };
     else if (!possede(actions) && !possede(comite)) rep = { erreur: 'action' };
@@ -828,6 +836,12 @@ function texteOuValeur_(v) { return typeof v === 'string' ? texte_(v) : v; }
 function siteEnvoi_(c) {
   var ctx = contexte_(), P = ctx.params, d = ctx.parNumero[c.numero];
   if (!d) return { erreur: 'absente' };
+  var rep = prevenir_(c, ctx, d);
+  if (c.pdf) sansCasser_(function () { rangerFormulaire_(ctx, d, c.pdf); }); // après l'e-mail : Drive est plus lent
+  return rep;
+}
+function prevenir_(c, ctx, d) {
+  var P = ctx.params;
   var comite = !/^non/i.test(String(P.prevenir_comite)), cell = sh_('Demandes').getRange(d.ligne, C_ENVOIS), deja = Number(cell.getValue()) || 0;
   if (deja >= 3 || String(P.emails_auto || 'Non') === 'Non' || MailApp.getRemainingDailyQuota() < (comite ? 2 : 1)) return { envoye: false };
   cell.setValue(deja + 1);
@@ -843,6 +857,155 @@ function siteEnvoi_(c) {
   }
   envoyerUn_(ctx, composer_(ctx, 'Accusé', d, 0));
   return { envoye: true };
+}
+
+// ------------------------------------------------------------ Les dossiers Drive
+// Un dossier par demande : le formulaire reçu, les demandes de paiement, les rappels et la confirmation, en PDF.
+// Rien ne se passe avant « Brocante > Dossiers Drive » : c'est là que Google demande l'autorisation.
+// L'onglet « Dossiers » retient l'adresse de chaque dossier et les documents déjà faits : rien n'est créé deux fois.
+var DO_NB = 5, DO_TITRES = ['N° demande', 'Exposant', 'Dossier', 'Identifiant (script)', 'Documents'];
+var FORMULAIRES_MAX = 3; // un exposant ne peut pas remplir le Drive
+var NOM_RACINE = 'Brocante de Temploux, demandes de stand';
+
+/** Drive ne doit jamais empêcher une réservation ou un e-mail. */
+function sansCasser_(faire) { try { if (racineNotee_()) faire(); } catch (e) { console.error(e); } }
+function racineNotee_() { return PropertiesService.getScriptProperties().getProperty('DOSSIER_RACINE') || ''; }
+function lireDossiers_() { return ss_().getSheetByName('Dossiers') ? lire_('Dossiers', DO_NB) : []; }
+function dossierVivant_(id) {
+  if (!id) return null;
+  try { var f = DriveApp.getFolderById(id); return f.isTrashed() ? null : f; } catch (e) { return null; }
+}
+function sousDossier_(parent, nom) {
+  var trouves = parent.getFoldersByName(nom);
+  return trouves.hasNext() ? trouves.next() : parent.createFolder(nom);
+}
+function nomDeFichier_(t) { return String(t).replace(/[\\\/:*?"<>|\n\r]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120); }
+
+/** La ligne de l'onglet « Dossiers » et le dossier Drive de cette demande. Les crée s'ils manquent. */
+function dossierDe_(d) {
+  var v = lireDossiers_(), i = -1, qui = d.prenom + ' ' + d.nom;
+  v.forEach(function (r, k) { if (String(r[0]).trim() === d.numero) i = k; });
+  var dossier = i >= 0 ? dossierVivant_(String(v[i][3])) : null, documents = dossier ? String(v[i][4]).split('\n').filter(Boolean) : [];
+  if (!dossier) {
+    var racine = dossierVivant_(racineNotee_());
+    if (!racine) throw new Error('Le dossier Drive des demandes n\'existe plus : menu Brocante > Dossiers Drive.');
+    dossier = sousDossier_(sousDossier_(racine, String(d.brut[27] || '20' + d.numero.slice(0, 2))), nomDeFichier_(d.numero + ' ' + qui));
+    // Un dossier retrouvé garde ses documents, même si l'onglet a été effacé.
+    for (var f = dossier.getFiles(); f.hasNext();) documents.push(f.next().getName().replace(/\.pdf$/, ''));
+  }
+  var ligne = L1 + (i >= 0 ? i : remplies_(v, [0])), s = sh_('Dossiers');
+  assezDeLignes_(s, ligne);
+  var noter = function () { s.getRange(ligne, 1, 1, DO_NB).setValues([[d.numero, texte_(qui), dossier.getUrl(), dossier.getId(), documents.join('\n')]]); };
+  noter();
+  return { documents: documents, ajouter: function (blob, nom) { dossier.createFile(blob.setName(nom + '.pdf')); documents.push(nom); noter(); } };
+}
+function rangerFormulaire_(ctx, d, pdf) {
+  var x = dossierDe_(d), deja = x.documents.filter(function (n) { return n.indexOf('Demande de stand') === 0; }).length;
+  if (deja >= FORMULAIRES_MAX) return;
+  x.ajouter(Utilities.newBlob(Utilities.base64Decode(pdf), 'application/pdf', 'x'), 'Demande de stand ' + d.numero + (deja ? ', correction ' + deja : ''));
+}
+/** Ce qui manque dans le dossier : un PDF par e-mail de paiement vraiment parti. */
+function manquants_(ctx, d, documents) {
+  var e = ctx.envois[d.numero] || {};
+  return ['Demande', 'Rappel', 'Confirmation'].filter(function (type) { return e[type] && !/Brouillon|Échec/.test(e.modes[type]); })
+    .map(function (type) { return { type: type, le: e[type], montant: e.montants[type], nom: DOC[type].fr[0] + ' ' + d.numero + ', ' + dmy_(e[type]).replace(/\//g, '-') }; })
+    .filter(function (x) { return documents.indexOf(x.nom) < 0; });
+}
+function ranger_(ctx, d) {
+  var x = dossierDe_(d);
+  manquants_(ctx, d, x.documents).forEach(function (m) { x.ajouter(document_(ctx, d, m.type, m.le, m.montant), m.nom); });
+}
+/** Toutes les demandes, une par une : le site peut réserver entre deux. Renvoie ce qui reste à faire. */
+function rangerTout_(secondes) {
+  if (!racineNotee_()) return { faits: 0, restent: 0 };
+  var debut = new Date(), ctx = contexte_(), faits = 0, connus = {};
+  lireDossiers_().forEach(function (r) { if (r[3]) connus[String(r[0]).trim()] = String(r[4]).split('\n'); });
+  var aFaire = ctx.demandes.filter(function (d) { return !connus[d.numero] ? d.statut !== 'Annulé' : manquants_(ctx, d, connus[d.numero]).length; });
+  for (var i = 0; i < aFaire.length && new Date() - debut < secondes * 1000; i++) {
+    var lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) break;
+    try {
+      var frais = contexte_(), d = frais.parNumero[aFaire[i].numero]; // effacée ou changée entre-temps ?
+      if (d) ranger_(frais, d);
+      SpreadsheetApp.flush(); faits++;
+    } finally { lock.releaseLock(); }
+  }
+  return { faits: faits, restent: aFaire.length - faits };
+}
+/** « Effacer pour toujours » met aussi le dossier à la corbeille de Drive, où il reste 30 jours. */
+function jeterDossier_(numero) {
+  lireDossiers_().some(function (r, i) {
+    if (String(r[0]).trim() !== numero) return false;
+    var f = dossierVivant_(String(r[3])); if (f) f.setTrashed(true);
+    sh_('Dossiers').deleteRow(L1 + i); return true;
+  });
+}
+function comiteDossier_(c) {
+  var ctx = contexte_(), d = ctx.parNumero[c.numero];
+  if (!d) return { erreur: 'absente' };
+  if (!racineNotee_()) return { refus: 'Les dossiers Drive ne sont pas encore activés. Dans le Google Sheet : Brocante > Dossiers Drive' };
+  try { if (c.pdf) rangerFormulaire_(ctx, d, c.pdf); ranger_(ctx, d); } catch (e) { console.error(e); return { refus: 'Google Drive n\'a pas pu ranger ce dossier. ' + e.message }; }
+}
+function menuDossiers() {
+  var ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties(), racine = dossierVivant_(racineNotee_());
+  if (!racine) {
+    var r = ui.prompt('Dossiers Drive', 'Laissez vide pour créer un nouveau dossier « ' + NOM_RACINE + ' » dans votre Drive.\n\nOu collez l\'adresse d\'un dossier Drive qui existe déjà : les dossiers des demandes seront créés dedans.', ui.ButtonSet.OK_CANCEL);
+    if (r.getSelectedButton() !== ui.Button.OK) return;
+    var adresse = r.getResponseText().trim(), id = (/[\w-]{25,}/.exec(adresse) || [])[0];
+    racine = adresse ? dossierVivant_(id) : DriveApp.createFolder(NOM_RACINE);
+    if (!racine) { ui.alert('Dossier introuvable. Ouvrez-le dans Drive, puis copiez l\'adresse affichée en haut du navigateur.'); return; }
+    var acces = ''; try { acces = String(racine.getSharingAccess()); } catch (e) { console.error(e); } // refusé dans un Drive partagé
+    if (/ANYONE/.test(acces)) { ui.alert('Ce dossier est ouvert à toute personne qui a le lien. Les demandes contiennent des adresses et des téléphones : limitez d\'abord son partage, puis recommencez.'); return; }
+    props.setProperty('DOSSIER_RACINE', racine.getId());
+  }
+  if (!ss_().getSheetByName('Dossiers')) {
+    var s = ss_().insertSheet('Dossiers');
+    s.getRange(1, 1).setValue('Dossiers Drive');
+    s.getRange(2, 1).setValue('Rempli par le script. Ne modifiez pas cet onglet.');
+    s.getRange(L1 - 1, 1, 1, DO_NB).setValues([DO_TITRES]).setFontWeight('bold');
+    s.setFrozenRows(L1 - 1);
+    [110, 200, 420, 120, 420].forEach(function (w, i) { s.setColumnWidth(i + 1, w); });
+    s.hideColumns(4);
+  }
+  var bilan = rangerTout_(240);
+  ui.alert('Dossiers Drive', bilan.faits + ' dossier(s) créé(s) ou complété(s).' + (bilan.restent ? '\n' + bilan.restent + ' restent à faire : relancez ce menu.' : '') +
+    '\n\nLe dossier : ' + racine.getUrl() + '\n\nIl est à vous seul. Pour le montrer au comité, partagez-le dans Drive, avec chaque adresse.', ui.ButtonSet.OK);
+}
+
+// ------------------------------------------------------------ Les PDF rangés dans les dossiers
+var DOC = {
+  Demande: { fr: ['Demande de paiement', 'À payer'], en: ['Payment request', 'To pay'], nl: ['Betalingsverzoek', 'Te betalen'] },
+  Rappel: { fr: ['Rappel de paiement', 'Encore à payer'], en: ['Payment reminder', 'Still to pay'], nl: ['Betalingsherinnering', 'Nog te betalen'] },
+  Confirmation: { fr: ['Confirmation de réservation', 'Payé'], en: ['Booking confirmation', 'Paid'], nl: ['Bevestiging van reservatie', 'Betaald'] }
+};
+var DOC_TEXTES = {
+  fr: { demande: 'Demande', date: 'Date', exposant: 'Exposant', stand: 'Stand', place: 'Place', sur: 'm sur', deux_jours: 'deux jours', samedi: 'samedi', dimanche: 'dimanche', compte: 'Compte', beneficiaire: 'Bénéficiaire', communication: 'Communication', facture: 'Ce document n\'est pas une facture.', merci: 'Votre paiement est arrivé et votre place est réservée.' },
+  en: { demande: 'Request', date: 'Date', exposant: 'Exhibitor', stand: 'Stand', place: 'Pitch', sur: 'm by', deux_jours: 'both days', samedi: 'Saturday', dimanche: 'Sunday', compte: 'Account', beneficiaire: 'Payee', communication: 'Reference', facture: 'This document is not an invoice.', merci: 'We have received your payment and your pitch is booked.' },
+  nl: { demande: 'Aanvraag', date: 'Datum', exposant: 'Standhouder', stand: 'Standplaats', place: 'Plaats', sur: 'm bij', deux_jours: 'twee dagen', samedi: 'zaterdag', dimanche: 'zondag', compte: 'Rekening', beneficiaire: 'Begunstigde', communication: 'Mededeling', facture: 'Dit document is geen factuur.', merci: 'We hebben uw betaling ontvangen en uw plaats is gereserveerd.' }
+};
+function document_(ctx, d, type, le, montant) {
+  var langue = BOUTON[d.langue] ? d.langue : 'fr';
+  return Utilities.newBlob(documentHtml_(ctx, d, type, le, montant, langue), 'text/html', 'x.html').getAs('application/pdf').setName(nomDeFichier_(DOC[type][langue][0] + ' ' + d.numero) + '.pdf');
+}
+function documentHtml_(ctx, d, type, le, montant, langue) {
+  var P = ctx.params, t = DOC_TEXTES[langue], titres = DOC[type][langue], r = d.brut, fin = type === 'Confirmation';
+  var codes = d.emplacement.toUpperCase().split(/[,;|]+/).map(function (c) { return c.trim(); });
+  var rues = lire_('Emplacements', 4).filter(function (p) { return codes.indexOf(String(p[0]).trim().toUpperCase()) >= 0; }).map(function (p) { return String(p[3]); });
+  var lignes = [
+    [t.exposant, [d.prenom + ' ' + d.nom, r[20], r[21] + ' ' + r[22], r[23]].map(String).filter(function (x) { return x.trim(); }).map(esc_).join('<br>')],
+    [t.stand, esc_(String(d.facade).replace('.', ',') + ' ' + t.sur + ' ' + String(d.profondeur).replace('.', ',') + ' m, ' + (t[cleDe_(JOURS, d.jours)] || d.jours))],
+    [t.place, '<b>' + esc_(d.emplacement) + '</b>' + (rues.length ? '<br>' + rues.map(esc_).join('<br>') : '')]
+  ];
+  if (!fin) lignes.push([t.compte, esc_(P.iban)], [t.beneficiaire, esc_(P.beneficiaire)], [t.communication, '<b>' + esc_(communication_(d.numero)) + '</b>']);
+  return '<html><head><meta charset="utf-8"></head><body style="font-family:Helvetica,Arial,sans-serif;font-size:12pt;line-height:1.5;color:#51445a;margin:36px">' +
+    '<p style="margin:0 0 40px;color:#2b1b33;font-size:13pt"><b>Brocante de Temploux ' + esc_(r[27] || P.edition) + '</b></p>' +
+    '<h1 style="margin:0;color:#2b1b33;font-size:26pt;line-height:1.2">' + esc_(titres[0]) + '</h1>' +
+    '<p style="margin:6px 0 28px">' + t.demande + ' ' + esc_(d.numero) + ', ' + dmy_(le) + '</p>' +
+    (fin ? '<p style="margin:0 0 20px">' + t.merci + '</p>' : '') +
+    '<table width="100%" cellpadding="16" cellspacing="0" style="background:#f4f1f8;margin:0 0 20px"><tr><td>' + titres[1] + '</td><td align="right" style="color:#2b1b33;font-size:22pt"><b>' + eur_(montant) + '</b></td></tr></table>' +
+    '<table width="100%" cellpadding="10" cellspacing="0">' + lignes.map(function (l) {
+      return '<tr><td width="30%" valign="top" style="border-bottom:1px solid #e2dce9">' + l[0] + '</td><td valign="top" style="border-bottom:1px solid #e2dce9;color:#2b1b33">' + l[1] + '</td></tr>';
+    }).join('') + '</table>' +
+    '<p style="margin:32px 0 0;font-size:10pt">' + (fin ? '' : t.facture + '<br>') + esc_(P.beneficiaire) + ', ' + esc_(P.adresse_reservation) + '</p></body></html>';
 }
 
 // ------------------------------------------------------------ La page du comité (comite.html)
@@ -880,7 +1043,8 @@ function cleDe_(noms, titre, defaut) { return Object.keys(noms).filter(function 
 /** Tout ce que la page affiche : demandes, places, réglages utiles et opérations à vérifier. */
 function comiteTout_() {
   var ctx = contexte_(), P = ctx.params, iso = function (v) { return v instanceof Date ? v.toISOString() : null; }, jour = function (v) { return v instanceof Date ? ymd_(v) : null; };
-  var parPage = {}, aClasser = [];
+  var parPage = {}, aClasser = [], dossiers = {};
+  lireDossiers_().forEach(function (r) { if (r[0]) dossiers[String(r[0]).trim()] = { lien: String(r[2]), documents: String(r[4]).split('\n').filter(Boolean) }; });
   lire_('Journal', J_NB).forEach(function (r) {
     if (/^page\|/.test(r[11])) parPage[String(r[6]).trim()] = true;
     if (/^À/.test(r[9]) && r[11] && Number(r[3]) > 0) aClasser.push({ id: String(r[11]), date: jour(r[0]), montant: Number(r[3]), de: String(r[7]), communication: String(r[8]), numero: String(r[6]).trim(), remarque: String(r[10]) });
@@ -896,7 +1060,7 @@ function comiteTout_() {
         tva: t(23), laissez_passer: Number(r[24]) || 0, remarque: t(25), note: t(26), edition: Number(r[27]) || Number(P.edition), recue_le: iso(r[28]),
         paiement_demande_le: jour(r[29]), paye_le: jour(r[30]), circuits: t(32), collections: t(33), emplacements_souhaites: t(34), telephone: t(35), modifiee_le: iso(r[36]),
         contiguite_confirmee: true, // plusieurs places écrites dans le classeur : le comité l'a décidé
-        recu: d.recu, reste: d.reste, paiement: String(d.paiement), note_page: !!parPage[d.numero],
+        recu: d.recu, reste: d.reste, paiement: String(d.paiement), note_page: !!parPage[d.numero], dossier: dossiers[d.numero] || null,
         courriers: { demande: mail('Demande'), rappel: mail('Rappel'), confirmation: mail('Confirmation'), rappels: e.nbRappels || 0 }
       };
     }),
@@ -905,7 +1069,7 @@ function comiteTout_() {
         actif: !/^non/i.test(String(r[6])), latitude: r[9] === '' ? null : Number(r[9]), longitude: r[10] === '' ? null : Number(r[10]), description: String(r[11]), demo: /ficti/i.test(String(r[11])) };
     }),
     a_classer: aClasser,
-    reglages: { compte_valable: ibanValable_(P.iban), jours_rappel: P.jours_rappel, envois_restants: MailApp.getRemainingDailyQuota(), automatique: String(P.emails_auto || 'Non') }
+    reglages: { compte_valable: ibanValable_(P.iban), jours_rappel: P.jours_rappel, envois_restants: MailApp.getRemainingDailyQuota(), automatique: String(P.emails_auto || 'Non'), dossiers: !!racineNotee_() }
   };
 }
 var SUIVI = { statut: 2, situation: 5, zone: 9, emplacement: 10, montant: 11, note: 27, paiement_demande_le: 30, paye_le: 31 };
@@ -934,6 +1098,7 @@ function comiteSupprimer_(c) {
   if (!d) return { erreur: 'absente' };
   if (lire_('Journal', J_NB).some(function (r) { return String(r[6]).trim() === d.numero; })) return { refus: 'De l\'argent est noté pour cette demande. Choisissez plutôt « Annuler la demande »' };
   sh_('Demandes').deleteRow(d.ligne);
+  sansCasser_(function () { jeterDossier_(d.numero); });
 }
 /** Un e-mail de paiement, à la demande d'un membre. « apercu » : le montrer sans rien envoyer. */
 function comiteCourrier_(c) {
@@ -957,6 +1122,7 @@ function comiteCourrier_(c) {
   var s = sh_('Demandes');
   if (type === 'Demande') s.getRange(d.ligne, 2).setValue(ETATS.a_payer);
   if (type === 'Rappel') s.getRange(d.ligne, 32).setValue(new Date());
+  sansCasser_(function () { var apres = contexte_(); ranger_(apres, apres.parNumero[d.numero]); });
 }
 /** Argent reçu, noté par le comité. Une ligne du Journal, que l'import du relevé retrouvera. */
 function comiteRecu_(c) {
