@@ -3,7 +3,7 @@
  * D'après le script de la Troupe de l'Alezan, adapté aux demandes de stand.
  *
  * Ce qu'il fait : reçoit les demandes du site, ou les récupère dans Baserow (lecture seule),
- * importe un relevé bancaire CSV, reconnaît les paiements, prépare ou envoie les e-mails.
+ * donne au comité sa page (comite.html), importe un relevé bancaire CSV, reconnaît les paiements, prépare ou envoie les e-mails.
  * Il ne se connecte pas à la banque et n'écrit rien dans Baserow.
  * Relier le site : menu Brocante > Relier le site, et RESERVATIONS.md dans le dépôt du site.
  *
@@ -391,7 +391,7 @@ function contexte_() {
   lire_('Demandes', D_NB).forEach(function (r, i) {
     if (!r[0]) return;
     var d = {
-      ligne: L1 + i, recueLe: date_(r[28]), accuseLe: date_(r[C_ACCUSE - 1]), origine: r[C_ORIGINE - 1],
+      ligne: L1 + i, brut: r, recueLe: date_(r[28]), accuseLe: date_(r[C_ACCUSE - 1]), origine: r[C_ORIGINE - 1],
       numero: String(r[0]).trim(), statut: r[1], nom: String(r[2]), prenom: String(r[3]), jours: r[5], facade: r[6], profondeur: r[7],
       zone: String(r[8]), emplacement: String(r[9]), montant: Number(r[10]) || 0, recu: Number(r[12]) || 0, reste: round2_(Number(r[13]) || 0),
       paiement: r[14], email: String(r[16]).trim(), langue: String(r[18]), demandeLe: date_(r[29]), rappelLe: date_(r[31])
@@ -405,7 +405,7 @@ function contexte_() {
   lire_('Envois', 4).forEach(function (r) {
     if (!(r[0] instanceof Date) || !r[3]) return;
     var e = ctx.envois[r[3]] = ctx.envois[r[3]] || {};
-    if (!e[r[1]] || e[r[1]] < r[0]) e[r[1]] = r[0];
+    if (!e[r[1]] || e[r[1]] < r[0]) { e[r[1]] = r[0]; e.modes = e.modes || {}; e.modes[r[1]] = String(r[2]); }
     if (r[1] === 'Rappel') e.nbRappels = (e.nbRappels || 0) + 1;
   });
   lire_('Journal', J_NB).forEach(function (r) { if (r[6] && /^À/.test(r[9])) ctx.aVerifier[String(r[6]).trim()] = true; });
@@ -533,8 +533,10 @@ function ecrirePlaces_(places) {
     return [texte_(r.Name), texte_(r.Zone), type ? type.value : '', texte_([r.Rue, r.Adresse].filter(Boolean).join(' ')),
       r['Largeur (m)'] ? Number(r['Largeur (m)']) : '', r['Profondeur (m)'] ? Number(r['Profondeur (m)']) : '', r.Active ? 'Oui' : 'Non'];
   });
-  while (v.length < avant) v.push(['', '', '', '', '', '', '']);
+  var carte = places.map(function (r) { return [r.Latitude ? Number(r.Latitude) : '', r.Longitude ? Number(r.Longitude) : '', texte_(r.Notes)]; });
+  while (v.length < avant) { v.push(['', '', '', '', '', '', '']); carte.push(['', '', '']); }
   s.getRange(L1, 1, v.length, 7).setValues(v);
+  s.getRange(L1, 10, v.length, 3).setValues(carte); // J à L : position sur la carte du comité, remarque
 }
 
 // ------------------------------------------------------------ Relevé bancaire
@@ -564,33 +566,55 @@ function noterSolde_(fin, P) {
 }
 function importCsvText(text, fichier) {
   var lock = LockService.getDocumentLock(); lock.waitLock(20000);
-  try {
-    var ctx = contexte_(), P = ctx.params, rel = lireReleve_(text, P), map = rel.map, s = sh_('Journal');
-    var journal = lire_('Journal', J_NB), n = remplies_(journal, [0, 1, 3, 4, 6, 11]), connus = {}, out = [], deja = 0, avant = 0;
-    var compte = { 'Auto ✓': 0, 'À vérifier': 0, 'À classer': 0 };
-    journal.forEach(function (r) { if (r[11]) connus[String(r[11]).split('#')[0]] = true; });
-    rel.txs.forEach(function (tx) {
-      if (P.import_depuis && tx.date < P.import_depuis) { avant++; return; }
-      if (connus[tx.id]) { deja++; return; }
-      matchTransaction_(tx, ctx).forEach(function (l) {
-        compte[l.statut]++;
-        out.push([l.date, texte_(l.libelle), l.compte, l.entree, l.sortie, l.cat, l.numero, texte_(l.tiers), texte_(l.comm), l.statut, texte_(l.remarque), l.id]);
-      });
-    });
-    if (out.length) {
-      assezDeLignes_(s, L1 + n + out.length - 1);
-      [2, 3, 6, 7, 8, 9, 10, 11, 12].forEach(function (c) { s.getRange(L1 + n, c, out.length, 1).setNumberFormat('@'); });
-      s.getRange(L1 + n, 1, out.length, J_NB).setValues(out);
+  try { return importer_(text, fichier); } finally { lock.releaseLock(); }
+}
+/** Un virement déjà noté depuis la page du comité : la ligne du relevé prend sa place, l'argent ne compte pas deux fois. */
+function dejaNote_(tx, notes, ctx) {
+  var cites = numerosStructures_(tx.comm).concat(numerosEcrits_(tx.comm)), texte = norm_(tx.name + ' ' + tx.comm);
+  var memes = notes.filter(function (x) { return !x.pris && eq_(x.montant, tx.amount); });
+  var parNom = memes.filter(function (x) {
+    var d = ctx.parNumero[x.numero]; return d && !cites.length && has_(texte, norm_(d.nom)) && has_(texte, norm_(d.prenom));
+  });
+  return memes.filter(function (x) { return cites.indexOf(x.numero) >= 0; })[0] || (parNom.length === 1 ? parNom[0] : null);
+}
+function importer_(text, fichier) {
+  var ctx = contexte_(), P = ctx.params, rel = lireReleve_(text, P), map = rel.map, s = sh_('Journal');
+  var journal = lire_('Journal', J_NB), n = remplies_(journal, [0, 1, 3, 4, 6, 11]), connus = {}, out = [], deja = 0, avant = 0, remplaces = 0;
+  var notes = [];
+  var compte = { 'Auto ✓': 0, 'À vérifier': 0, 'À classer': 0 };
+  journal.forEach(function (r, i) {
+    if (/^page\|/.test(r[11]) && r[2] === 'Banque') notes.push({ ligne: L1 + i, numero: String(r[6]).trim(), montant: Number(r[3]) || 0 });
+  });
+  journal.forEach(function (r) { if (r[11]) connus[String(r[11]).split('#')[0]] = true; });
+  rel.txs.forEach(function (tx) {
+    if (P.import_depuis && tx.date < P.import_depuis) { avant++; return; }
+    if (connus[tx.id]) { deja++; return; }
+    var note = tx.amount > 0 && dejaNote_(tx, notes, ctx);
+    if (note) {
+      note.pris = true; remplaces++;
+      s.getRange(note.ligne, 1).setValue(tx.date);
+      s.getRange(note.ligne, 8, 1, 5).setValues([[texte_(tx.name), texte_(tx.comm), 'Auto ✓', 'Noté par le comité, retrouvé dans le relevé', tx.id]]);
+      return;
     }
-    var fin = closingBalance_(rel.txs); noterSolde_(fin, P);
-    var titre = function (i) { return i >= 0 ? map.headers[i] : 'aucune'; };
-    return fichier + ' : ' + rel.txs.length + ' opération(s) lue(s), ' + out.length + ' ligne(s) ajoutée(s) au Journal.\n' +
-      '  Reconnues seules : ' + compte['Auto ✓'] + '\n  À vérifier : ' + compte['À vérifier'] + '\n  À classer : ' + compte['À classer'] + '\n' +
-      (deja ? deja + ' déjà importée(s), ignorée(s).\n' : '') + (avant ? avant + ' antérieure(s) au ' + dmy_(P.import_depuis) + ', ignorée(s).\n' : '') +
-      (fin ? 'Solde de la banque au ' + dmy_(fin.d) + ' : ' + eur_(fin.v) + '\n' : 'Pas de colonne solde dans ce relevé.\n') +
-      '\nColonnes utilisées : date « ' + titre(map.date) + ' », montant « ' + (map.amount >= 0 ? titre(map.amount) : titre(map.credit) + ' / ' + titre(map.debit)) +
-      ' », communication « ' + (map.comm.map(titre).join(' + ') || 'aucune') + ' », contrepartie « ' + titre(map.name) + ' »';
-  } finally { lock.releaseLock(); }
+    matchTransaction_(tx, ctx).forEach(function (l) {
+      compte[l.statut]++;
+      out.push([l.date, texte_(l.libelle), l.compte, l.entree, l.sortie, l.cat, l.numero, texte_(l.tiers), texte_(l.comm), l.statut, texte_(l.remarque), l.id]);
+    });
+  });
+  if (out.length) {
+    assezDeLignes_(s, L1 + n + out.length - 1);
+    [2, 3, 6, 7, 8, 9, 10, 11, 12].forEach(function (c) { s.getRange(L1 + n, c, out.length, 1).setNumberFormat('@'); });
+    s.getRange(L1 + n, 1, out.length, J_NB).setValues(out);
+  }
+  var fin = closingBalance_(rel.txs); noterSolde_(fin, P);
+  var titre = function (i) { return i >= 0 ? map.headers[i] : 'aucune'; };
+  return fichier + ' : ' + rel.txs.length + ' opération(s) lue(s), ' + out.length + ' ligne(s) ajoutée(s) au Journal.\n' +
+    '  Reconnues seules : ' + compte['Auto ✓'] + '\n  À vérifier : ' + compte['À vérifier'] + '\n  À classer : ' + compte['À classer'] + '\n' +
+    (remplaces ? '  Déjà notées par le comité, retrouvées : ' + remplaces + '\n' : '') +
+    (deja ? deja + ' déjà importée(s), ignorée(s).\n' : '') + (avant ? avant + ' antérieure(s) au ' + dmy_(P.import_depuis) + ', ignorée(s).\n' : '') +
+    (fin ? 'Solde de la banque au ' + dmy_(fin.d) + ' : ' + eur_(fin.v) + '\n' : 'Pas de colonne solde dans ce relevé.\n') +
+    '\nColonnes utilisées : date « ' + titre(map.date) + ' », montant « ' + (map.amount >= 0 ? titre(map.amount) : titre(map.credit) + ' / ' + titre(map.debit)) +
+    ' », communication « ' + (map.comm.map(titre).join(' + ') || 'aucune') + ' », contrepartie « ' + titre(map.name) + ' »';
 }
 
 /** Compare un relevé au Journal. N'écrit que dans l'onglet « Contrôle relevé ». */
@@ -707,18 +731,19 @@ function chaqueHeure() {
     });
   } finally { lock.releaseLock(); }
 }
-function envoyerUn_(ctx, e) {
+function envoyerUn_(ctx, e, mode) {
   var P = ctx.params, log = sh_('Envois'), ligne = L1 + remplies_(lire_('Envois', 1), [0]), ok = true;
   try { MailApp.sendEmail(e.to, e.objet, e.texte, { htmlBody: e.html, name: P.signature, replyTo: P.adresse_reservation }); }
   catch (err) { ok = false; console.error(err); }
-  noterEnvoi_(log, ligne, e, ok ? 'Automatique' : 'Échec');
+  noterEnvoi_(log, ligne, e, ok ? mode || 'Automatique' : 'Échec');
   if (e.type === 'Accusé' && ok) sh_('Demandes').getRange(e.ligne, C_ACCUSE).setValue(new Date());
   return ok;
 }
 
 // ------------------------------------------------------------ Le site
 // Le site n'appelle jamais ce classeur directement : son petit serveur le fait, avec une clé secrète.
-// Il peut seulement ajouter une demande, corriger une demande « Reçu » et faire partir l'accusé de réception.
+// Pour un exposant, il peut seulement ajouter une demande, corriger une demande « Reçu » et faire partir l'accusé de réception.
+// Le reste (COMITE) sert à la page du comité, et demande en plus l'adresse d'un membre de la liste.
 function menuSite() {
   var ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties(), cle = props.getProperty('CLE_SITE');
   if (cle) {
@@ -734,12 +759,23 @@ function doPost(e) {
   var rep;
   try {
     var c = JSON.parse(e.postData.contents), cle = PropertiesService.getScriptProperties().getProperty('CLE_SITE');
-    var actions = { chercher: siteChercher_, creer: siteCreer_, corriger: siteCorriger_, envoi: siteEnvoi_ };
+    var actions = { chercher: siteChercher_, creer: siteCreer_, corriger: siteCorriger_, envoi: siteEnvoi_, code: siteCode_, entrer: siteEntrer_ };
+    var comite = { tout: comiteTout_, modifier: comiteModifier_, supprimer: comiteSupprimer_, courrier: comiteCourrier_, recu: comiteRecu_, annuler_recu: comiteAnnulerRecu_, releve: comiteReleve_, classer: comiteClasser_ };
+    var possede = function (o) { return Object.prototype.hasOwnProperty.call(o, c.action); };
     if (!cle || c.cle !== cle) rep = { erreur: 'cle' };
-    else if (!Object.prototype.hasOwnProperty.call(actions, c.action)) rep = { erreur: 'action' };
+    else if (!possede(actions) && !possede(comite)) rep = { erreur: 'action' };
     else {
       var lock = LockService.getScriptLock(); lock.waitLock(20000);
-      try { rep = actions[c.action](c); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+      try {
+        if (possede(actions)) rep = actions[c.action](c);
+        else if (!estMembre_(c.membre)) rep = { erreur: 'membre' };
+        else {
+          rep = comite[c.action](c) || {};
+          // La page reçoit le nouvel état avec la réponse : elle n'a pas à redemander la liste.
+          if (c.action !== 'tout' && !rep.erreur && !rep.refus && !c.apercu) rep.etat = comiteTout_();
+        }
+        SpreadsheetApp.flush();
+      } finally { lock.releaseLock(); }
     }
   } catch (err) { console.error(err); rep = { erreur: 'interne' }; }
   return ContentService.createTextOutput(JSON.stringify(rep)).setMimeType(ContentService.MimeType.JSON);
@@ -807,6 +843,155 @@ function siteEnvoi_(c) {
   }
   envoyerUn_(ctx, composer_(ctx, 'Accusé', d, 0));
   return { envoye: true };
+}
+
+// ------------------------------------------------------------ La page du comité (comite.html)
+/** Le propriétaire du classeur, et les adresses du réglage « Adresses du comité ». */
+function membres_() {
+  var liste = String(params_().comite || '').split(/[\s,;]+/);
+  try { liste.push(ss_().getOwner().getEmail()); } catch (e) { console.error(e); } // absent dans un Drive partagé
+  return liste.map(function (x) { return x.trim().toLowerCase(); }).filter(emailValable_);
+}
+function estMembre_(adresse) { return !!adresse && membres_().indexOf(String(adresse).trim().toLowerCase()) >= 0; }
+/** Envoie un code à 6 chiffres, valable 10 minutes. La réponse est la même pour une adresse inconnue. */
+function siteCode_(c) {
+  var a = String(c.email || '').trim().toLowerCase(), cache = CacheService.getScriptCache();
+  if (!estMembre_(a) || cache.get('pause|' + a)) return { ok: true };
+  var nombre = Number(cache.get('codes|' + a)) || 0;
+  if (nombre >= 6 || MailApp.getRemainingDailyQuota() < 1) { console.warn('Code du comité non envoyé : limite atteinte'); return { ok: true }; }
+  var code = ('00000' + parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000).slice(-6);
+  cache.put('codes|' + a, String(nombre + 1), 3600); cache.put('pause|' + a, '1', 45);
+  cache.put('code|' + a, JSON.stringify({ code: code, essais: 0 }), 600);
+  MailApp.sendEmail(a, code + ' : votre code pour la page du comité',
+    'Bonjour,\n\nVotre code est ' + code + '. Il est valable 10 minutes et sert une seule fois.\n\nSi vous n\'avez rien demandé, ignorez ce message et ne donnez ce code à personne.\n\n' + params_().signature,
+    { name: String(params_().signature || 'Brocante de Temploux') });
+  return { ok: true };
+}
+function siteEntrer_(c) {
+  var a = String(c.email || '').trim().toLowerCase(), cache = CacheService.getScriptCache(), x = JSON.parse(cache.get('code|' + a) || 'null');
+  if (!x || !estMembre_(a)) return { membre: null };
+  if (x.code === String(c.code || '').replace(/\D/g, '')) { cache.remove('code|' + a); return { membre: a }; }
+  x.essais++;
+  if (x.essais >= 5) cache.remove('code|' + a); else cache.put('code|' + a, JSON.stringify(x), 600);
+  return { membre: null };
+}
+function cleDe_(noms, titre, defaut) { return Object.keys(noms).filter(function (k) { return noms[k] === titre; })[0] || defaut || ''; }
+
+/** Tout ce que la page affiche : demandes, places, réglages utiles et opérations à vérifier. */
+function comiteTout_() {
+  var ctx = contexte_(), P = ctx.params, iso = function (v) { return v instanceof Date ? v.toISOString() : null; }, jour = function (v) { return v instanceof Date ? ymd_(v) : null; };
+  var parPage = {}, aClasser = [];
+  lire_('Journal', J_NB).forEach(function (r) {
+    if (/^page\|/.test(r[11])) parPage[String(r[6]).trim()] = true;
+    if (/^À/.test(r[9]) && r[11] && Number(r[3]) > 0) aClasser.push({ id: String(r[11]), date: jour(r[0]), montant: Number(r[3]), de: String(r[7]), communication: String(r[8]), numero: String(r[6]).trim(), remarque: String(r[10]) });
+  });
+  return {
+    demandes: ctx.demandes.map(function (d) {
+      var r = d.brut, t = function (i) { return String(r[i] == null ? '' : r[i]); }, e = ctx.envois[d.numero] || {}, m = e.modes || {};
+      var mail = function (type) { return e[type] ? { le: iso(e[type]), mode: m[type] } : null; };
+      return {
+        numero: d.numero, statut: cleDe_(ETATS, r[1], 'recu'), nom: d.nom, prenom: d.prenom, situation: cleDe_(TYPES, r[4]), jours: cleDe_(JOURS, r[5]),
+        facade: Number(r[6]) || 0, profondeur: Number(r[7]) || 0, zone: t(8).trim(), emplacement: t(9).trim(), montant: r[10] === '' ? null : Number(r[10]),
+        email: d.email, gsm: t(17), langue: BOUTON[d.langue] ? d.langue : 'fr', genre: cleDe_(GENRES, r[19]), rue: t(20), numero_maison: '', code_postal: t(21), localite: t(22),
+        tva: t(23), laissez_passer: Number(r[24]) || 0, remarque: t(25), note: t(26), edition: Number(r[27]) || Number(P.edition), recue_le: iso(r[28]),
+        paiement_demande_le: jour(r[29]), paye_le: jour(r[30]), circuits: t(32), collections: t(33), emplacements_souhaites: t(34), telephone: t(35), modifiee_le: iso(r[36]),
+        contiguite_confirmee: true, // plusieurs places écrites dans le classeur : le comité l'a décidé
+        recu: d.recu, reste: d.reste, paiement: String(d.paiement), note_page: !!parPage[d.numero],
+        courriers: { demande: mail('Demande'), rappel: mail('Rappel'), confirmation: mail('Confirmation'), rappels: e.nbRappels || 0 }
+      };
+    }),
+    emplacements: lire_('Emplacements', 12).filter(function (r) { return r[0]; }).map(function (r) {
+      return { code: String(r[0]).trim(), zone: String(r[1]).trim(), type: r[2] || 'Circuit', rue: String(r[3]), adresse: '', largeur: Number(r[4]) || 0, profondeur: Number(r[5]) || 0,
+        actif: !/^non/i.test(String(r[6])), latitude: r[9] === '' ? null : Number(r[9]), longitude: r[10] === '' ? null : Number(r[10]), description: String(r[11]), demo: /ficti/i.test(String(r[11])) };
+    }),
+    a_classer: aClasser,
+    reglages: { compte_valable: ibanValable_(P.iban), jours_rappel: P.jours_rappel, envois_restants: MailApp.getRemainingDailyQuota(), automatique: String(P.emails_auto || 'Non') }
+  };
+}
+var SUIVI = { statut: 2, situation: 5, zone: 9, emplacement: 10, montant: 11, note: 27, paiement_demande_le: 30, paye_le: 31 };
+function comiteModifier_(c) {
+  var ctx = contexte_(), d = ctx.parNumero[c.numero], x = c.changements || {}, s = sh_('Demandes');
+  if (!d) return { erreur: 'absente' };
+  var final = Object.assign({}, d, { zone: 'zone' in x ? x.zone : d.zone, emplacement: 'emplacement' in x ? x.emplacement : d.emplacement, statut: x.statut ? ETATS[x.statut] : d.statut });
+  // Vérifié ici aussi, sous le verrou : deux membres peuvent choisir la même place au même moment.
+  if (final.statut !== 'Annulé' && final.emplacement && ('emplacement' in x || d.statut === 'Annulé')) {
+    var autre = conflit_(final, ctx.demandes);
+    if (autre) return { refus: 'Cette place vient d\'être attribuée à la demande ' + autre.numero };
+  }
+  Object.keys(SUIVI).forEach(function (nom) {
+    if (!(nom in x)) return;
+    var v = x[nom];
+    if (nom === 'statut') v = ETATS[v]; else if (nom === 'situation') v = TYPES[v];
+    else if (nom === 'montant') v = v === null ? '' : Number(v);
+    else if (/_le$/.test(nom)) v = v ? parseDate_(v) : '';
+    else v = texte_(v);
+    if (v !== undefined) s.getRange(d.ligne, SUIVI[nom]).setValue(v);
+  });
+  s.getRange(d.ligne, 37).setValue(new Date());
+}
+function comiteSupprimer_(c) {
+  var d = contexte_().parNumero[c.numero];
+  if (!d) return { erreur: 'absente' };
+  if (lire_('Journal', J_NB).some(function (r) { return String(r[6]).trim() === d.numero; })) return { refus: 'De l\'argent est noté pour cette demande. Choisissez plutôt « Annuler la demande »' };
+  sh_('Demandes').deleteRow(d.ligne);
+}
+/** Un e-mail de paiement, à la demande d'un membre. « apercu » : le montrer sans rien envoyer. */
+function comiteCourrier_(c) {
+  var type = { demande: 'Demande', rappel: 'Rappel', confirmation: 'Confirmation' }[c.type], ctx = contexte_(), P = ctx.params, d = ctx.parNumero[c.numero];
+  if (!type) return { erreur: 'action' };
+  if (!d) return { erreur: 'absente' };
+  var fin = type === 'Confirmation', montant = fin ? d.recu : d.reste, dernier = (ctx.envois[d.numero] || {})[type], mode = ((ctx.envois[d.numero] || {}).modes || {})[type];
+  if (d.statut === 'Annulé') return { refus: 'Cette demande est annulée' };
+  if (!d.zone || !d.emplacement) return { refus: 'Choisissez d\'abord une place' };
+  if (fin ? d.paiement !== 'Payé' && d.paiement !== 'Trop payé' : !d.montant || montant <= 0.005) return { refus: fin ? 'Le paiement n\'est pas encore complet' : 'Il n\'y a rien à payer pour cette demande' };
+  var mail = composer_(ctx, type, d, montant);
+  if (c.apercu) return { objet: mail.objet, html: mail.html, a: d.email };
+  if (!emailValable_(d.email)) return { refus: 'L\'adresse e-mail de l\'exposant est incorrecte' };
+  if (!fin && !ibanValable_(P.iban)) return { refus: 'Le compte bancaire (IBAN) de l\'onglet Paramètres n\'est pas valable. Rien n\'est parti' };
+  if (type === 'Rappel' && d.statut !== 'À payer') return { refus: 'Envoyez d\'abord la demande de paiement' };
+  var autre = type === 'Demande' && conflit_(d, ctx.demandes);
+  if (autre) return { refus: 'La place est aussi attribuée à la demande ' + autre.numero };
+  if (dernier && new Date() - dernier < 6e5 && !/Brouillon|Échec/.test(mode)) return { refus: 'Cet e-mail vient déjà de partir' };
+  if (MailApp.getRemainingDailyQuota() < 1) return { refus: 'Google ne permet plus d\'envoyer d\'e-mail aujourd\'hui. Recommencez demain' };
+  if (!envoyerUn_(ctx, mail, 'Envoi')) return { refus: 'Google n\'a pas pu envoyer l\'e-mail' };
+  var s = sh_('Demandes');
+  if (type === 'Demande') s.getRange(d.ligne, 2).setValue(ETATS.a_payer);
+  if (type === 'Rappel') s.getRange(d.ligne, 32).setValue(new Date());
+}
+/** Argent reçu, noté par le comité. Une ligne du Journal, que l'import du relevé retrouvera. */
+function comiteRecu_(c) {
+  var d = contexte_().parNumero[c.numero], montant = round2_(Number(c.montant)), date = parseDate_(c.date);
+  if (!d) return { erreur: 'absente' };
+  if (!(montant > 0) || !date) return { refus: 'Montant ou date incorrects' };
+  if (d.reste <= 0.005) return { refus: 'Tout est déjà payé pour cette demande' };
+  var s = sh_('Journal'), ligne = L1 + remplies_(lire_('Journal', J_NB), [0, 1, 3, 4, 6, 11]);
+  assezDeLignes_(s, ligne);
+  s.getRange(ligne, 1, 1, J_NB).setValues([[date, texte_('Stand ' + d.numero + ', ' + d.prenom + ' ' + d.nom), c.moyen === 'especes' ? 'Caisse' : 'Banque', montant, '', 'Stands', d.numero,
+    texte_(d.prenom + ' ' + d.nom), '', 'Vérifié', texte_('Noté sur la page du comité par ' + c.membre), 'page|' + d.numero + '|' + new Date().getTime()]]);
+}
+/** Efface le dernier paiement noté depuis la page, tant que le relevé ne l'a pas confirmé. */
+function comiteAnnulerRecu_(c) {
+  var v = lire_('Journal', J_NB);
+  for (var i = v.length - 1; i >= 0; i--) if (String(v[i][11]).indexOf('page|' + c.numero + '|') === 0) {
+    sh_('Journal').getRange(L1 + i, 1, 1, J_NB).setValues([new Array(J_NB).fill('')]); return;
+  }
+  return { refus: 'Ce paiement vient du relevé de la banque : corrigez-le dans le Journal' };
+}
+function comiteReleve_(c) {
+  try { return { bilan: importer_(String(c.texte || ''), String(c.fichier || 'relevé')) }; }
+  catch (e) { return { refus: e.message }; }
+}
+/** Une opération « À vérifier » ou « À classer » est le paiement de cette demande. */
+function comiteClasser_(c) {
+  var v = lire_('Journal', J_NB), d = contexte_().parNumero[c.numero];
+  if (!d) return { erreur: 'absente' };
+  for (var i = 0; i < v.length; i++) if (c.id && String(v[i][11]) === String(c.id)) {
+    if (!/^À/.test(v[i][9])) return { refus: 'Cette opération est déjà vérifiée' };
+    sh_('Journal').getRange(L1 + i, 6, 1, 2).setValues([['Stands', d.numero]]);
+    sh_('Journal').getRange(L1 + i, 10, 1, 2).setValues([['Vérifié', texte_('Vérifié sur la page du comité par ' + c.membre)]]);
+    return;
+  }
+  return { refus: 'Cette opération n\'est plus dans le Journal' };
 }
 
 // Pour les essais hors de Google (Node)

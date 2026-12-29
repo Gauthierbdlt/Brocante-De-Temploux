@@ -32,6 +32,7 @@ const date = (v, nom) => {
   return /^20\d\d-\d\d-\d\d$/.test(t) && new Date(`${t}T00:00:00Z`).toJSON()?.startsWith(t) ? t : refuser(nom);
 };
 
+const choixNumero = (v) => typeof v === "string" && /^\d{6}-\d{3,}$/.test(v) ? v : refuser("numéro de demande");
 const booleen = (v, nom) => typeof v === "boolean" ? v : refuser(nom);
 const situation = choix("riverain", "ancien", "ancien_change", "nouveau");
 const DEMANDE = {
@@ -51,6 +52,7 @@ const SUIVI = {
 
 // ---------- Outils ----------
 const PDF = /^JVBER[A-Za-z0-9+/]+=*$/; // « %PDF » en base64
+const DANS_LE_SHEET = ["POST demandes/n/courrier", "POST demandes/n/recu", "POST demandes/n/annuler-recu", "POST releve", "POST classer"];
 const ENTETES = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type",
@@ -169,9 +171,43 @@ function ouvrir(env) {
   async function connecter(req) {
     await limiter(req, "connexion", 20);
     const corps = await lireCorps(req);
-    const jeton = await base.connecter(String(corps.email ?? ""), String(corps.mot_de_passe ?? ""));
+    const jeton = await base.connecter(String(corps.email ?? ""), String(corps.mot_de_passe ?? ""), String(corps.code ?? ""));
     if (!jeton) throw new Refus(401, "Adresse ou mot de passe incorrect");
     return repondre({ jeton });
+  }
+
+  // Google Sheet seulement : un code par e-mail remplace le mot de passe. La réponse ne dit pas si l'adresse est connue.
+  async function envoyerCode(req) {
+    await limiter(req, "code", 10);
+    if (!base.envoyerCode) throw new Refus(404, "Adresse inconnue");
+    await base.envoyerCode(email((await lireCorps(req)).email, "adresse e-mail"));
+    return repondre({ envoye: true });
+  }
+
+  // Google Sheet seulement : les actions que Baserow laisse à la messagerie et au comité.
+  async function agirDansLeSheet(req, action, numero) {
+    if (!base.courrier) throw new Refus(404, "Adresse inconnue");
+    const corps = await lireCorps(req);
+    if (action === "courrier") {
+      const type = choix("demande", "rappel", "confirmation")(corps.type, "type");
+      const apercu = corps.apercu === true;
+      if (type === "demande" && !apercu) {
+        const demande = await base.trouver(numero);
+        if (!demande) throw new Refus(404, "Demande introuvable");
+        await verifierAttribution(demande);
+      }
+      return repondre(await base.courrier(numero, type, apercu));
+    }
+    if (action === "recu") {
+      return repondre(await base.recu(numero, {
+        montant: nombre(0.01, 99999.99)(corps.montant, "montant"), moyen: choix("virement", "especes")(corps.moyen, "moyen"),
+        date: date(corps.date, "date") ?? refuser("date"),
+      }));
+    }
+    if (action === "annuler-recu") return repondre(await base.annulerRecu(numero));
+    if (action === "classer") return repondre(await base.classer(texte(300, true)(corps.id, "opération"), choixNumero(corps.numero)));
+    if (typeof corps.texte !== "string" || !corps.texte.trim()) throw new Refus(400, "Relevé vide");
+    return repondre(await base.releve(corps.texte, texte(120)(corps.fichier, "fichier")));
   }
 
   // Le message et le PDF sont prêts dans comite.html : le serveur les envoie à l'exposant et note la date.
@@ -213,11 +249,13 @@ function ouvrir(env) {
         throw new Refus(409, "Indiquez un montant valide avant le statut « À payer »");
       }
     }
-    if (finale.statut !== "annule" && (finale.statut === "a_payer" || Object.hasOwn(changements, "zone") || Object.hasOwn(changements, "emplacement") || (Object.hasOwn(changements, "jours") && finale.emplacement))) {
+    const liberee = !String(finale.zone ?? "").trim() && !String(finale.emplacement ?? "").trim(); // le comité retire la place
+    if (finale.statut !== "annule" && !liberee && (finale.statut === "a_payer" || Object.hasOwn(changements, "zone") || Object.hasOwn(changements, "emplacement") || (Object.hasOwn(changements, "jours") && finale.emplacement))) {
       await verifierAttribution(finale);
     }
-    if (!await base.modifier(numero, changements)) throw new Refus(404, "Demande introuvable");
-    return repondre({ numero });
+    const fait = await base.modifier(numero, changements);
+    if (!fait) throw new Refus(404, "Demande introuvable");
+    return repondre({ numero, etat: fait.etat });
   }
 
   async function router(req, chemin) {
@@ -228,18 +266,22 @@ function ouvrir(env) {
 
     if (appel === "POST demandes") return await recevoir(req);
     if (appel === "POST demandes/n/envoi") return await envoyer(req, numero);
+    if (appel === "GET acces") return repondre({ connexion: base.acces ?? "mot_de_passe" });
+    if (appel === "POST code") return await envoyerCode(req);
     if (appel === "POST connexion") return await connecter(req);
 
     // À partir d'ici, réservé au comité.
-    if (!["POST demandes/n/paiement", "GET demandes", "GET emplacements", "PATCH demandes/n", "DELETE demandes/n"].includes(appel)) throw new Refus(404, "Adresse inconnue");
+    if (!["POST demandes/n/paiement", "GET demandes", "GET emplacements", "PATCH demandes/n", "DELETE demandes/n", ...DANS_LE_SHEET].includes(appel)) throw new Refus(404, "Adresse inconnue");
     const jeton = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
     if (!await base.jetonValable(jeton)) throw new Refus(401, "Connectez-vous");
+    if (DANS_LE_SHEET.includes(appel)) return await agirDansLeSheet(req, action ?? quoi, numero);
     if (req.method === "POST") return await reclamerPaiement(req, numero);
     if (req.method === "GET" && quoi === "emplacements") return repondre(await base.listerEmplacements());
     if (req.method === "GET") return repondre(await base.lister(Math.max(1, parseInt(new URL(req.url).searchParams.get("page")) || 1)));
     if (req.method === "PATCH") return await suivre(req, numero);
-    if (!await base.supprimer(numero)) throw new Refus(404, "Demande introuvable");
-    return repondre({ numero });
+    const fait = await base.supprimer(numero);
+    if (!fait) throw new Refus(404, "Demande introuvable");
+    return repondre({ numero, etat: fait.etat });
   }
 
   return router;

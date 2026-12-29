@@ -15,8 +15,7 @@ const exemples = [
 export function ouvrirExemples(edition) {
   let demandes = exemples.map((d) => ({ ...commun, ...d, edition, modifiee_le: d.recue_le }));
   return {
-    lister: async () => structuredClone(demandes),
-    listerEmplacements: async () => structuredClone(emplacementsExemples),
+    ouvrir: async () => ({ demandes: structuredClone(demandes), emplacements: structuredClone(emplacementsExemples) }),
     modifier: async (numero, changements) => { Object.assign(demandes.find((d) => d.numero === numero), changements); },
     envoyerPaiement: async () => false,
     supprimer: async (numero) => { demandes = demandes.filter((d) => d.numero !== numero); },

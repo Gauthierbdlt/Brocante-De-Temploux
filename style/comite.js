@@ -1,389 +1,583 @@
-// Page comite.html : la liste des demandes de stand, leur suivi et l'export Excel.
+// Page comite.html : ce que le comité doit faire pour chaque demande de stand. Les calculs sont dans comite-regles.js.
+// La même page sert avec Baserow et avec le Google Sheet. Avec le Google Sheet, le serveur donne aussi des « reglages » :
+// l'argent reçu et les e-mails passent alors par le classeur. Avec Baserow, l'e-mail part de la messagerie du comité.
 import { lireInvitation, ouvrirServeur } from "./reservations-serveur.js";
 import { ouvrirExemples } from "./reservations-exemples.js";
+import { ouvrirRegles } from "./comite-regles.js";
 import { communication, euros as enEuros, lienPaiement, montantValable } from "./paiement.js";
-import { emplacementsExemples } from "./emplacements-exemples.js";
 import { recommanderEmplacements } from "./suggestions-emplacements.js";
+import { calculerPropositions } from "./placer-comite.js";
 
 const $ = (s, ou = document) => ou.querySelector(s);
+const $$ = (s, ou = document) => [...ou.querySelectorAll(s)];
+/** el("p", { className: "aide" }, "texte", autreElement) */
+const el = (balise, proprietes, ...contenu) => {
+  const e = Object.assign(document.createElement(balise), proprietes);
+  e.append(...contenu.filter((c) => c != null && c !== false && c !== ""));
+  return e;
+};
 const { reservations: r, prix, pdf, paiement, edition } = JSON.parse($("#reglages").textContent);
 const serveur = r.serveur ? ouvrirServeur(r.serveur) : ouvrirExemples(edition);
-const connexion = $(".connexion");
-const nouveau = $(".nouveau-mot-de-passe");
-const liste = $(".tableau-demandes");
+const contenu = $(".comite-contenu");
 const erreur = $(".comite-erreur");
-const fiche = $(".fiche-demande");
-const suivi = $("form", fiche);
+const fiche = $("[data-fiche]");
+const suivi = $("[data-suivi]");
+const courrier = $("[data-courrier]");
+const recu = $("[data-recu]");
 const SESSION = "comite-jeton";
+
 let demandes = [];
-let emplacements = emplacementsExemples;
+let emplacements = [];
+let operations = []; // virements à vérifier, avec le Google Sheet
+let sheet = null; // les réglages du Google Sheet, ou null avec Baserow
+let acces = "mot_de_passe";
 let ouverte = null;
+let rang = 0; // la ligne ouverte : si sa demande quitte la liste, la suivante prend sa place
+let etapeChoisie = null; // une étape, ou « » pour toutes les demandes
+const PAR_PAGE = 40;
+let visibles = PAR_PAGE;
 let demandeChoisie = "";
-let emplacementsSelectionnes = new Set();
+let choisis = new Set(); // les places cliquées sur la carte
 
-// ---------- Calculs ----------
-const typePlace = (place) => String(place?.type || "Circuit").toLowerCase() === "chapiteau" ? "Chapiteau" : "Circuit";
-const placesDeDemande = (d) => emplacementsDe(d).map((code) => emplacements.find((p) => String(p.code).toUpperCase() === code)).filter(Boolean);
-const tarifCircuit = (d) => Number(prix[d.jours === "deux_jours" ? "deux_jours" : "un_jour"]);
-const estimer = (d, places = []) => {
-  const attribuees = Array.isArray(places) ? places : [places].filter(Boolean);
-  const types = [...new Set(attribuees.map(typePlace))];
-  if (types.length > 1) return null;
-  const type = types[0] || "Circuit";
-  const facade = Number(d.facade), profondeur = Number(d.profondeur);
-  if (!(facade > 0) || !Number.isFinite(facade)) return null;
-  let tarif, base;
-  if (type === "Chapiteau") {
-    tarif = d.jours === "deux_jours" ? Number(prix.chapiteau_deux_jours)
-      : d.jours === "samedi" ? Number(prix.chapiteau_un_jour) : NaN;
-    base = facade; // Les tarifs chapiteau sont facturés par mètre de table.
-  } else {
-    tarif = tarifCircuit(d);
-    base = facade * profondeur;
-  }
-  if (!(tarif > 0) || !(base > 0) || !Number.isFinite(base * tarif)) return null;
-  return Math.round((base * tarif + Number.EPSILON) * 100) / 100;
-};
-const detailTarif = (d, places = []) => {
-  const attribuees = places.length ? places : placesDeDemande(d);
-  const types = [...new Set(attribuees.map(typePlace))];
-  if (types.length > 1) return "Tarif impossible à calculer : les emplacements mélangent circuit et chapiteau.";
-  const type = types[0] || "Circuit";
-  const total = estimer(d, attribuees);
-  if (type === "Chapiteau") {
-    if (d.jours === "dimanche") return "Chapiteau le dimanche : aucun tarif d’un jour n’est indiqué dans les règles. Montant à arbitrer.";
-    const tarif = d.jours === "deux_jours" ? Number(prix.chapiteau_deux_jours) : Number(prix.chapiteau_un_jour);
-    if (total == null) return "Estimation chapiteau impossible : vérifiez la durée et les mètres de table.";
-    return "Chapiteau : " + metres(d.facade) + " m de table × " + formatNombre(tarif) + " €/m = " + euros(total) + ".";
-  }
-  const tarif = tarifCircuit(d), surface = Number(d.facade) * Number(d.profondeur);
-  if (total == null) return "Estimation circuit impossible : vérifiez la durée et les dimensions.";
-  return "Circuit : " + metres(d.facade) + " × " + metres(d.profondeur) + " m = " + formatNombre(surface) + " m² × " + formatNombre(tarif) + " €/m² = " + euros(total) + ".";
-};
-const prioriteInfo = (d) => {
-  const instant = Date.parse(d.recue_le ?? "");
-  const date = Number.isFinite(instant)
-    ? new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date(instant))
-    : "";
-  const annee = Number(d.edition || edition);
-  const jusquau = r.priorites?.riverains_et_anciens_meme_place_jusquau || "03-31";
-  const apartirdu = r.priorites?.anciens_change_et_nouveaux_apartirde || "04-15";
-  const avantFinMars = Boolean(date && date <= annee + "-" + jusquau);
-  const depuis15Avril = Boolean(date && date >= annee + "-" + apartirdu);
-  const dateLisible = (moisJour) => {
-    const [mois, jour] = moisJour.split("-").map(Number);
-    return new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2020, mois - 1, jour, 12)));
-  };
-  const limiteAffichee = dateLisible(jusquau);
-  const debutAffiche = dateLisible(apartirdu);
-  const p1 = Number(r.types.riverain.priorite || 1);
-  const p2 = Number(r.types.ancien.priorite || 2);
-  const p3 = Number(r.types.ancien_change.priorite || 3);
-  const p4 = Number(r.types.nouveau.priorite || 4);
-  const p5 = Number(r.types.nouveau.priorite_un_jour || 5);
-  if (avantFinMars && d.situation === "riverain") return { rang: p1, libelle: "P" + p1 + " · " + r.types.riverain.titre, detail: "Demande reçue au plus tard le " + limiteAffichee + "." };
-  if (avantFinMars && d.situation === "ancien") return { rang: p2, libelle: "P" + p2 + " · " + r.types.ancien.titre, detail: "Demande reçue au plus tard le " + limiteAffichee + "." };
-  if (depuis15Avril && d.situation === "ancien_change") return { rang: p3, libelle: "P" + p3 + " · " + r.types.ancien_change.titre, detail: "Demande reçue à partir du " + debutAffiche + "." };
-  if (depuis15Avril && d.situation === "nouveau" && d.jours === "deux_jours") return { rang: p4, libelle: "P" + p4 + " · " + r.types.nouveau.titre + ", deux jours", detail: "Demande reçue à partir du " + debutAffiche + "." };
-  if (depuis15Avril && d.situation === "nouveau" && d.jours !== "deux_jours") return { rang: p5, libelle: "P" + p5 + " · " + r.types.nouveau.titre + ", un jour", detail: "Demande reçue à partir du " + debutAffiche + "." };
-  const raison = !date ? "Date de réception absente : priorité impossible à appliquer."
-    : !avantFinMars && !depuis15Avril ? "La période du 1er au 14 avril n’a pas de priorité définie."
-    : "Cette combinaison de date et de catégorie n’a pas de priorité définie.";
-  return { rang: 99, libelle: "À arbitrer", detail: raison };
-};
-const priorite = (d) => prioriteInfo(d).rang;
-const dateRecue = (d) => { const t = Date.parse(d.recue_le ?? ""); return Number.isFinite(t) ? t : Infinity; };
-const comparerArrivee = (a, b) => dateRecue(a) - dateRecue(b) || String(a.numero).localeCompare(String(b.numero));
-const comparerPriorite = (a, b) => priorite(a) - priorite(b) || comparerArrivee(a, b);
-const emplacementAttribue = (d) => Boolean(String(d.zone ?? "").trim() && String(d.emplacement ?? "").trim());
-const listeCodes = (texte) => String(texte ?? "").split(/[,;|]+/).map((code) => code.trim().toUpperCase()).filter(Boolean);
-const emplacementsDe = (d) => listeCodes(d.emplacement);
-const zonesDemandees = (d) => listeCodes(d.circuits).filter((zone) => /^[A-Z]$/.test(zone));
-const emplacementsSouhaites = (d) => listeCodes(d.emplacements_souhaites);
-const correspondanceEmplacements = (d) => { const souhaites = emplacementsSouhaites(d); const places = emplacementsDe(d); return souhaites.length && places.length ? places.filter((code) => souhaites.includes(code)).length : 0; };
-const preteAPayer = (d) => ["recu", "incomplet"].includes(d.statut) && emplacementAttribue(d) && montantValable(d.montant);
-const euros = (n) => n == null || n === "" || !Number.isFinite(Number(n)) ? "À calculer" : enEuros(Number(n), "fr");
-const formatNombre = (n) => new Intl.NumberFormat("fr-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n));
-const metres = (n) => new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 2 }).format(Number(n) || 0);
-const jourCourt = (d) => new Intl.DateTimeFormat("fr-BE").format(new Date(d + "T12:00"));
-const dateReceptionAffichee = (d) => Number.isFinite(dateRecue(d)) ? new Intl.DateTimeFormat("fr-BE", { dateStyle: "medium", timeZone: "Europe/Brussels" }).format(new Date(dateRecue(d))) : "date non renseignée";
-const paye = (d) => d.paye_le ? "Payé le " + jourCourt(d.paye_le) : d.paiement_demande_le ? "Demandé le " + jourCourt(d.paiement_demande_le) : "";
-const quand = (d) => new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeStyle: "short" }).format(new Date(d));
-const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const regles = ouvrirRegles({ reservations: r, prix, edition, emplacements: () => emplacements });
+const { typePlace, parti, placesDeDemande, estimer, detailTarif, prioriteInfo, comparerArrivee, comparerPriorite, emplacementsDe, zonesDemandees,
+  emplacementsSouhaites, euros, metres, quand, simple, placee, estPayee, demandeeLe, etape } = regles;
 
-// ---------- Liste ----------
-const filtre = (nom) => $(`.comite-outils [name="${nom}"]`).value;
+const ETAPES = {
+  placer: "Place à choisir", demander: "Paiement à demander", attendre: "Paiement attendu",
+  confirmer: "Payé, à confirmer", fini: "Terminé", annulee: "Annulée",
+};
+const TITRES = {
+  placer: "Place à choisir", demander: "Paiement à demander", attendre: "Paiement attendu",
+  confirmer: "Place à confirmer", fini: "Terminées", "": "Toutes les demandes",
+};
+const VIDES = {
+  placer: "Toutes les demandes ont une place.", demander: "Aucun paiement à demander.",
+  attendre: "Aucun paiement attendu.", confirmer: "Aucune place à confirmer.", fini: "Aucune demande terminée pour l'instant.", "": "Aucune demande ne correspond.",
+};
+const COURRIERS = {
+  demande: { titre: "Demander le paiement", fait: "Demande de paiement envoyée." },
+  rappel: { titre: "Envoyer un rappel", fait: "Rappel envoyé." },
+  confirmation: { titre: "Confirmer la place", fait: "Confirmation envoyée." },
+};
+const nomDe = (d) => `${d.prenom} ${d.nom}`;
+const parNumero = (numero) => demandes.find((d) => d.numero === numero);
+const aujourdhui = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date());
+/** Accepte « 2027-01-05 » et une date avec l'heure. */
+const jour = (v) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", timeZone: "Europe/Brussels" }).format(new Date(v.length === 10 ? v + "T12:00Z" : v));
+const joursDepuis = (v) => Math.max(0, Math.round((Date.parse(aujourdhui()) - Date.parse(new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date(v)))) / 864e5));
+const jourCourt = (v) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: "Europe/Brussels" }).format(new Date(v.length === 10 ? v + "T12:00Z" : v));
+const ilYA = (n) => n === 0 ? "aujourd'hui" : n === 1 ? "hier" : `il y a ${n} jours`;
+const mesure = (d) => `${metres(d.facade)} m sur ${metres(d.profondeur)} m`;
+const joursDe = (d) => r.jours[d.jours] || "Jours à vérifier";
+const taille = (d) => `${mesure(d)}, ${joursDe(d).toLowerCase()}`;
+const adresseDe = (p) => [p.rue, p.adresse].filter(Boolean).join(" ");
+const placeEn = (d) => d.emplacement ? `Place ${d.emplacement}${d.zone ? `, zone ${d.zone}` : ""}` : "";
+const actives = () => demandes.filter((d) => d.statut !== "annule");
+
+// ---------- Enregistrer ----------
+let minuterie;
+function dire(message, d = null) {
+  const p = $(".comite-message"), voir = $("[data-voir]", p);
+  $("span", p).textContent = message;
+  voir.hidden = !d;
+  voir.onclick = d && (() => { p.hidden = true; ouvrir(parNumero(d.numero)); });
+  p.hidden = false;
+  clearTimeout(minuterie);
+  minuterie = setTimeout(() => { p.hidden = true; }, 7000);
+}
+function recevoir(etat) {
+  demandes = etat.demandes;
+  emplacements = etat.emplacements;
+  operations = etat.a_classer ?? [];
+  sheet = etat.reglages ?? null;
+  ouverte &&= parNumero(ouverte.numero) ?? null;
+  afficher();
+}
+/** Bloque le bouton, fait l'action, met la liste à jour. L'erreur s'affiche là où la personne regarde. */
+async function agir(bouton, action, message) {
+  const texte = bouton.textContent;
+  const dialogue = bouton.closest("dialog, [data-fiche]");
+  const suivie = ouverte;
+  const ici = dialogue ? $(".erreur", dialogue) : erreur;
+  ici.textContent = "";
+  bouton.disabled = true;
+  bouton.textContent = "Un instant…";
+  try {
+    const reponse = await action();
+    if (reponse?.etat) recevoir(reponse.etat);
+    else if (reponse !== false) recevoir(await serveur.ouvrir());
+    // La demande est passée à l'étape suivante : la liste montre déjà une autre demande.
+    const partie = suivie && ouverte !== suivie && ouverte?.numero !== suivie.numero ? parNumero(suivie.numero) : null;
+    if (message) dire(message, partie);
+    if (partie || !ouverte) { fermerFiche(); if (!etroit.matches && !document.querySelector("dialog[open]")) $("h2", fiche).focus(); }
+    return true;
+  } catch (e) {
+    if (e.code === 401) deconnecter("Votre session est terminée. Reconnectez-vous : la dernière action n'est pas enregistrée.");
+    else {
+      ici.textContent = `Cela n'a pas marché. ${e.message}`;
+      ici.scrollIntoView({ block: "center" });
+    }
+    return false;
+  } finally {
+    bouton.disabled = false;
+    bouton.textContent = texte;
+  }
+}
+const modifier = (d, changements) => serveur.modifier(d.numero, changements);
+
+// ---------- Ce qu'on peut faire pour une demande ----------
+const boutonPour = (texte, action, principal = true) =>
+  el("button", { type: "button", className: `bouton petit${principal ? "" : " clair"}`, textContent: texte, onclick: (e) => action(e.currentTarget) });
+
+/** La place à proposer pour chaque demande. Une place n'est jamais proposée deux fois. */
+function propositions() {
+  const parDemande = new Map();
+  for (const p of calculerPropositions(demandes, emplacements, prioriteInfo, recommanderEmplacements, estimer)) parDemande.set(p.demande.numero, p.place);
+  for (const d of actives()) { // une place est notée, mais la zone manque
+    const [place, autre] = placesDeDemande(d);
+    if (!placee(d) && place && !autre) parDemande.set(d.numero, place);
+  }
+  return parDemande;
+}
+const attribuer = (d, places) => {
+  const montant = estimer(d, places);
+  if (montant == null) throw new Error("Le prix ne peut pas être calculé : vérifiez les jours et la taille du stand.");
+  return modifier(d, {
+    zone: [...new Set(places.map((p) => p.zone))].join(", "), emplacement: places.map((p) => p.code).join(", "),
+    contiguite_confirmee: places.length > 1, montant,
+  });
+};
+function versLaCarte(d) {
+  choisirDemande(d.numero);
+  afficherVue("places");
+  scrollTo({ top: 0 });
+  montrerSurLePlan();
+}
+
+/** La prochaine chose à faire pour une demande : une phrase, un chiffre, un bouton rouge. */
+function suiteDe(d, proposee) {
+  const ou = etape(d);
+  const lignes = [], boutons = [];
+  const titre = (texte) => lignes.push(el("h3", {}, texte));
+  const chiffre = (texte, ...suite) => lignes.push(el("p", { className: "comite-chiffre" }, el("strong", {}, texte), el("span", {}, ...suite)));
+  const dit = (texte) => lignes.push(el("p", {}, texte));
+  const bloque = () => sheet && !sheet.compte_valable && lignes.push(el("p", { className: "comite-souci" }, "L'e-mail ne peut pas partir : l'IBAN de la brocante manque dans le Google Sheet."));
+  if (ou === "placer") {
+    const inconnue = emplacementsDe(d).filter((code) => !emplacements.some((p) => p.code.toUpperCase() === code));
+    if (proposee) {
+      const code = proposee.code.toUpperCase();
+      const raison = emplacementsDe(d).includes(code) ? "C'est la place déjà notée." : emplacementsSouhaites(d).includes(code) ? "C'est la place demandée."
+        : !zonesDemandees(d).length ? "" : zonesDemandees(d).includes(proposee.zone.toUpperCase()) ? "C'est dans une zone demandée." : "Rien ne convient dans les zones demandées.";
+      titre("Place proposée");
+      chiffre(proposee.code, adresseDe(proposee), el("br"), `${metres(proposee.largeur)} m sur ${metres(proposee.profondeur)} m, ${euros(estimer(d, [proposee]))}`);
+      if (raison) dit(raison);
+      boutons.push(boutonPour(`Donner la place ${proposee.code}`, (b) => agir(b, () => attribuer(d, [proposee]), `${nomDe(d)} a la place ${proposee.code}.`)));
+    } else {
+      titre("Aucune place libre ne convient seule");
+      dit("Sur le plan, vous pouvez choisir deux places côte à côte.");
+    }
+    if (inconnue.length) lignes.push(el("p", { className: "comite-souci" }, `La place ${inconnue.join(", ")} n'existe pas dans la liste des places.`));
+    boutons.push(boutonPour(proposee ? "Choisir sur le plan" : "Ouvrir le plan", () => versLaCarte(d), !proposee));
+  }
+  if (ou === "demander") {
+    if (!montantValable(d.montant)) {
+      const montant = estimer(d, placesDeDemande(d));
+      titre("Le montant n'est pas fixé");
+      if (montant == null) {
+        dit("Le prix ne se calcule pas pour cette demande. Écrivez le montant vous-même.");
+        boutons.push(boutonPour("Écrire le montant", () => { $("details", fiche).open = true; suivi.elements.montant.focus(); }));
+      } else {
+        chiffre(euros(montant), detailTarif(d, placesDeDemande(d)));
+        boutons.push(boutonPour(`Fixer à ${euros(montant)}`, (b) => agir(b, () => modifier(d, { montant }), "Montant enregistré.")));
+      }
+    } else {
+      titre("Demander le paiement");
+      chiffre(euros(d.recu > 0 ? d.reste : d.montant), d.recu > 0 ? `encore à payer sur ${euros(d.montant)}` : "L'exposant reçoit le montant, le QR code et la communication.");
+      bloque();
+      boutons.push(boutonPour("Voir l'e-mail et l'envoyer", (b) => ouvrirCourrier(b, d, "demande")));
+      if (sheet) boutons.push(boutonPour("Déjà payé", () => ouvrirRecu(d), false));
+    }
+  }
+  if (ou === "attendre") {
+    const rappel = d.courriers?.rappel;
+    titre("En attente du paiement");
+    chiffre(euros(d.reste ?? d.montant), `demandés ${ilYA(joursDepuis(demandeeLe(d)))}, le ${jour(demandeeLe(d))}`, d.recu > 0 && el("br"), d.recu > 0 && `Déjà reçu : ${euros(d.recu)}`);
+    if (rappel) dit(`Dernier rappel le ${jour(rappel.le)}.`);
+    bloque();
+    boutons.push(boutonPour("Noter le paiement reçu", () => ouvrirRecu(d)));
+    boutons.push(boutonPour(sheet ? "Envoyer un rappel" : "Renvoyer la demande", (b) => ouvrirCourrier(b, d, sheet ? "rappel" : "demande"), false));
+  }
+  if (ou === "confirmer") {
+    titre("Confirmer la place");
+    chiffre(d.emplacement, `${euros(d.recu ?? d.montant)} reçus. Dites à l'exposant que sa place est réservée.`);
+    if (d.paiement === "Trop payé") lignes.push(el("p", { className: "comite-souci" }, `L'exposant a payé ${euros(-d.reste)} de trop.`));
+    boutons.push(boutonPour("Voir l'e-mail et l'envoyer", (b) => ouvrirCourrier(b, d, "confirmation")));
+  }
+  if (ou === "fini") {
+    titre("Tout est en ordre");
+    chiffre(d.emplacement, "Payé et confirmé. Il n'y a plus rien à faire.");
+  }
+  if (ou === "annulee") {
+    titre("Demande annulée.");
+    if (d.recu > 0) lignes.push(el("p", { className: "comite-souci" }, `${euros(d.recu)} à rembourser.`));
+    boutons.push(boutonPour("Rétablir la demande", (b) => agir(b, () => modifier(d, { statut: "recu" }), "Demande rétablie."), false));
+  }
+  if (d.statut === "incomplet") lignes.unshift(el("p", { className: "comite-souci" }, "Dossier incomplet", d.note ? ` : ${d.note}` : "."));
+  return [...lignes, boutons.length ? el("p", { className: "boutons" }, ...boutons) : ""];
+}
+/** Les quatre étapes en haut de la demande, avec ce qui est déjà fait. */
+function cheminDe(d) {
+  const rangs = { placer: 0, demander: 1, attendre: 2, confirmer: 3, fini: 4 };
+  const ici = rangs[etape(d)];
+  const confirmation = parti(d.courriers?.confirmation);
+  return [
+    ["Place", placee(d) ? d.emplacement : "à choisir"],
+    ["Demande de paiement", demandeeLe(d) ? `envoyée le ${jourCourt(demandeeLe(d))}` : ici > 1 ? "pas nécessaire" : "à envoyer"],
+    ["Paiement", ici > 2 ? euros(d.recu ?? d.montant) : d.recu > 0 ? `${euros(d.recu)} reçus` : "à recevoir"],
+    ["Confirmation", ici > 3 ? confirmation ? `envoyée le ${jourCourt(confirmation)}` : "envoyée" : "à envoyer"],
+  ].map(([nom, detail], i) => {
+    const li = el("li", { className: i < ici ? "fait" : i === ici ? "ici" : "" }, el("span", {}, i < ici ? "✓" : String(i + 1)), el("div", {}, el("strong", {}, nom), el("small", {}, detail)));
+    if (i === ici) li.setAttribute("aria-current", "step");
+    return li;
+  });
+}
+
+// ---------- Liste des demandes ----------
+const filtre = (nom) => $(`.comite-liste [name="${nom}"]`).value;
+const deLAnnee = () => demandes.filter((d) => !filtre("edition") || String(d.edition) === filtre("edition"));
 function choisies() {
   // La communication d'un virement se cherche avec ou sans ses signes : +++261/2270/00155+++ ou 261227000185.
   const mots = simple(filtre("cherche").replace(/[+*]{3}|(?<=\d)\/(?=\d)/g, "")).split(/\s+/).filter(Boolean);
-  const attribution = filtre("attribution");
   const ordres = {
-    priorite: comparerPriorite,
+    // Dans « Paiement attendu », les plus vieilles demandes de paiement d'abord : ce sont les rappels à faire.
+    priorite: etapeChoisie === "attendre" ? (a, b) => new Date(demandeeLe(a)) - new Date(demandeeLe(b)) : comparerPriorite,
     date: (a, b) => comparerArrivee(b, a),
     nom: (a, b) => a.nom.localeCompare(b.nom, "fr") || a.prenom.localeCompare(b.prenom, "fr"),
   };
-  return demandes.filter((d) => {
+  return deLAnnee().filter((d) => {
     const texte = simple([d.numero, d.prenom, d.nom, d.localite, d.email, d.gsm, d.zone, d.emplacement, communication(d.numero).replace(/\D/g, "")].join(" "));
-    const correspondAttribution = !attribution || (attribution === "attribue"
-      ? emplacementAttribue(d)
-      : d.statut !== "annule" && !emplacementAttribue(d));
     return mots.every((m) => texte.includes(m))
-      && correspondAttribution
-      && ["situation", "statut", "edition"].every((nom) => !filtre(nom) || String(d[nom]) === filtre(nom))
+      && (!etapeChoisie || etape(d) === etapeChoisie)
+      && (!filtre("situation") || d.situation === filtre("situation"))
       && (!filtre("zone_demandee") || zonesDemandees(d).includes(filtre("zone_demandee")));
   }).sort(ordres[filtre("ordre")]);
 }
-
-function selectionCarte() {
-  const demande = demandes.find((d) => d.numero === demandeChoisie && d.statut !== "annule");
-  const codes = [...emplacementsSelectionnes];
-  const places = codes.map((code) => emplacements.find((p) => String(p.code).toUpperCase() === code)).filter(Boolean);
-  const zones = [...new Set(places.map((p) => String(p.zone).toUpperCase()).filter(Boolean))];
-  const types = [...new Set(places.map(typePlace))];
-  const type = types[0] || "Circuit";
-  const largeur = places.reduce((somme, p) => somme + Number(p.largeur || 0), 0);
-  const profondeurOk = type === "Chapiteau" || (places.length === codes.length && places.every((p) => Number(p.profondeur) >= Number(demande?.profondeur)));
-  const dimensionsOk = Boolean(demande && places.length === codes.length && types.length === 1 && zones.length > 0 && largeur >= Number(demande.facade) && profondeurOk);
-  const reglesJourOk = Boolean(demande && (demande.jours === "deux_jours"
-    || (type === "Chapiteau" ? demande.jours === "samedi" : zones.length > 0 && zones.every((zone) => zone === "J"))));
-  const collectionneur = demande && ["collections", "les_deux"].includes(demande.genre);
-  const marchandiseOk = type !== "Chapiteau" || Boolean(collectionneur);
-  const disponible = Boolean(demande) && !codes.some((code) => demandes.some((d) => d.numero !== demande.numero && d.statut !== "annule" && emplacementsDe(d).includes(code)));
-  const contiguiteVerifiee = codes.length < 2 || Boolean($("[data-confirmer-contiguite]")?.checked);
-  return { demande, codes, places, zones, types, type, largeur, dimensionsOk, reglesJourOk, marchandiseOk, disponible, contiguiteVerifiee };
+const ligne = (...cases) => el("tr", {}, ...cases.map((c) => el("td", {}, ...[c].flat())));
+const pastille = (d) => el("span", { className: `pastille pastille-${etape(d)}`, textContent: ETAPES[etape(d)] });
+const boutonNom = (d) => el("button", { type: "button", className: "nom-demande", textContent: nomDe(d), onclick: () => ouvrir(d) });
+const priorite = (d) => { const { rang: n, libelle } = prioriteInfo(d); return n > 9 ? "Priorité à arbitrer" : `Priorité ${n}, ${(r.types[d.situation]?.titre ?? libelle).toLowerCase()}`; };
+/** Ce qui compte à chaque étape, à droite du nom. */
+const repere = (d, places) => ({
+  placer: () => places.get(d.numero) ? [places.get(d.numero).code, "proposée"] : ["Aucune", "place libre"],
+  demander: () => [euros(d.recu > 0 ? d.reste : d.montant), d.emplacement],
+  attendre: () => [euros(d.reste ?? d.montant), ilYA(joursDepuis(demandeeLe(d)))],
+  confirmer: () => [d.emplacement, `${euros(d.recu ?? d.montant)} reçus`],
+  fini: () => [d.emplacement, "confirmée"],
+})[etapeChoisie]?.();
+function afficherDemandes() {
+  const groupes = deLAnnee().reduce((g, d) => { (g[etape(d)] ??= []).push(d); return g; }, {});
+  etapeChoisie ??= ["placer", "demander", "attendre", "confirmer"].find((nom) => groupes[nom]) ?? "";
+  for (const b of $$("[data-etape]")) $("strong", b).textContent = b.dataset.etape ? groupes[b.dataset.etape]?.length ?? 0 : deLAnnee().length;
+  marquerMenu();
+  const lignes = choisies();
+  if (!lignes.includes(ouverte)) ouverte = lignes[Math.min(rang, lignes.length - 1)] ?? null;
+  rang = Math.max(0, lignes.indexOf(ouverte));
+  visibles = Math.max(visibles, rang + 1);
+  const places = etapeChoisie === "placer" || (ouverte && etape(ouverte) === "placer") ? propositions() : new Map();
+  let groupe = "";
+  $("[data-liste]").replaceChildren(...lignes.slice(0, visibles).flatMap((d) => {
+    const [fort, faible] = repere(d, places) ?? [];
+    const bouton = el("button", { type: "button", onclick: () => ouvrir(d) },
+      el("span", {}, el("strong", {}, nomDe(d)), el("small", {}, taille(d))),
+      fort ? el("span", { className: "repere" }, el("strong", {}, fort), el("small", {}, faible)) : pastille(d));
+    bouton.dataset.numero = d.numero;
+    const titre = etapeChoisie === "placer" && filtre("ordre") === "priorite" ? priorite(d) : "";
+    const entete = titre && titre !== groupe ? [el("li", { className: "comite-groupe" }, titre)] : [];
+    groupe = titre;
+    return [...entete, el("li", {}, bouton)];
+  }));
+  $("[data-titre-liste]").textContent = TITRES[etapeChoisie];
+  $(".vide").hidden = lignes.length > 0;
+  $(".vide").textContent = filtre("cherche") || filtre("situation") || filtre("zone_demandee") ? VIDES[""] : VIDES[etapeChoisie];
+  $("[data-exporter]").disabled = !lignes.length;
+  $(".compte").textContent = `${lignes.length} ${lignes.length > 1 ? "demandes" : "demande"}`;
+  $("[data-suite]").hidden = lignes.length <= visibles;
+  afficherFiche(places);
+}
+function choisirEtape(nom) {
+  etapeChoisie = nom;
+  visibles = PAR_PAGE;
+  rang = 0;
+  ouverte = null;
+  if (nom) $('[name="cherche"]').value = "";
+  fermerFiche();
+  afficherDemandes();
+  afficherVue("demandes");
+  $(".comite-liste").scrollTop = $(".comite-fiche").scrollTop = 0;
 }
 
-function afficherEmplacements() {
-  const actif = demandes.filter((d) => d.statut !== "annule").sort(comparerPriorite);
-  if (!actif.some((d) => d.numero === demandeChoisie)) {
-    demandeChoisie = "";
-    emplacementsSelectionnes = new Set();
+// ---------- Places ----------
+function choisirDemande(numero) {
+  demandeChoisie = numero;
+  const d = parNumero(numero);
+  choisis = new Set(d ? emplacementsDe(d).filter((code) => emplacements.some((p) => p.code.toUpperCase() === code)) : []);
+  $("[data-confirmer-contiguite]").checked = false;
+  afficherPlaces();
+}
+/** Amène au milieu du plan la place choisie, ou la première qui convient. */
+function montrerSurLePlan() {
+  const place = $(".emplacement-repere.selectionne") ?? $(".emplacement-repere.recommande:not(.occupe)"), vue = $(".plan-vue");
+  if (!place) return;
+  const a = place.getBoundingClientRect(), b = vue.getBoundingClientRect();
+  vue.scrollBy({ left: a.left - b.left - b.width / 2, top: a.top - b.top - b.height / 2 });
+}
+/** Ce qui empêche d'attribuer les places choisies, ou « » si tout va bien. Le serveur refait ces contrôles. */
+function empechement(d, places) {
+  const types = new Set(places.map(typePlace));
+  const largeur = places.reduce((somme, p) => somme + p.largeur, 0);
+  const chapiteau = types.has("Chapiteau");
+  if (types.size > 1) return "Ne mélangez pas une place en rue et une place sous chapiteau.";
+  if (chapiteau && !["collections", "les_deux"].includes(d.genre)) return "Le chapiteau est réservé aux collectionneurs.";
+  if (chapiteau && d.jours === "dimanche") return "Sous chapiteau, aucun prix n'existe pour le dimanche seul.";
+  if (!chapiteau && d.jours !== "deux_jours" && places.some((p) => p.zone.toUpperCase() !== "J")) return "Un stand d'un seul jour va dans la zone J.";
+  if (largeur < d.facade) return `Il manque ${metres(d.facade - largeur)} m de largeur. Ajoutez une place voisine ou choisissez-en une plus grande.`;
+  if (!chapiteau && places.some((p) => p.profondeur < d.profondeur)) return `La place n'est pas assez profonde : il faut ${metres(d.profondeur)} m.`;
+  if (places.length > 1 && !$("[data-confirmer-contiguite]").checked) return "Vérifiez que ces places sont côte à côte, puis cochez la case.";
+  return "";
+}
+function basculer(code) {
+  const occupant = actives().find((d) => emplacementsDe(d).includes(code));
+  if (occupant && occupant.numero !== demandeChoisie) {
+    $("[data-attribution-etat]").replaceChildren(`${code} est occupée par `, boutonNom(occupant), ".");
+    return;
   }
-  const demande = actif.find((d) => d.numero === demandeChoisie);
+  if (!demandeChoisie) {
+    $("[data-attribution-etat]").textContent = "Choisissez d'abord une demande.";
+    return $("[data-choisir-demande]").focus();
+  }
+  if (!choisis.delete(code)) choisis.add(code);
+  $("[data-confirmer-contiguite]").checked = false;
+  afficherPlaces();
+}
+function afficherPlaces() {
+  const vivantes = actives().sort(comparerPriorite);
+  const d = vivantes.find((x) => x.numero === demandeChoisie);
+  if (!d) { demandeChoisie = ""; choisis = new Set(); }
+  const option = (x) => new Option(`${nomDe(x)}, ${taille(x)}`, x.numero);
+  const groupe = (label, liste) => liste.length ? [el("optgroup", { label }, ...liste.map(option))] : [];
   const select = $("[data-choisir-demande]");
-  if (select) {
-    const optionVide = new Option("Choisir une demande…", "");
-    const options = actif.map((d) => new Option(
-      d.numero + " · " + d.prenom + " " + d.nom + " · " + (r.types[d.situation]?.titre || d.situation) + " · " + r.jours[d.jours],
-      d.numero
-    ));
-    select.replaceChildren(optionVide, ...options);
-    select.value = demandeChoisie;
-  }
-  const suggestions = demande ? recommanderEmplacements(demande, emplacements, demandes) : [];
-  const recommandations = $("[data-recommandations]");
-  if (recommandations) recommandations.textContent = !demande ? "Les propositions respectent les dimensions et la règle du circuit J. Pour combiner deux adresses, vérifiez leur contiguïté sur la carte."
-    : suggestions.length ? "Places individuelles compatibles : " + suggestions.slice(0, 3).map((p) =>
-      p.code + " · " + p.rue + " " + p.adresse + " · " + p.type + " (" + p.raison + " ; "
-      + (p.type === "Chapiteau" ? metres(p.largeur) + " m de table" : metres(p.largeur) + " × " + metres(p.profondeur) + " m") + ")"
-    ).join(" — ")
-    : "Aucune place individuelle libre ne respecte les dimensions et la règle du circuit J. Vous pouvez sélectionner plusieurs places, puis confirmer leur contiguïté sur la carte.";
-  const groupe = $(".attribution-emplacements");
-  groupe.replaceChildren();
+  select.replaceChildren(new Option("Choisir une demande…", ""), ...groupe("À placer", vivantes.filter((x) => !placee(x))), ...groupe("Déjà placées", vivantes.filter(placee)));
+  select.value = demandeChoisie;
+
+  const suggestions = d ? recommanderEmplacements(d, emplacements, demandes) : [];
+  const conseillees = new Set(suggestions.map((p) => p.code.toUpperCase()));
+  const occupants = new Map(vivantes.flatMap((x) => emplacementsDe(x).map((code) => [code, x])));
+  $("[data-recommandations]").replaceChildren(...(choisis.size ? [] : suggestions.slice(0, 3).map((p) =>
+    el("button", { type: "button", onclick: () => basculer(p.code.toUpperCase()) }, el("strong", {}, p.code), el("span", {}, adresseDe(p), el("small", {}, `${metres(p.largeur)} m sur ${metres(p.profondeur)} m, ${euros(estimer(d, [p]))}`))))));
+
   const ns = "http://www.w3.org/2000/svg";
-  for (const place of emplacements) {
-    const code = String(place.code).toUpperCase();
-    const occupant = actif.find((d) => emplacementsDe(d).includes(code));
-    const estSelectionnee = emplacementsSelectionnes.has(code);
-    const repere = document.createElementNS(ns, "g");
-    repere.classList.add("emplacement-repere", occupant ? "occupe" : "libre");
-    if (estSelectionnee) repere.classList.add("selectionne");
-    if (suggestions.some((s) => String(s.code).toUpperCase() === code)) repere.classList.add("recommande");
-    if (occupant && emplacementsSouhaites(occupant).includes(code)) repere.classList.add("correspond");
-    repere.dataset.emplacement = code;
-    const x = place.x ?? (Number(place.longitude) - 4.749) * 70833;
-    const y = place.y ?? (50.4835 - Number(place.latitude)) * 111200;
-    repere.setAttribute("transform", "translate(" + Math.round(x) + " " + Math.round(y) + ")");
-    repere.setAttribute("role", "button");
-    repere.setAttribute("tabindex", "0");
-    const adresse = [place.rue, place.adresse].filter(Boolean).join(" ");
-    const attribution = occupant ? "attribué à " + occupant.prenom + " " + occupant.nom : "libre";
-    repere.setAttribute("aria-label", code + ", " + adresse + ", " + metres(place.largeur) + " × " + metres(place.profondeur) + " m, " + attribution + (estSelectionnee ? ", sélectionné" : ""));
-    const rond = document.createElementNS(ns, "circle");
-    rond.setAttribute("r", "27");
-    const texte = document.createElementNS(ns, "text");
+  $(".attribution-emplacements").replaceChildren(...emplacements.filter((p) => p.latitude != null && p.longitude != null).map((p) => {
+    const code = p.code.toUpperCase(), occupant = occupants.get(code), choisi = choisis.has(code);
+    const g = document.createElementNS(ns, "g");
+    g.classList.add("emplacement-repere", occupant ? "occupe" : "libre");
+    if (choisi) g.classList.add("selectionne");
+    if (conseillees.has(code)) g.classList.add("recommande");
+    g.dataset.emplacement = code;
+    g.setAttribute("transform", `translate(${Math.round((p.longitude - 4.749) * 70833)} ${Math.round((50.4835 - p.latitude) * 111200)})`);
+    g.setAttribute("role", "button");
+    g.setAttribute("tabindex", "0");
+    const etat = `${code}, ${adresseDe(p)}, ${metres(p.largeur)} sur ${metres(p.profondeur)} m, ${occupant ? `occupée par ${nomDe(occupant)}` : "libre"}${choisi ? ", choisie" : ""}`;
+    g.setAttribute("aria-label", etat);
+    const rond = document.createElementNS(ns, "circle"), texte = document.createElementNS(ns, "text"), bulle = document.createElementNS(ns, "title");
+    rond.setAttribute("r", "44");
     texte.setAttribute("dy", ".35em");
     texte.textContent = code;
-    repere.append(rond, texte);
-    if (occupant) {
-      const nom = document.createElementNS(ns, "title");
-      nom.textContent = occupant.prenom + " " + occupant.nom;
-      repere.append(nom);
-    }
-    groupe.append(repere);
-  }
-  const etat = $("[data-attribution-etat]");
-  const bouton = $("[data-valider-attribution]");
-  const contiguite = $("[data-contiguite-wrap]");
-  if (contiguite) contiguite.hidden = emplacementsSelectionnes.size < 2;
-  const validation = selectionCarte();
-  if (bouton) bouton.disabled = !validation.demande || !validation.codes.length || !validation.disponible || !validation.dimensionsOk || !validation.reglesJourOk || !validation.marchandiseOk || !validation.contiguiteVerifiee;
-  if (!etat) return;
-  if (!validation.demande) etat.textContent = "Choisissez une demande avant de sélectionner un repère.";
-  else if (!validation.codes.length) etat.textContent = "Demande choisie : " + validation.demande.prenom + " " + validation.demande.nom + ". Cliquez sur une place libre.";
-  else if (validation.places.length !== validation.codes.length) etat.textContent = "Une place sélectionnée n’est plus active dans l’inventaire. Actualisez avant de continuer.";
-  else if (!validation.disponible) etat.textContent = "Au moins une place est maintenant attribuée à une autre demande. Actualisez l’inventaire.";
-  else if (validation.types.length !== 1) etat.textContent = "Ne mélangez pas circuit et chapiteau dans une même attribution.";
-  else if (!validation.marchandiseOk) etat.textContent = "Le chapiteau est réservé aux collectionneurs : vérifiez le type de marchandise indiqué.";
-  else if (!validation.reglesJourOk) etat.textContent = validation.type === "Chapiteau"
-    ? "Le tarif chapiteau d’un jour est publié pour le samedi seulement. Pour dimanche, demandez un arbitrage du comité."
-    : "Une réservation d’un jour en circuit doit être placée uniquement dans J.";
-  else if (!validation.dimensionsOk) etat.textContent = validation.type === "Chapiteau"
-    ? "Sélection : " + metres(validation.largeur) + " m de table. Il faut au moins " + metres(validation.demande.facade) + " m de table."
-    : "Sélection : " + metres(validation.largeur) + " m de largeur. Il faut au moins " + metres(validation.demande.facade) + " m et " + metres(validation.demande.profondeur) + " m de profondeur sur chaque place.";
-  else if (validation.codes.length > 1 && !validation.contiguiteVerifiee) etat.textContent = "Dimensions couvertes (" + metres(validation.largeur) + " m). Vérifiez que les places sont côte à côte, puis cochez la confirmation.";
-  else etat.textContent = "Sélection compatible : " + validation.codes.join(", ") + " · " + metres(validation.largeur) + " m de largeur totale. Confirmez pour enregistrer.";
+    bulle.textContent = etat;
+    g.append(rond, texte, bulle);
+    return g;
+  }));
+
+  $("[data-nombre-places]").textContent = emplacements.length;
+  $("[data-inventaire]").replaceChildren(...emplacements.map((p) => {
+    const code = p.code.toUpperCase(), occupant = occupants.get(code);
+    const nom = d && !occupant && p.actif !== false ? el("button", { type: "button", className: "nom-demande", textContent: p.code, onclick: () => { basculer(code); $(".comite-choix").scrollIntoView({ block: "center" }); } }) : p.code;
+    return ligne([nom, el("small", {}, typePlace(p) === "Chapiteau" ? `${metres(p.largeur)} m de table` : `${metres(p.largeur)} sur ${metres(p.profondeur)} m`)],
+      [adresseDe(p), p.demo && el("small", {}, "Place inventée, pour les essais")],
+      occupant ? boutonNom(occupant) : p.actif === false ? "Hors service" : "Libre");
+  }));
+
+  const places = [...choisis].map((code) => emplacements.find((p) => p.code.toUpperCase() === code));
+  const souci = d && places.length ? empechement(d, places) : "";
+  const pareil = d && [...choisis].sort().join() === emplacementsDe(d).sort().join() && placee(d);
+  $("[data-contiguite-wrap]").hidden = choisis.size < 2 || pareil;
+  const valider = $("[data-valider-attribution]");
+  valider.hidden = !places.length || pareil;
+  valider.disabled = Boolean(souci);
+  valider.textContent = places.length > 1 ? "Attribuer ces places" : `Attribuer ${places[0]?.code ?? "cette place"}`;
+  $("[data-attribution-etat]").textContent = !d ? "Choisissez une demande, ou cliquez sur une place pour voir qui l'occupe."
+    : !places.length ? suggestions.length ? `${taille(d)}. Prenez une de ces places, ou cliquez sur le plan.` : "Aucune place libre ne convient seule. Choisissez deux places côte à côte."
+    : pareil ? `${nomDe(d)} a déjà ${places.length > 1 ? "ces places" : "cette place"}. Cliquez dessus pour en changer.`
+    : souci || `${places.map((p) => p.code).join(", ")} : ${euros(estimer(d, places))}.`;
 }
+
+// ---------- Paiements ----------
 function afficherPaiements() {
-  const corps = $("[data-paiements]");
-  if (!corps) return;
-  const lignes = demandes.filter((d) => ["a_payer", "paye", "place"].includes(d.statut) || (emplacementAttribue(d) && ["recu", "incomplet"].includes(d.statut)));
-  corps.replaceChildren(...lignes.map((d) => {
-    const tr = document.createElement("tr");
-    const action = Object.assign(document.createElement("button"), { type: "button", className: "bouton petit", textContent: d.statut === "paye" || d.statut === "place" ? "Confirmer / renvoyer" : d.statut === "a_payer" ? "Ouvrir l’appel de paiement" : "Vérifier avant paiement" });
-    action.addEventListener("click", () => ouvrir(d));
-    const estimation = estimer(d, placesDeDemande(d));
-    const cellules = [d.numero, d.prenom + " " + d.nom, d.montant == null ? (estimation == null ? "À calculer / vérifier" : (placesDeDemande(d).some((p) => typePlace(p) === "Chapiteau") ? "Estimation chapiteau · " : "Estimation circuit · ") + euros(estimation)) : euros(d.montant), [d.zone, d.emplacement].filter(Boolean).join(" · ") || "Aucun emplacement", d.statut === "paye" ? "Reçu le " + (d.paye_le ? jourCourt(d.paye_le) : "date non renseignée") : r.statuts[d.statut]];
-    for (const valeur of cellules) { const td = document.createElement("td"); td.textContent = valeur; tr.append(td); }
-    const td = document.createElement("td"); td.append(action); tr.append(td);
-    return tr;
+  const suivies = demandes.filter((d) => (d.statut !== "annule" && placee(d) && d.montant != null) || d.recu > 0);
+  const recuDe = (d) => d.recu ?? (estPayee(d) ? d.montant : 0);
+  const somme = (valeur) => euros(suivies.reduce((total, d) => total + valeur(d), 0));
+  $('[data-total="recu"]').textContent = somme(recuDe);
+  $('[data-total="reste"]').textContent = somme((d) => d.statut === "annule" ? 0 : Math.max(0, (d.montant ?? 0) - recuDe(d)));
+  $("[data-paiements]").replaceChildren(...suivies.sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((d) =>
+    ligne([boutonNom(d), el("small", {}, d.emplacement || "Sans place")],
+      [euros(d.montant), d.recu > 0 && d.recu !== d.montant && el("small", {}, `Reçu : ${euros(d.recu)}`)], pastille(d))));
+  $("[data-releve]").hidden = !sheet;
+  $("[data-a-classer]").hidden = !operations.length;
+  $("[data-operations]").replaceChildren(...operations.map((o) => {
+    // Le classeur cite parfois une seule demande possible dans sa remarque : elle est choisie d'avance.
+    const cites = [...new Set(o.remarque.match(/\d{6}-\d{3,}/g))];
+    const probable = o.numero || (cites.length === 1 ? cites[0] : "");
+    const select = el("select", { ariaLabel: "Demande payée par ce virement" }, new Option("Choisir une demande…", ""),
+      ...actives().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((d) => new Option(`${nomDe(d)}, ${d.numero}, ${d.montant == null ? "montant à fixer" : `reste ${euros(d.reste)}`}`, d.numero, false, d.numero === probable)));
+    return el("li", {},
+      el("div", {}, el("h3", {}, `${euros(o.montant)}, ${o.de || "sans nom"}`), el("p", {}, `${o.date ? `Le ${jour(o.date)}. ` : ""}${o.communication}`), o.remarque && el("p", {}, o.remarque)),
+      el("div", {}, select, el("p", { className: "boutons" }, boutonPour("C'est ce paiement", (b) => select.value ? agir(b, () => serveur.classer(o.id, select.value), "Paiement vérifié.") : select.focus()))));
   }));
 }
-
-function afficherInventaire() {
-  const corps = $("[data-inventaire]");
-  if (!corps) return;
-  const codesOccupes = new Set(demandes.filter((d) => d.statut !== "annule").flatMap(emplacementsDe));
-  corps.replaceChildren(...emplacements.map((p) => {
-    const tr = document.createElement("tr");
-    const type = typePlace(p);
-    const dimensions = type === "Chapiteau" ? metres(p.largeur) + " m de table" : metres(p.largeur) + " × " + metres(p.profondeur) + " m";
-    const valeurs = [p.code, p.zone, type, [p.rue, p.adresse].filter(Boolean).join(" "), dimensions,
-      p.description || "Description non renseignée", codesOccupes.has(String(p.code).toUpperCase()) ? "Attribué" : "Libre", p.demo ? "Démo fictive" : "À confirmer"];
-    for (const valeur of valeurs) { const td = document.createElement("td"); td.textContent = valeur; tr.append(td); }
-    return tr;
-  }));
-}
-
-function afficher() {
-  const visibles = choisies();
-  const actives = demandes.filter((d) => d.statut !== "annule");
-  const indicateurs = {
-    a_attribuer: actives.filter((d) => !emplacementAttribue(d)).length,
-    attribuees: actives.filter(emplacementAttribue).length,
-    pretes: actives.filter(preteAPayer).length,
-    payees: actives.filter((d) => d.statut === "paye" || Boolean(d.paye_le)).length,
-  };
-  for (const [nom, valeur] of Object.entries(indicateurs)) $(`[data-indicateur="${nom}"]`).textContent = String(valeur);
-  afficherEmplacements();
-  afficherInventaire();
-  afficherPaiements();
-  const lignes = visibles.map((d) => {
-    const tr = document.createElement("tr");
-    const bouton = Object.assign(document.createElement("button"), { type: "button", textContent: d.numero });
-    bouton.addEventListener("click", () => ouvrir(d));
-    const statut = Object.assign(document.createElement("span"), { className: "pastille pastille-" + d.statut, textContent: r.statuts[d.statut] });
-    const dimensions = metres(d.facade) + " × " + metres(d.profondeur) + " m · " + r.jours[d.jours];
-    const preferences = [
-      zonesDemandees(d).length ? "Zones : " + zonesDemandees(d).join(", ") : "",
-      emplacementsSouhaites(d).length ? "Codes : " + emplacementsSouhaites(d).join(", ") : "",
-    ].filter(Boolean).join(" · ") || "Aucune préférence";
-    const attribution = emplacementAttribue(d) ? d.zone + " · " + d.emplacement + (correspondanceEmplacements(d) ? " · demandé" : "") : "À attribuer";
-    const calcul = d.montant == null ? estimer(d, placesDeDemande(d)) : d.montant;
-    const estime = calcul;
-    const montant = d.montant == null ? (estime == null ? "À arbitrer" : (placesDeDemande(d).some((p) => typePlace(p) === "Chapiteau") ? "Est. " : "Est. circuit ") + euros(estime)) : euros(d.montant);
-    const cases = [bouton, d.prenom + " " + d.nom, prioriteInfo(d).libelle + " · " + dateReceptionAffichee(d), dimensions, preferences, attribution, montant, statut];
-    tr.append(...cases.map((c) => { const td = document.createElement("td"); td.append(c); return td; }));
-    return tr;
-  });
-  $("tbody", liste).replaceChildren(...lignes);
-  $(".vide", liste).hidden = lignes.length > 0;
-  $("[data-exporter]", liste).disabled = !lignes.length;
-  $(".compte", liste).textContent = `${lignes.length} ${lignes.length > 1 ? "demandes" : "demande"}`;
-  const recu = (d) => d.statut === "paye" || (d.statut !== "annule" && d.paye_le);
-  const attendu = (d) => ["a_payer", "place"].includes(d.statut) && !recu(d);
-  const total = (lesquelles) => euros(visibles.filter(lesquelles).reduce((somme, d) => somme + (d.montant ?? 0), 0));
-  $(".totaux", liste).textContent = `À recevoir : ${total(attendu)}. Reçu : ${total(recu)}.`;
-}
-
-async function charger() {
-  try {
-    demandes = await serveur.lister();
-    if (r.serveur) emplacements = await serveur.listerEmplacements();
-  } catch (e) {
-    if (e.code !== 401) { erreur.textContent = `La liste ne s'est pas chargée. ${e.message}`; return; }
-    return deconnecter(sessionStorage.getItem(SESSION) ? "Votre session est terminée. Reconnectez-vous." : "");
-  }
+$("[data-fichier-releve]").addEventListener("change", async (e) => {
+  const [fichier] = e.target.files;
+  if (!fichier) return;
+  const bilan = $("[data-bilan]");
+  bilan.hidden = false;
+  bilan.textContent = "Lecture du relevé…";
+  e.target.disabled = true;
   erreur.textContent = "";
-  const annees = [...new Set([edition, ...demandes.map((d) => d.edition)])].sort((a, b) => b - a);
-  const choix = $('.comite-outils [name="edition"]');
-  const avant = choix.value || String(edition);
-  choix.replaceChildren(...annees.map((a) => new Option(a, a, false, String(a) === avant)));
-  connexion.hidden = true;
-  nouveau.hidden = true;
-  liste.hidden = false;
-  afficher();
-  afficherVue(location.hash.slice(1));
-}
+  try {
+    const octets = await fichier.arrayBuffer();
+    let texte = new TextDecoder("utf-8").decode(octets);
+    if (texte.includes("\ufffd")) texte = new TextDecoder("windows-1252").decode(octets);
+    const reponse = await serveur.releve(texte, fichier.name.slice(0, 100));
+    bilan.textContent = reponse.bilan;
+    recevoir(reponse.etat);
+  } catch (x) {
+    bilan.hidden = true;
+    if (x.code === 401) deconnecter("Votre session est terminée. Reconnectez-vous, puis redonnez le relevé.");
+    else erreur.textContent = `Le relevé n'a pas été lu. ${x.message}`;
+  }
+  e.target.disabled = false;
+  e.target.value = "";
+});
 
-function deconnecter(message = "") {
-  sessionStorage.removeItem(SESSION);
-  demandes = [];
-  if (fiche.open) fiche.close();
-  $("tbody", liste).replaceChildren();
-  liste.hidden = true;
-  nouveau.hidden = true;
-  connexion.hidden = false;
-  erreur.textContent = message;
-}
-
-// ---------- Fiche d'une demande ----------
+// ---------- Fiche ----------
+const etroit = matchMedia("(max-width: 899px)");
+/** Ouvre une demande dans la liste où elle se trouve. Sur un téléphone, elle prend tout l'écran. */
 function ouvrir(d) {
+  if (!d) return;
+  $("details", fiche).open = false;
+  $(".erreur", fiche).textContent = "";
   ouverte = d;
-  demandeChoisie = d.numero;
-  emplacementsSelectionnes = new Set(emplacementsDe(d));
-  if ($("[data-confirmer-contiguite]")) $("[data-confirmer-contiguite]").checked = false;
-  afficherEmplacements();
-  $("h2", suivi).textContent = `${d.numero}, ${d.prenom} ${d.nom}`;
-  const lien = (href, textContent) => Object.assign(document.createElement("a"), { href, textContent });
-  const lignes = [
-    ["Reçue le", quand(d.recue_le)],
-    ["Priorité", prioriteInfo(d).libelle + " — " + prioriteInfo(d).detail],
-    ["Emplacements spécifiques demandés", d.emplacements_souhaites],
-    ["Adresse", `${d.rue} ${d.numero_maison}, ${d.code_postal} ${d.localite}`],
-    ["GSM", lien(`tel:${d.gsm.replace(/[^\d+]/g, "")}`, d.gsm)],
-    ["Téléphone", d.telephone],
-    ["E-mail", lien(`mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(`Brocante de Temploux, demande ${d.numero}`)}`, d.email)],
-    ["TVA", d.tva],
-    ["Vend", [r.genres[d.genre], d.collections].filter(Boolean).join(" : ")],
-    ["Stand", `${metres(d.facade)} m de façade sur ${metres(d.profondeur)} m, ${r.jours[d.jours].toLowerCase()}`],
-    ["Zones voulues", d.circuits],
-    ["Laissez-passer", String(d.laissez_passer)],
-    ["Remarques", d.remarque],
-  ].filter(([, v]) => v);
-  $("dl", suivi).replaceChildren(...lignes.flatMap(([titre, v]) => {
-    const dt = Object.assign(document.createElement("dt"), { textContent: titre });
-    const dd = document.createElement("dd");
-    dd.append(v);
-    return [dt, dd];
-  }));
-  const zone = suivi.elements.zone;
-  const options = [...zone.options].slice(1);
-  const voulues = zonesDemandees(d);
-  options.sort((a, b) => Number(voulues.includes(b.value)) - Number(voulues.includes(a.value)));
-  zone.replaceChildren(zone.options[0], ...options);
-  const aideZone = $("#aide-zone");
-  aideZone.textContent = voulues.length ? `Zones demandées : ${voulues.join(", ")}. Les zones correspondantes sont proposées en premier.` : "Aucune zone préférée indiquée.";
-  for (const nom of ["situation", "statut", "zone", "emplacement", "montant", "paiement_demande_le", "paye_le", "note"]) suivi.elements[nom].value = d[nom] ?? "";
-  $(".estime", suivi).textContent = detailTarif(d, placesDeDemande(d));
-  $(".erreur", suivi).textContent = "";
-  preparerPaiement(d);
-  fiche.showModal();
+  if (etapeChoisie && etape(d) !== etapeChoisie) etapeChoisie = "";
+  if (!choisies().includes(d)) {
+    for (const nom of ["cherche", "situation", "zone_demandee"]) $(`.comite-liste [name="${nom}"]`).value = "";
+    $('.comite-liste [name="edition"]').value = d.edition;
+  }
+  afficherDemandes();
+  afficherVue("demandes");
+  if (!contenu.classList.contains("fiche-ouverte")) {
+    contenu.classList.add("fiche-ouverte");
+    if (etroit.matches) history.pushState({ fiche: true }, "");
+  }
   fiche.scrollTop = 0;
+  if (etroit.matches) { scrollTo(0, 0); $("h2", fiche).focus(); } else $(`[data-numero="${d.numero}"]`)?.focus();
+}
+/** Sur un téléphone, revient à la liste. */
+function fermerFiche() {
+  contenu.classList.remove("fiche-ouverte");
+  if (history.state?.fiche) history.back();
+}
+addEventListener("popstate", () => contenu.classList.remove("fiche-ouverte"));
+function afficherFiche(places) {
+  const d = ouverte;
+  $("[data-fiche-pleine]").hidden = !d;
+  $("[data-fiche-vide]").hidden = Boolean(d);
+  for (const b of $$("[data-numero]")) { if (b.dataset.numero === d?.numero) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
+  if (!d) return viderFiche();
+  $("h2", fiche).textContent = nomDe(d);
+  $("[data-sous-titre]", fiche).textContent = `Demande ${d.numero}${d.recue_le ? `, reçue le ${jour(d.recue_le)}` : ""}`;
+  $("[data-chemin]", fiche).replaceChildren(...(etape(d) === "annulee" ? [] : cheminDe(d)));
+  $("[data-suite-fiche]", fiche).replaceChildren(...suiteDe(d, places.get(d.numero)));
+  const lien = (href, textContent) => el("a", { href, textContent });
+  const { libelle, detail } = prioriteInfo(d);
+  const groupes = [
+    ["Le stand", [
+      ["Taille", mesure(d)], ["Jours", joursDe(d)],
+      ["Vend", [r.genres[d.genre], d.collections].filter(Boolean).join(" : ")],
+      ["Zones voulues", zonesDemandees(d).join(", ") || d.circuits], ["Places voulues", emplacementsSouhaites(d).join(", ")],
+      ["Laissez-passer", d.laissez_passer != null && String(d.laissez_passer)],
+      ["Priorité", `${prioriteInfo(d).rang > 9 ? libelle : priorite(d)}. ${detail}`],
+      ["Remarque", d.remarque], ["Note du comité", d.note],
+    ]],
+    ["L'exposant", [
+      ["GSM", d.gsm && lien(`tel:${d.gsm.replace(/[^\d+]/g, "")}`, d.gsm)], ["Téléphone", d.telephone],
+      ["E-mail", lien(`mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(`Brocante de Temploux, demande ${d.numero}`)}`, d.email)],
+      ["Adresse", `${[d.rue, d.numero_maison].filter(Boolean).join(" ")}, ${d.code_postal} ${d.localite}`], ["TVA", d.tva],
+    ]],
+    ["L'argent", [
+      ["Montant", d.montant != null && `${euros(d.montant)}${d.recu > 0 ? `, reçu ${euros(d.recu)}` : ""}`],
+      ["Communication", communication(d.numero)], ["Payé le", d.paye_le && jour(d.paye_le)],
+    ]],
+  ];
+  $("[data-details]", fiche).replaceChildren(...groupes.map(([titre, infos]) => el("section", {}, el("h3", {}, titre),
+    el("dl", {}, ...infos.filter(([, v]) => v).flatMap(([nom, v]) => [el("dt", { textContent: nom }), el("dd", {}, v)])))));
+  // Avec le Google Sheet, « Payé » vient de l'argent reçu, pas d'un choix à la main.
+  for (const o of suivi.elements.statut.options) o.hidden = o.disabled = Boolean(sheet) && ["paye", "place"].includes(o.value) && d.statut !== o.value;
+  for (const nom of ["situation", "statut", "montant", "note"]) suivi.elements[nom].value = d[nom] ?? "";
+  $("#estime").textContent = detailTarif(d, placesDeDemande(d));
+  $("[data-liberer]", fiche).hidden = !d.emplacement && !d.zone;
+  $("[data-annuler-recu]", fiche).hidden = !d.note_page;
+  $("[data-annuler-demande]", fiche).hidden = d.statut === "annule";
+}
+/** Rien de personnel ne reste dans la page quand aucune demande n'est ouverte. */
+function viderFiche() {
+  for (const bloc of [$("h2", fiche), $("[data-sous-titre]"), $("[data-chemin]"), $("[data-suite-fiche]"), $("[data-details]"), $("#estime")]) bloc.replaceChildren();
+  suivi.reset();
+}
+suivi.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const v = Object.fromEntries(new FormData(suivi));
+  // Seuls les champs changés partent, pour ne pas écraser le travail d'un collègue.
+  const valeurs = { ...v, montant: v.montant === "" ? null : Number(v.montant) };
+  if (valeurs.statut === "paye" && ouverte.statut !== "paye") valeurs.paye_le = aujourdhui();
+  const changements = Object.fromEntries(Object.entries(valeurs).filter(([nom, x]) => x !== (ouverte[nom] ?? (nom === "montant" ? null : ""))));
+  if (!Object.keys(changements).length) { $("details", fiche).open = false; return; }
+  if (await agir($("[type=submit]", suivi), () => modifier(ouverte, changements), "Modification enregistrée.")) $("details", fiche).open = false;
+});
+$("[data-liberer]").addEventListener("click", (e) => {
+  if (demandeeLe(ouverte) && !confirm("Le paiement de cette place a déjà été demandé. Retirer la place quand même ?")) return;
+  agir(e.target, () => modifier(ouverte, { zone: "", emplacement: "", contiguite_confirmee: false, montant: null, ...(ouverte.statut !== "incomplet" && { statut: "recu" }) }), "Place retirée.");
+});
+$("[data-annuler-recu]").addEventListener("click", (e) => {
+  if (confirm("Effacer le dernier paiement noté par le comité pour cette demande ?")) agir(e.target, () => serveur.annulerRecu(ouverte.numero), "Paiement effacé.");
+});
+$("[data-annuler-demande]").addEventListener("click", (e) => {
+  if (confirm(`Annuler la demande de ${nomDe(ouverte)} ? Sa place redevient libre. Vous pourrez la rétablir.`)) agir(e.target, () => modifier(ouverte, { statut: "annule" }), "Demande annulée");
+});
+$("[data-supprimer]").addEventListener("click", async (e) => {
+  if (!confirm(`Effacer pour toujours la demande ${ouverte.numero} de ${nomDe(ouverte)} ? Pour un désistement, choisissez plutôt « Annuler la demande ».`)) return;
+  await agir(e.target, () => serveur.supprimer(ouverte.numero), "Demande effacée.");
+});
+$("[data-pdf]").addEventListener("click", (e) => agir(e.target, async () => {
+  const { remplirPdf } = await import("./pdf-stand.js");
+  telecharger(await remplirPdf(ouverte, pdf[ouverte.langue]));
+  return false;
+}));
+function telecharger(fichier) {
+  const lien = el("a", { href: URL.createObjectURL(fichier), download: fichier.name });
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
 }
 
-// Une fois la demande acceptée et son montant enregistré, le PDF et l'e-mail sont prêts, dans la langue de l'exposant.
-const aujourdhui = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date());
+// ---------- E-mails ----------
 const remplir = (texte, valeurs) => texte.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] ?? tout);
 const pagePaiement = (d) => lienPaiement(new URL(paiement.pages[d.langue], location.href).href, d);
 
@@ -406,36 +600,93 @@ async function pdfPaiement(d) {
   t.jours = Object.fromEntries(Object.entries(paiement.document.jours).map(([nom, v]) => [nom, v[d.langue]]));
   return creerPdfPaiement(d, { t, ...paiement });
 }
+/** Avec Baserow, la confirmation part en texte simple de la messagerie du comité. */
+const mailConfirmation = (d) => ({
+  objet: `Brocante de Temploux : paiement reçu et place confirmée, demande ${d.numero}`,
+  texte: `Bonjour ${d.prenom},\n\nNous avons bien reçu votre paiement pour la Brocante de Temploux. Votre place est réservée : zone ${d.zone}, emplacement ${d.emplacement}.\n\nÀ bientôt,\nLe comité de la Brocante de Temploux`,
+});
 
-function preparerPaiement(d) {
-  const bloc = $(".demander-paiement", suivi);
-  bloc.hidden = !["a_payer", "paye", "place"].includes(d.statut) || !montantValable(d.montant);
-  if (bloc.hidden) return;
-  const { html } = mailPaiement(d);
-  $(".reference", bloc).textContent = communication(d.numero);
-  $("[data-confirmation-paiement]", fiche).hidden = d.statut !== "paye" && d.statut !== "place";
-  $(".copie-etat", bloc).textContent = "";
-  $("[data-a-envoyer]", bloc).hidden = $("[data-paye]", bloc).hidden = d.statut !== "a_payer";
-  $("[data-voir]", bloc).href = pagePaiement(d);
-  $(".apercu-mail", bloc).srcdoc = html;
-}
-
-function telecharger(fichier) {
-  const lien = Object.assign(document.createElement("a"), { href: URL.createObjectURL(fichier), download: fichier.name });
-  lien.click();
-  setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
-}
-
-async function agir(bouton, action) {
-  bouton.disabled = true;
+let envoi = null; // { d, type, mail } : l'e-mail montré dans la fenêtre
+/** Montre l'e-mail avant tout envoi. */
+async function ouvrirCourrier(bouton, d, type) {
+  const automatique = sheet || (r.envoi_automatique && type === "demande");
+  envoi = { d, type, automatique };
+  const pret = $("[data-courrier-pret]", courrier), attente = $("[data-prepare]", courrier), envoyer = $("[data-courrier-envoyer]", courrier);
+  $("h2", courrier).textContent = COURRIERS[type].titre;
+  $(".erreur", courrier).textContent = "";
+  pret.hidden = true;
+  attente.hidden = !sheet;
+  courrier.showModal();
   try {
-    await action();
+    const mail = sheet ? await serveur.voirCourrier(d.numero, type) : type === "confirmation" ? mailConfirmation(d) : mailPaiement(d);
+    if (envoi?.d !== d || envoi.type !== type) return; // la fenêtre montre déjà autre chose
+    envoi.mail = mail;
+    const bloque = sheet && type !== "confirmation" && !sheet.compte_valable;
+    $("[data-courrier-a]", courrier).textContent = d.email;
+    $("[data-courrier-objet]", courrier).textContent = mail.objet;
+    $(".apercu-mail", courrier).srcdoc = mail.html ?? `<pre style="font:16px/1.6 sans-serif;white-space:pre-wrap">${mail.texte.replace(/[&<]/g, (c) => c === "&" ? "&amp;" : "&lt;")}</pre>`;
+    envoyer.textContent = automatique ? "Envoyer" : "Ouvrir dans ma messagerie";
+    envoyer.disabled = bloque;
+    $("[data-courrier-fait]", courrier).hidden = Boolean(automatique);
+    $("[data-courrier-aide]", courrier).textContent = bloque ? "L'envoi est bloqué : le compte bancaire de la brocante manque encore."
+      : automatique ? "" : type === "demande" ? "L'e-mail est copié et le PDF se télécharge. Dans votre messagerie : collez (⌘ V ou Ctrl + V), joignez le PDF, envoyez. Puis cliquez sur « C'est envoyé »." : "Votre messagerie s'ouvre avec le message prêt. Envoyez-le, puis cliquez sur « C'est envoyé ».";
+    pret.hidden = false;
   } catch (e) {
-    if (e.code === 401) deconnecter("Votre session est terminée. Reconnectez-vous : la dernière modification n'est pas enregistrée.");
-    else $(".erreur", suivi).textContent = `Cela n'a pas marché. ${e.message}`;
+    if (e.code === 401) deconnecter("Votre session est terminée. Reconnectez-vous.");
+    else $(".erreur", courrier).textContent = `L'e-mail n'a pas pu être préparé. ${e.message}`;
   }
-  bouton.disabled = false;
+  attente.hidden = true;
 }
+$("[data-courrier-envoyer]").addEventListener("click", async (e) => {
+  const { d, type, mail, automatique } = envoi;
+  if (sheet) {
+    if (await agir(e.target, () => serveur.courrier(d.numero, type), COURRIERS[type].fait)) courrier.close();
+    return;
+  }
+  const fait = await agir(e.target, async () => {
+    if (type === "demande" && d.statut !== "a_payer") await modifier(d, { statut: "a_payer" });
+    if (automatique) {
+      if (!await serveur.envoyerPaiement(d.numero, { ...mail, fichier: await pdfPaiement(d) })) throw new Error("Le serveur n'est pas encore réglé pour envoyer des e-mails.");
+      return;
+    }
+    let copie = false;
+    if (mail.html) {
+      // Un site ne peut ouvrir la messagerie qu'avec du texte simple : l'e-mail mis en forme se colle.
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([mail.html], { type: "text/html" }), "text/plain": new Blob([mail.texte], { type: "text/plain" }) })]);
+        copie = true;
+      } catch { /* le texte simple sera déjà dans le message */ }
+      telecharger(await pdfPaiement(d));
+    }
+    location.href = `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(mail.objet)}${copie ? "" : `&body=${encodeURIComponent(mail.texte.replace(/\n/g, "\r\n"))}`}`;
+  });
+  if (fait && automatique) { courrier.close(); dire(COURRIERS[type].fait); }
+});
+$("[data-courrier-fait]").addEventListener("click", async (e) => {
+  const { d, type } = envoi;
+  const changements = type === "confirmation" ? { statut: "place" } : { statut: "a_payer", paiement_demande_le: aujourdhui() };
+  if (await agir(e.target, () => modifier(d, changements), COURRIERS[type].fait)) courrier.close();
+});
+
+// ---------- Paiement reçu ----------
+function ouvrirRecu(d) {
+  const f = $("form", recu);
+  recu.dataset.numero = d.numero;
+  $("[data-recu-qui]", recu).textContent = `${nomDe(d)}, demande ${d.numero}. ${euros(d.reste ?? d.montant)} attendus.`;
+  $(".erreur", recu).textContent = "";
+  f.reset();
+  f.elements.montant.value = d.reste ?? d.montant;
+  f.elements.date.value = f.elements.date.max = aujourdhui();
+  for (const bloc of $$("[data-seulement-sheet]", recu)) bloc.hidden = !sheet;
+  recu.showModal();
+}
+$("form", recu).addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const { montant, date, moyen } = Object.fromEntries(new FormData(e.target));
+  const numero = recu.dataset.numero;
+  if (await agir($("[type=submit]", recu), () => sheet ? serveur.recu(numero, { montant: Number(montant), date, moyen })
+    : serveur.modifier(numero, { statut: "paye", paye_le: date }), "Paiement enregistré.")) recu.close();
+});
 
 // ---------- Export Excel ----------
 const heureExcel = (d) => { // Excel ne connaît pas les fuseaux : on lui donne l'heure affichée ici.
@@ -444,15 +695,15 @@ const heureExcel = (d) => { // Excel ne connaît pas les fuseaux : on lui donne 
 };
 const COLONNES = [
   ["Numéro", 13, (d) => d.numero], ["Reçue le", 17, (d) => heureExcel(d.recue_le), "dd/mm/yyyy hh:mm"], ["Année", 8, (d) => d.edition],
-  ["Statut", 12, (d) => r.statuts[d.statut]], ["Type", 21, (d) => r.types[d.situation].titre], ["Priorité", 30, (d) => prioriteInfo(d).libelle],
+  ["Statut", 12, (d) => r.statuts[d.statut]], ["Étape", 24, (d) => ETAPES[etape(d)]], ["Type", 21, (d) => r.types[d.situation]?.titre], ["Priorité", 30, (d) => prioriteInfo(d).libelle],
   ["Nom", 18, (d) => d.nom], ["Prénom", 16, (d) => d.prenom], ["Rue", 26, (d) => d.rue], ["N°", 8, (d) => d.numero_maison],
   ["Code postal", 12, (d) => d.code_postal], ["Localité", 18, (d) => d.localite], ["GSM", 17, (d) => d.gsm], ["Téléphone", 17, (d) => d.telephone],
   ["E-mail", 28, (d) => d.email], ["TVA", 18, (d) => d.tva], ["Langue", 8, (d) => d.langue.toUpperCase()],
   ["Vend", 13, (d) => r.genres[d.genre]], ["Collections", 28, (d) => d.collections], ["Jours", 12, (d) => r.jours[d.jours]],
   ["Façade (m)", 11, (d) => d.facade], ["Profondeur (m)", 14, (d) => d.profondeur], ["Surface (m²)", 12, (d) => d.facade * d.profondeur],
   ["Zones voulues", 14, (d) => d.circuits], ["Zone", 7, (d) => d.zone], ["Emplacement", 13, (d) => d.emplacement],
-  ["Laissez-passer", 14, (d) => d.laissez_passer], ["Estimation (€)", 14, estimer, "#,##0.00"], ["Montant (€)", 12, (d) => d.montant, "#,##0.00"], ["Communication", 22, (d) => communication(d.numero)],
-  ["Paiement demandé le", 19, (d) => d.paiement_demande_le && new Date(d.paiement_demande_le), "dd/mm/yyyy"], ["Payé le", 12, (d) => d.paye_le && new Date(d.paye_le), "dd/mm/yyyy"],
+  ["Laissez-passer", 14, (d) => d.laissez_passer], ["Estimation (€)", 14, (d) => estimer(d, placesDeDemande(d)), "#,##0.00"], ["Montant (€)", 12, (d) => d.montant, "#,##0.00"], ["Reçu (€)", 12, (d) => d.recu, "#,##0.00"], ["Communication", 22, (d) => communication(d.numero)],
+  ["Paiement demandé le", 19, (d) => demandeeLe(d) && new Date(demandeeLe(d)), "dd/mm/yyyy"], ["Payé le", 12, (d) => d.paye_le && new Date(d.paye_le), "dd/mm/yyyy"],
   ["Remarques", 40, (d) => d.remarque], ["Note du comité", 40, (d) => d.note],
 ];
 async function exporter() {
@@ -471,323 +722,170 @@ async function exporter() {
   }).toFile(`reservations-temploux-${filtre("edition")}-au-${jour}.xlsx`);
 }
 
-// Propositions calculées à la demande : seule la validation écrit dans Baserow.
-async function calculerPlacements() {
-  const cible = $("[data-propositions]");
-  const bouton = $("[data-calculer-placements]");
-  bouton.disabled = true;
-  cible.textContent = "Calcul des propositions…";
+// ---------- Affichage ----------
+const VUES = ["demandes", "places", "paiements"];
+let vue = "";
+function marquerMenu() {
+  const marquer = (e, oui) => { if (oui) e.setAttribute("aria-current", "page"); else e.removeAttribute("aria-current"); };
+  for (const lien of $$("[data-vue]")) marquer(lien, lien.dataset.vue === vue);
+  for (const b of $$("[data-etape]")) marquer(b, vue === "demandes" && b.dataset.etape === etapeChoisie);
+}
+function afficherVue(nom) {
+  vue = VUES.includes(nom) ? nom : VUES[0];
+  contenu.dataset.montre = vue;
+  if (vue !== "demandes" && contenu.classList.contains("fiche-ouverte")) {
+    contenu.classList.remove("fiche-ouverte");
+    history.replaceState(null, "");
+  }
+  for (const section of $$("[data-page]")) section.hidden = section.dataset.page !== vue;
+  marquerMenu();
+  history.replaceState(history.state, "", `#${vue}`);
+}
+function afficher() {
+  const annees = [...new Set([edition, ...demandes.map((d) => d.edition)])].sort((a, b) => b - a);
+  const choix = $('.comite-liste [name="edition"]');
+  const avant = choix.value || String(edition);
+  choix.replaceChildren(...annees.map((a) => new Option(a, a, false, String(a) === avant)));
+  $("[data-compte-absent]").hidden = !sheet || sheet.compte_valable;
+  afficherDemandes();
+  afficherPlaces();
+  afficherPaiements();
+}
+async function charger() {
+  $("[data-chargement]").hidden = false;
+  erreur.textContent = "";
   try {
-    const { calculerPropositions } = await import("./placer-comite.js");
-    const propositions = calculerPropositions(demandes, emplacements, prioriteInfo, recommanderEmplacements, estimer);
-    if (!propositions.length) { cible.textContent = "Toutes les demandes actives ont déjà un emplacement attribué."; return; }
-    const table = document.createElement("table");
-    table.className = "placement-tableau";
-    const thead = document.createElement("thead");
-    const trh = document.createElement("tr");
-    for (const titre of ["Demande", "Priorité", "Proposition", "Critères respectés", "Écarts / à vérifier", "Calcul du montant", "Validation"]) {
-      const th = document.createElement("th"); th.textContent = titre; trh.append(th);
+    recevoir(await serveur.ouvrir());
+    for (const f of $$(".connexion")) f.hidden = true;
+    contenu.hidden = false;
+    $(".comite").classList.add("ouvert");
+    $("[data-reessayer]").hidden = true;
+    afficherVue(location.hash.slice(1));
+  } catch (e) {
+    if (e.code === 401) deconnecter(lireSession() ? "Votre session est terminée. Reconnectez-vous." : "");
+    else {
+      erreur.textContent = `La liste ne s'est pas chargée. ${e.message}`;
+      $("[data-reessayer]").hidden = false;
     }
-    thead.append(trh); table.append(thead);
-    const tbody = document.createElement("tbody");
-    for (const p of propositions) {
-      const tr = document.createElement("tr");
-      const respectes = p.criteres?.filter((critere) => critere.respecte).map((critere) => critere.libelle) ?? [];
-      const ecarts = p.criteres?.filter((critere) => !critere.respecte).map((critere) => critere.libelle) ?? [];
-      const adresse = p.place ? [p.place.rue, p.place.adresse].filter(Boolean).join(" ") : "";
-      const valeurs = [
-        p.demande.numero + " · " + p.demande.prenom + " " + p.demande.nom,
-        p.priorite + (p.prioriteDetail ? " — " + p.prioriteDetail : ""),
-        p.place ? p.place.code + " · " + adresse + " · Zone " + p.place.zone : (p.erreur || "Aucune place disponible"),
-        p.place ? (respectes.length ? respectes.join("; ") : "Aucun critère préférentiel indiqué") : "Aucune proposition",
-        p.place ? (ecarts.length ? ecarts.join("; ") : "Aucun écart parmi les critères renseignés") : "À examiner manuellement",
-        p.montant == null ? "À calculer / vérifier" : detailTarif(p.demande, p.place ? [p.place] : []),
-      ];
-      for (const valeur of valeurs) { const td = document.createElement("td"); td.textContent = valeur; tr.append(td); }
-      const td = document.createElement("td");
-      const valider = Object.assign(document.createElement("button"), { type: "button", className: "bouton petit", textContent: "Valider cette proposition", disabled: !p.place || p.montant == null });
-      valider.addEventListener("click", async () => {
-        valider.disabled = true;
-        try {
-          await charger();
-          const demandeActuelle = demandes.find((d) => d.numero === p.demande.numero);
-          const placeActuelle = emplacements.find((x) => String(x.code).toUpperCase() === String(p.place.code).toUpperCase());
-          const occupee = demandes.some((d) => d.numero !== p.demande.numero && d.statut !== "annule" && emplacementsDe(d).includes(String(p.place.code).toUpperCase()));
-          if (!demandeActuelle || emplacementAttribue(demandeActuelle)) throw new Error("La demande a changé depuis le calcul. Recalculez les propositions.");
-          if (!placeActuelle || placeActuelle.actif === false || occupee) throw new Error("Cette place n’est plus disponible. Actualisez puis recalculez.");
-          const typeActuel = typePlace(placeActuelle);
-          if (typeActuel === "Chapiteau" && !["collections", "les_deux"].includes(demandeActuelle.genre)) throw new Error("Le chapiteau est réservé aux collectionneurs.");
-          if (demandeActuelle.jours !== "deux_jours" && (typeActuel === "Chapiteau" ? demandeActuelle.jours !== "samedi" : String(placeActuelle.zone).toUpperCase() !== "J")) throw new Error(typeActuel === "Chapiteau" ? "Le tarif chapiteau d’un jour est publié pour le samedi seulement." : "Une réservation d’un jour en circuit doit rester dans J.");
-          if (Number(placeActuelle.largeur) < Number(demandeActuelle.facade) || (typeActuel === "Circuit" && Number(placeActuelle.profondeur) < Number(demandeActuelle.profondeur))) throw new Error("Les dimensions ne correspondent plus à la demande.");
-          const montant = estimer(demandeActuelle, [placeActuelle]);
-          if (montant == null) throw new Error("Le montant ne peut pas être calculé avec les dimensions actuelles.");
-          const changes = { zone: placeActuelle.zone, emplacement: placeActuelle.code, contiguite_confirmee: false, montant };
-          await serveur.modifier(demandeActuelle.numero, changes);
-          Object.assign(demandeActuelle, changes);
-          await charger();
-          await calculerPlacements();
-        } catch (e) { valider.disabled = false; cible.textContent = "Validation impossible : " + e.message; }
-      });
-      td.append(valider); tr.append(td); tbody.append(tr);
-    }
-    table.append(tbody); cible.replaceChildren(table);
-  } catch (e) { cible.textContent = "Le calcul n’a pas abouti : " + e.message; }
-  finally { bouton.disabled = false; }
+  }
+  $("[data-chargement]").hidden = true;
 }
 
-function afficherVue(nom) {
-  const valide = ["demandes", "placement", "emplacements", "paiements"].includes(nom) ? nom : "demandes";
-  for (const section of liste.querySelectorAll("[data-page]")) section.hidden = section.dataset.page !== valide;
-  for (const lien of liste.querySelectorAll("[data-vue]")) {
-    if (lien.dataset.vue === valide) lien.setAttribute("aria-current", "page");
-    else lien.removeAttribute("aria-current");
-  }
-  history.replaceState(null, "", `#${valide}`);
+// ---------- Connexion ----------
+// Avec un code par e-mail, la connexion reste 12 heures sur cet appareil. Avec un mot de passe, elle finit avec l'onglet.
+const coffre = () => acces === "code" ? localStorage : sessionStorage;
+const lireSession = () => coffre().getItem(SESSION);
+const montrer = (nom) => { for (const f of $$("[data-connexion]")) f.hidden = f.dataset.connexion !== nom; };
+function deconnecter(message = "") {
+  coffre().removeItem(SESSION);
+  $('[name="cherche"]').value = "";
+  etapeChoisie = null;
+  fermerFiche();
+  recevoir({ demandes: [], emplacements: [] });
+  $(".comite").classList.remove("ouvert");
+  for (const d of $$("dialog[open]")) d.close();
+  // Rien de personnel ne reste dans la page.
+  for (const bloc of [$("[data-recu-qui]"), $("[data-courrier-a]"), $("[data-courrier-objet]"), $(".comite-message span"), $("[data-attribution-etat]"), $("[data-bilan]")]) bloc.replaceChildren();
+  $(".apercu-mail").srcdoc = "";
+  $(".comite-message").hidden = true;
+  envoi = null;
+  contenu.hidden = $("[data-reessayer]").hidden = $(".nouveau-mot-de-passe").hidden = true;
+  montrer(acces);
+  erreur.textContent = message;
 }
-// ---------- Boutons ----------
-$("[data-choisir-demande]").addEventListener("change", (e) => {
-  demandeChoisie = e.target.value;
-  const demande = demandes.find((d) => d.numero === demandeChoisie);
-  emplacementsSelectionnes = new Set(demande ? emplacementsDe(demande) : []);
-  if ($("[data-confirmer-contiguite]")) $("[data-confirmer-contiguite]").checked = false;
-  afficherEmplacements();
-});
-$("[data-confirmer-contiguite]").addEventListener("change", afficherEmplacements);
-$(".attribution-emplacements").addEventListener("click", (e) => {
-  const repere = e.target.closest("[data-emplacement]");
-  if (!repere) return;
-  const code = repere.dataset.emplacement;
-  const demande = demandes.find((d) => d.numero === demandeChoisie && d.statut !== "annule");
-  if (!demande) {
-    $("[data-attribution-etat]").textContent = "Choisissez une demande avant de sélectionner une place.";
-    $("[data-choisir-demande]").focus();
-    return;
-  }
-  const occupant = demandes.find((d) => d.statut !== "annule" && emplacementsDe(d).includes(code));
-  if (occupant && occupant.numero !== demande.numero) { ouvrir(occupant); return; }
-  if (emplacementsSelectionnes.has(code)) emplacementsSelectionnes.delete(code);
-  else emplacementsSelectionnes.add(code);
-  if ($("[data-confirmer-contiguite]")) $("[data-confirmer-contiguite]").checked = false;
-  afficherEmplacements();
-});
-$("[data-valider-attribution]").addEventListener("click", async (e) => {
-  const bouton = e.currentTarget;
-  const demandeNumero = demandeChoisie;
-  const etat = $("[data-attribution-etat]");
+/** Envoie un formulaire de connexion, en montrant l'attente et l'erreur. */
+const soumettre = (formulaire, action) => formulaire.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const bouton = $("[type=submit]", formulaire), texte = bouton.textContent;
   bouton.disabled = true;
-  etat.textContent = "Vérification de la disponibilité et enregistrement…";
-  try {
-    await charger();
-    if (erreur.textContent) throw new Error(erreur.textContent);
-    demandeChoisie = demandeNumero;
-    afficherEmplacements();
-    const validation = selectionCarte();
-    if (!validation.demande || !validation.codes.length || !validation.disponible) throw new Error("La demande ou l’un des emplacements a changé. Vérifiez la carte et recommencez.");
-    if (!validation.marchandiseOk) throw new Error("Le chapiteau est réservé aux collectionneurs.");
-    if (!validation.reglesJourOk) throw new Error(validation.type === "Chapiteau" ? "Le tarif chapiteau d’un jour n’est publié que pour le samedi." : "Une réservation d’un jour en circuit doit être placée dans J.");
-    if (!validation.dimensionsOk) throw new Error("Les dimensions attribuées ne couvrent pas la largeur et la profondeur demandées.");
-    if (!validation.contiguiteVerifiee) throw new Error("Confirmez sur la carte que les deux emplacements sont côte à côte.");
-    const montant = estimer(validation.demande, validation.places);
-    if (montant == null) throw new Error("Le tarif du circuit ne peut pas être calculé. Vérifiez la durée et les dimensions.");
-    const changements = { zone: validation.zones.join(", "), emplacement: validation.codes.join(", "), contiguite_confirmee: validation.codes.length > 1, montant };
-    await serveur.modifier(validation.demande.numero, changements);
-    Object.assign(validation.demande, changements);
-    emplacementsSelectionnes = new Set(validation.codes);
-    await charger();
-    afficherEmplacements();
-    etat.textContent = validation.codes.join(", ") + " attribué(s) à " + validation.demande.prenom + " " + validation.demande.nom + ". Montant calculé : " + euros(montant) + ".";
-  } catch (erreur) {
-    etat.textContent = "L’attribution n’a pas été enregistrée. " + erreur.message;
-    bouton.disabled = false;
-  }
+  bouton.textContent = "Un instant…";
+  erreur.textContent = "";
+  try { await action(formulaire.elements); } catch (x) { erreur.textContent = x.message; }
+  bouton.disabled = false;
+  bouton.textContent = texte;
 });
-$(".attribution-emplacements").addEventListener("keydown", (e) => {
-  if (["Enter", " "].includes(e.key) && e.target.matches("[data-emplacement]")) {
-    e.preventDefault();
-    e.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-  }
+const entrer = async (email, secret) => {
+  coffre().setItem(SESSION, await serveur.connecter(email, secret));
+  await charger();
+};
+const [parCode, codeRecu, parMotDePasse] = ["code", "entrer", "mot_de_passe"].map((nom) => $(`[data-connexion="${nom}"]`));
+soumettre(parCode, async ({ email }) => {
+  await serveur.demanderCode(email.value.trim());
+  $("[data-adresse]").textContent = email.value.trim();
+  montrer("entrer");
+  codeRecu.elements.code.focus();
 });
-$(".comite-outils").addEventListener("input", afficher);
-for (const lien of liste.querySelectorAll("[data-vue]")) lien.addEventListener("click", (e) => { e.preventDefault(); afficherVue(lien.dataset.vue); });
-$("[data-actualiser]").addEventListener("click", charger);
+soumettre(codeRecu, async ({ code }) => {
+  await entrer(parCode.elements.email.value.trim(), code.value.replace(/\s/g, ""));
+  codeRecu.reset();
+});
+$("[data-autre-adresse]").addEventListener("click", () => { erreur.textContent = ""; montrer("code"); });
+soumettre(parMotDePasse, async ({ email, mot_de_passe: secret }) => {
+  await entrer(email.value, secret.value);
+  secret.value = "";
+});
+const nouveau = $(".nouveau-mot-de-passe");
+soumettre(nouveau, async ({ premier, second }) => {
+  if (premier.value !== second.value) throw new Error("Les deux mots de passe sont différents.");
+  try { await serveur.choisirMotDePasse(premier.value); } catch (e) {
+    if (e.code !== 401) throw e;
+    return deconnecter("Cette invitation n'est plus valable. Demandez-en une nouvelle.");
+  }
+  coffre().setItem(SESSION, invitation.jeton);
+  nouveau.reset();
+  await charger();
+});
+
+// ---------- Boutons ----------
+for (const lien of $$("[data-vue]")) lien.addEventListener("click", (e) => { e.preventDefault(); afficherVue(lien.dataset.vue); });
+for (const b of $$("[data-etape]")) b.addEventListener("click", () => choisirEtape(b.dataset.etape));
+$("[data-suite]").addEventListener("click", () => { visibles += PAR_PAGE; afficherDemandes(); });
+$(".comite-liste").addEventListener("input", (e) => {
+  if (e.target.name === "cherche" && e.target.value.trim()) etapeChoisie = ""; // la recherche regarde partout
+  rang = 0;
+  ouverte = null;
+  afficherDemandes();
+});
+$("[data-retour]").addEventListener("click", fermerFiche);
+$("[data-ouvre-regles]").addEventListener("click", () => $("[data-regles]").showModal());
+for (const b of $$("[data-actualiser]")) b.addEventListener("click", () => agir(b, async () => { await charger(); return false; }));
 $("[data-quitter]").addEventListener("click", () => deconnecter());
-$("[data-calculer-placements]").addEventListener("click", calculerPlacements);
+for (const b of $$("[data-ferme]")) b.addEventListener("click", () => b.closest("dialog").close());
 $("[data-exporter]").addEventListener("click", async () => {
   erreur.textContent = "";
   try { await exporter(); } catch (e) { console.error(e); erreur.textContent = "Le fichier Excel n'a pas pu être créé. Rechargez la page et réessayez."; }
 });
-$("[data-ferme]", fiche).addEventListener("click", () => fiche.close());
-$("[data-pdf]", fiche).addEventListener("click", (e) => agir(e.target, async () => {
-  const { remplirPdf } = await import("./pdf-stand.js");
-  const fichier = await remplirPdf(ouverte, pdf[ouverte.langue]);
-  telecharger(fichier);
-}));
-$("[data-supprimer]", fiche).addEventListener("click", (e) => {
-  if (!confirm(`Effacer pour toujours la demande ${ouverte.numero} ? Pour un désistement, choisissez plutôt le statut « Annulé ».`)) return;
-  agir(e.target, async () => { await serveur.supprimer(ouverte.numero); fiche.close(); await charger(); });
+$("[data-choisir-demande]").addEventListener("change", (e) => { choisirDemande(e.target.value); montrerSurLePlan(); });
+$("[data-confirmer-contiguite]").addEventListener("change", afficherPlaces);
+$("[data-valider-attribution]").addEventListener("click", async (e) => {
+  const d = parNumero(demandeChoisie), places = [...choisis].map((code) => emplacements.find((p) => p.code.toUpperCase() === code));
+  if (await agir(e.currentTarget, () => attribuer(d, places), `${nomDe(d)} a ${places.length > 1 ? "les places" : "la place"} ${places.map((p) => p.code).join(" et ")}.`)) {
+    choisirDemande("");
+    choisirEtape("placer");
+  }
 });
-suivi.addEventListener("submit", (e) => {
+const carte = $(".attribution-emplacements");
+carte.addEventListener("click", (e) => { const repere = e.target.closest("[data-emplacement]"); if (repere) basculer(repere.dataset.emplacement); });
+carte.addEventListener("keydown", (e) => {
+  if (!["Enter", " "].includes(e.key)) return;
   e.preventDefault();
-  // Seuls les champs changés partent, pour ne pas écraser le travail d'un collègue.
-  const valeurs = { ...Object.fromEntries(new FormData(suivi)), montant: suivi.elements.montant.value === "" ? null : Number(suivi.elements.montant.value) };
-  for (const nom of ["paiement_demande_le", "paye_le"]) valeurs[nom] ||= null;
-  if (valeurs.statut === "paye" && ouverte.statut !== "paye") valeurs.paye_le ??= aujourdhui();
-  const changements = Object.fromEntries(Object.entries(valeurs).filter(([nom, v]) => v !== ouverte[nom]));
-  if (valeurs.statut === "a_payer" && !emplacementAttribue(valeurs)) {
-    $(".erreur", suivi).textContent = "Attribuez une zone et un code emplacement avant de passer la demande à « À payer ».";
-    return (suivi.elements.zone.value ? suivi.elements.emplacement : suivi.elements.zone).focus();
-  }
-  if (valeurs.statut === "a_payer") {
-    const codes = [...new Set(emplacementsDe(valeurs))];
-    const places = codes.map((code) => emplacements.find((p) => String(p.code).toUpperCase() === code));
-    const placesValides = places.length > 0 && places.every((p) => p && p.actif !== false);
-    const typesPlaces = [...new Set(places.filter(Boolean).map(typePlace))];
-    const type = typesPlaces[0] || "Circuit";
-    const largeurAttribuee = placesValides ? places.reduce((somme, p) => somme + Number(p.largeur || 0), 0) : 0;
-    const profondeurAttribuee = placesValides && (type === "Chapiteau" || places.every((p) => Number(p.profondeur) >= Number(valeurs.profondeur)));
-    const occupee = codes.some((code) => demandes.some((d) => d.numero !== ouverte.numero && d.statut !== "annule" && emplacementsDe(d).includes(code)));
-    const zonesPlaces = [...new Set(places.filter(Boolean).map((p) => String(p.zone).toUpperCase()))].sort();
-    const zonesFormulaire = [...new Set(listeCodes(valeurs.zone))].sort();
-    const zonesCoherentes = zonesPlaces.length === zonesFormulaire.length && zonesPlaces.every((zone, index) => zone === zonesFormulaire[index]);
-    if (changements.emplacement && codes.length > 1) {
-      $(".erreur", suivi).textContent = "Pour attribuer plusieurs places, utilisez la carte afin de vérifier leur contiguïté.";
-      return suivi.elements.emplacement.focus();
-    }
-    if (!placesValides || typesPlaces.length !== 1) {
-      $(".erreur", suivi).textContent = "Chaque code attribué doit correspondre à un emplacement actif du même type dans l’inventaire.";
-      return suivi.elements.emplacement.focus();
-    }
-    if (!zonesCoherentes) {
-      $(".erreur", suivi).textContent = "La zone doit correspondre à la zone de chaque code attribué.";
-      return suivi.elements.zone.focus();
-    }
-    if (codes.length > 1 && ouverte.contiguite_confirmee !== true) {
-      $(".erreur", suivi).textContent = "Confirmez sur la carte que les deux emplacements sont côte à côte avant de demander le paiement.";
-      $(".attribution").open = true;
-      return $("[data-confirmer-contiguite]").focus();
-    }
-    if (type === "Chapiteau" && !["collections", "les_deux"].includes(ouverte.genre)) {
-      $(".erreur", suivi).textContent = "Le chapiteau est réservé aux collectionneurs.";
-      return suivi.elements.emplacement.focus();
-    }
-    if (occupee) {
-      $(".erreur", suivi).textContent = "Au moins un code est déjà attribué à une autre demande. Actualisez puis vérifiez l’inventaire.";
-      return suivi.elements.emplacement.focus();
-    }
-    if (largeurAttribuee < Number(valeurs.facade) || !profondeurAttribuee) {
-      $(".erreur", suivi).textContent = type === "Chapiteau" ? "Les mètres de table attribués ne couvrent pas la longueur demandée." : "La largeur cumulée et la profondeur des emplacements ne couvrent pas les dimensions demandées.";
-      return suivi.elements.emplacement.focus();
-    }
-    if (valeurs.jours !== "deux_jours" && (type === "Chapiteau"
-      ? valeurs.jours !== "samedi"
-      : places.some((p) => String(p.zone).toUpperCase() !== "J"))) {
-      $(".erreur", suivi).textContent = type === "Chapiteau" ? "Le tarif chapiteau d’un jour est publié pour le samedi seulement." : "Une réservation d’un jour en circuit doit être attribuée uniquement dans J.";
-      return suivi.elements.jours.focus();
-    }
-  }
-  if (valeurs.statut === "a_payer" && !montantValable(valeurs.montant)) {
-    $(".erreur", suivi).textContent = "Indiquez le montant à payer avant de choisir « À payer ».";
-    return suivi.elements.montant.focus();
-  }
-  if (!Object.keys(changements).length) return fiche.close();
-  agir($("[type=submit]", suivi), async () => { 
-    await serveur.modifier(ouverte.numero, changements);
-    fiche.close();
-    await charger();
-    // La demande vient de passer « À payer » : la fiche se rouvre sur le message à envoyer.
-    const d = demandes.find((x) => x.numero === ouverte.numero);
-    if (changements.statut === "a_payer" && d && montantValable(d.montant)) {
-      ouvrir(d);
-      $(".demander-paiement", suivi).scrollIntoView({ block: "center" });
-    }
-  });
+  const { emplacement } = e.target.closest("[data-emplacement]").dataset;
+  basculer(emplacement);
+  $(`[data-emplacement="${emplacement}"]`)?.focus(); // la carte vient d'être redessinée
 });
 
-// ---------- Demande de paiement ----------
-const etat = (texte) => { $(".copie-etat", suivi).textContent = texte; };
-const enregistrerPaiement = (bouton, changements) => agir(bouton, async () => {
-  await serveur.modifier(ouverte.numero, changements);
-  fiche.close();
-  await charger();
-});
-for (const bouton of fiche.querySelectorAll("[data-pdf-paiement]")) {
-  bouton.addEventListener("click", () => agir(bouton, async () => telecharger(await pdfPaiement(ouverte))));
-}
-$("[data-paye]", fiche).addEventListener("click", async (e) => {
-  await enregistrerPaiement(e.target, { statut: "paye", paye_le: aujourdhui() });
-  $("[data-confirmation-paiement]", fiche).hidden = false;
-});
-$("[data-confirmation-paiement]", fiche).addEventListener("click", () => {
-  const d = ouverte;
-  const objet = `Brocante de Temploux — paiement reçu et emplacement confirmé, demande ${d.numero}`;
-  const corps = `Bonjour ${d.prenom},\n\nNous confirmons la réception de votre paiement pour la Brocante de Temploux. Votre emplacement attribué : ${d.zone}, ${d.emplacement}.\n\nÀ bientôt,\nLe comité de la Brocante de Temploux`;
-  location.href = `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
-});
-$("[data-envoye]", fiche)?.addEventListener("click", (e) => enregistrerPaiement(e.target, { paiement_demande_le: aujourdhui() }));
-// Un site ne peut ouvrir la messagerie qu'avec du texte simple, sans pièce jointe : l'e-mail mis en forme se colle,
-// et le PDF se télécharge. Si la copie est refusée, le texte simple est déjà dans le message.
-$("[data-ecrire]", fiche)?.addEventListener("click", (e) => agir(e.target, async () => {
-  const d = ouverte;
-  const { objet, html, texte } = mailPaiement(d);
-  let copie = true;
-  try {
-    await navigator.clipboard.write([new ClipboardItem({
-      "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([texte], { type: "text/plain" }),
-    })]);
-  } catch { copie = false; }
-  telecharger(await pdfPaiement(d));
-  etat(copie ? "E-mail copié et PDF téléchargé. Collez l'e-mail dans le message vide." : "La copie n'a pas marché : le message s'ouvre en texte simple. Le PDF est téléchargé.");
-  location.href = `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(objet)}${copie ? "" : `&body=${encodeURIComponent(texte.replace(/\n/g, "\r\n"))}`}`;
-}));
-$("[data-envoyer]", fiche)?.addEventListener("click", (e) => {
-  const dejaEnvoye = ouverte.paiement_demande_le ? ` Il a déjà été demandé le ${jourCourt(ouverte.paiement_demande_le)}.` : "";
-  if (!confirm(`Envoyer la demande de paiement de ${euros(ouverte.montant)} à ${ouverte.email} ?${dejaEnvoye}`)) return;
-  agir(e.target, async () => {
-    const envoye = await serveur.envoyerPaiement(ouverte.numero, { ...mailPaiement(ouverte), fichier: await pdfPaiement(ouverte) });
-    if (!envoye) throw new Error("Le serveur n'est pas encore réglé pour envoyer des e-mails.");
-    fiche.close();
-    await charger();
-  });
-});
-
-connexion.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const bouton = $("button", connexion);
-  bouton.disabled = true;
-  erreur.textContent = "";
-  try {
-    sessionStorage.setItem(SESSION, await serveur.connecter(connexion.elements.email.value, connexion.elements.mot_de_passe.value));
-    connexion.elements.mot_de_passe.value = "";
-    await charger();
-  } catch (e2) { erreur.textContent = e2.message; }
-  bouton.disabled = false;
-});
-
-nouveau.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const { premier, second } = nouveau.elements;
-  if (premier.value !== second.value) { erreur.textContent = "Les deux mots de passe sont différents."; return; }
-  const bouton = $("button", nouveau);
-  bouton.disabled = true;
-  erreur.textContent = "";
-  try {
-    await serveur.choisirMotDePasse(premier.value);
-    sessionStorage.setItem(SESSION, invitation.jeton);
-    nouveau.reset();
-    await charger();
-  } catch (e2) {
-    if (e2.code === 401) deconnecter("Cette invitation n'est plus valable. Demandez-en une nouvelle.");
-    else erreur.textContent = e2.message;
-  }
-  bouton.disabled = false;
-});
-
+// ---------- Ouverture ----------
 const invitation = r.serveur && lireInvitation(location.hash);
 if (invitation) history.replaceState(null, "", location.pathname); // le jeton ne reste pas dans l'adresse
 if (r.serveur) {
   $("[data-quitter]").hidden = false;
-  const jeton = sessionStorage.getItem(SESSION);
+  // Un serveur qui ne connaît pas cette question demande un mot de passe.
+  acces = await serveur.acces().catch((e) => {
+    if (e.code !== 404) erreur.textContent = `La page n'arrive pas à joindre le serveur. ${e.message}`;
+    return "mot_de_passe";
+  });
+  const jeton = lireSession();
   if (invitation?.jeton) { serveur.reprendre(invitation.jeton); nouveau.hidden = false; }
   else if (invitation) deconnecter("Ce lien a déjà servi ou n'est plus valable. Si vous avez déjà choisi un mot de passe, connectez-vous. Sinon, demandez une nouvelle invitation.");
-  else if (jeton) { serveur.reprendre(jeton); charger(); } else connexion.hidden = false;
-} else charger();
+  else if (jeton) { serveur.reprendre(jeton); await charger(); } else montrer(acces);
+} else await charger();

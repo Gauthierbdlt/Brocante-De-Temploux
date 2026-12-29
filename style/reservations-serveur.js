@@ -19,20 +19,30 @@ export function ouvrirServeur(adresse) {
     envoyerPdf: async (numero, reference, fichier) =>
       (await appeler("POST", `${une(numero)}/envoi`, { reference, pdf: await enBase64(fichier) })).envoye,
     // Comité
-    connecter: async (email, motDePasse) => (jeton = (await appeler("POST", "/connexion", { email, mot_de_passe: motDePasse })).jeton),
+    acces: async () => (await appeler("GET", "/acces")).connexion, // « code » (Google Sheet) ou « mot_de_passe » (Baserow)
+    demanderCode: (email) => appeler("POST", "/code", { email }),
+    connecter: async (email, secret) => (jeton = (await appeler("POST", "/connexion", { email, mot_de_passe: secret, code: secret })).jeton),
     reprendre: (ancienJeton) => (jeton = ancienJeton),
     choisirMotDePasse: (motDePasse) => appeler("POST", "/mot-de-passe", { mot_de_passe: motDePasse }),
-    listerEmplacements: () => appeler("GET", "/emplacements"),
-    lister: async () => {
-      const toutes = [];
+    /** Les demandes et les places. Avec le Google Sheet, tout arrive en une fois, avec les réglages et les opérations à classer. */
+    ouvrir: async () => {
+      const demandes = [];
+      let tout = {};
       for (let page = 1; page;) {
         const reponse = await appeler("GET", `/demandes?page=${page}`);
-        const { demandes, suite } = Array.isArray(reponse) ? { demandes: reponse } : reponse; // Supabase donne tout en une fois
-        toutes.push(...demandes);
-        page = suite;
+        tout = Array.isArray(reponse) ? { demandes: reponse } : reponse; // Supabase donne tout en une fois
+        demandes.push(...tout.demandes);
+        page = tout.suite;
       }
-      return toutes;
+      return { ...tout, demandes, emplacements: tout.emplacements ?? await appeler("GET", "/emplacements") };
     },
+    // Avec le Google Sheet seulement. Chaque réponse contient « etat » : la liste à jour.
+    voirCourrier: (numero, type) => appeler("POST", `${une(numero)}/courrier`, { type, apercu: true }),
+    courrier: (numero, type) => appeler("POST", `${une(numero)}/courrier`, { type }),
+    recu: (numero, paiement) => appeler("POST", `${une(numero)}/recu`, paiement),
+    annulerRecu: (numero) => appeler("POST", `${une(numero)}/annuler-recu`, {}),
+    releve: (texte, fichier) => appeler("POST", "/releve", { texte, fichier }),
+    classer: (id, numero) => appeler("POST", "/classer", { id, numero }),
     modifier: (numero, changements) => appeler("PATCH", une(numero), changements),
     envoyerPaiement: async (numero, { objet, html, fichier }) =>
       (await appeler("POST", `${une(numero)}/paiement`, { objet, html, pdf: await enBase64(fichier) })).envoye,
