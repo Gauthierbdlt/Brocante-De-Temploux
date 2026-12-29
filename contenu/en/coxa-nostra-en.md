@@ -4,8 +4,6 @@ titre: Coxa Nostra
 intro: The air-cooled Volkswagen meeting comes to the flea market.
 description: Coxa Nostra, air-cooled VW meeting at the Temploux sports centre during the flea market. Free entry.
 programme: true
-image: dessins/coxa-nostra.svg
-image_texte: "Drawing: Beetles, campervans, a buggy and a Karmann Ghia parked in a Temploux meadow"
 blocs: [fiches, galerie]
 fiches_titre: Spot the classics
 fiches:

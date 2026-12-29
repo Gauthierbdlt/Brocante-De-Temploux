@@ -4,8 +4,6 @@ titre: Coxa Nostra
 intro: Le meeting des Volkswagen à refroidissement par air s'invite à la brocante.
 description: Coxa Nostra, meeting VW aircooled au centre sportif de Temploux pendant la brocante. Entrée gratuite.
 programme: true
-image: dessins/coxa-nostra.svg
-image_texte: "Dessin : des Coccinelles, des Combis, un buggy et une Karmann Ghia garés dans une prairie de Temploux"
 blocs: [fiches, galerie]
 fiches_titre: Reconnaître les anciennes
 fiches:
