@@ -13,7 +13,7 @@ Bedankt dat u bij ons staat op {dates}. Alles wat u moet weten voor u de bestelw
 
 ## Voor u vertrekt
 
-- **Uw doorgangsbewijs**, één per voertuig. Zonder bewijs zijn de straten van het circuit gesloten. Hebt u het niet ontvangen? Schrijf naar [reservations.brocante@temploux.be](mailto:reservations.brocante@temploux.be).
+- **Uw doorgangsbewijs**, één per voertuig. Zonder bewijs zijn de straten van het circuit gesloten. Hebt u het niet ontvangen? Schrijf naar [{adresse_reservation}](mailto:{adresse_reservation}).
 - **De letter van uw zone.** Zoek ze op [het plan](plan-nl.html), samen met de dichtstbijzijnde toiletten en bars.
 - **Uw route.** Sommige straten zijn verboden voor exposanten. De gids toont waar u binnenrijdt.
 

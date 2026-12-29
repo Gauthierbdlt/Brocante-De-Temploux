@@ -1,4 +1,4 @@
-{% set f = formulaires[formulaire] %}{% set adresse = site.email_reservations if f.vers == "reservations" else site.email %}
+{% set f = formulaires[formulaire] %}{% set adresse = site.adresse_reservation if f.vers == "reservations" else site.adresse_general %}
 {% if f.pdf and site.mode_projet and reservations.serveur %}<p class="avis avis-test">{{ textes.demande_test | tr(lang) }} <a href="{{ site.site_officiel }}">temploux.be/brocante</a></p>{% endif %}
 <form class="formulaire" data-email="{{ adresse }}" data-mail="{{ f | modeleMail(lang, edition, textes) | json }}" data-erreur="{{ textes.erreur_champ | tr(lang) }}" data-erreur-email="{{ textes.erreur_email | tr(lang) }}" action="mailto:{{ adresse }}" method="post" enctype="text/plain" novalidate{% if f.pdf %} data-pdf="{{ formulaire_pdf[lang] | json }}" data-annee="{{ edition.samedi | iso | truncate(4, true, '') }}" data-serveur="{{ reservations.serveur }}"{% endif %}>
   {% for c in f.champs %}

@@ -37,7 +37,7 @@ Ces dates sont celles de 2026. [Lire toutes les règles et les prix](reservation
 
 | | |
 |---|---|
-| Réserver ou modifier un stand | [reservations.brocante@temploux.be](mailto:reservations.brocante@temploux.be) |
+| Réserver ou modifier un stand | [{adresse_reservation}](mailto:{adresse_reservation}) |
 | Écrire par la poste | Place du 150ème Anniversaire, 5020 Temploux |
 | Poser une question par téléphone | [+32 (0)81 56 73 17](tel:+3281567317), le mercredi de 17 h à 19 h à partir du 1er mars |
 | Pendant le week-end | Stand Info, au pied de l'église, [+32 (0)81 56 73 17](tel:+3281567317) |

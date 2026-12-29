@@ -52,5 +52,5 @@ There are many hotels in Namur and the surrounding area. You can also view accom
 A.S.B.L. Brocante Temploux, place du 150ème Anniversaire, 5020 Temploux, Belgium
 
 - Phone: [+32 (0)81 56 73 17](tel:+3281567317)
-- Email: [brocante@temploux.be](mailto:brocante@temploux.be)
-- Bookings: [reservations.brocante@temploux.be](mailto:reservations.brocante@temploux.be)
+- Email: [{adresse_general}](mailto:{adresse_general})
+- Bookings: [{adresse_reservation}](mailto:{adresse_reservation})

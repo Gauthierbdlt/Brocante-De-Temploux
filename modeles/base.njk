@@ -31,7 +31,7 @@
     eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     isAccessibleForFree: true, description: description, image: site.adresse_web + "images/photos/3.jpg", url: site.adresse_web,
     location: { "@type": "Place", name: "Temploux", address: { "@type": "PostalAddress", streetAddress: "Rue Lieutenant-Colonel Maniette 5", postalCode: "5020", addressLocality: "Temploux", addressCountry: "BE" }, geo: { "@type": "GeoCoordinates", latitude: site.gps.latitude, longitude: site.gps.longitude } },
-    organizer: { "@type": "Organization", name: site.association, email: site.email, telephone: site.telephone, url: site.adresse_web }
+    organizer: { "@type": "Organization", name: site.association, email: site.adresse_general, telephone: site.telephone, url: site.adresse_web }
   } | json | safe }}
   </script>{% endif %}
 </head>
@@ -76,7 +76,7 @@
           <img class="pied-logo" src="images/logo/logo.svg" alt="">
           <h2>{{ t.contact | tr(lang) }}</h2>
           <address>{{ site.association }}<br>{{ site.rue }}<br>{{ site.code_postal }} {{ site.localite }}</address>
-          <p><a href="tel:{{ site.telephone_lien }}">{{ site.telephone }}</a><br><a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
+          <p><a href="tel:{{ site.telephone_lien }}">{{ site.telephone }}</a><br><a href="mailto:{{ site.adresse_general }}">{{ site.adresse_general }}</a></p>
           <p><a href="{{ site.facebook }}">Facebook</a><br><a href="{{ 'newsletter' | lien(lang, pages) }}">{{ t.newsletter_inscription | tr(lang) }}</a></p>
         </div>
         {% for groupe in navigation %}

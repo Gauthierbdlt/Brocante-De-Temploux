@@ -37,7 +37,7 @@ Deze data zijn die van 2026. [Alle regels en prijzen lezen](boeking.html)
 
 | | |
 |---|---|
-| Een stand reserveren of wijzigen | [reservations.brocante@temploux.be](mailto:reservations.brocante@temploux.be) |
+| Een stand reserveren of wijzigen | [{adresse_reservation}](mailto:{adresse_reservation}) |
 | Schrijven per post | Place du 150ème Anniversaire, 5020 Temploux |
 | Een vraag stellen per telefoon | [+32 (0)81 56 73 17](tel:+3281567317), op woensdag van 17.30 tot 19 uur vanaf 1 maart |
 | Tijdens het weekend | Infostand, aan de voet van de kerk, [+32 (0)81 56 73 17](tel:+3281567317) |

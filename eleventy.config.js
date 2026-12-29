@@ -79,6 +79,13 @@ export default function (config) {
   };
   config.addFilter("completer", completer);
 
+  // Remplace {adresse_general} et {adresse_reservation} par celles de reglages/site.yml, avant la mise en page du texte.
+  config.addPreprocessor("adresses", "md", ({ site }, texte) =>
+    texte.replace(/\{(adresse_\w+)\}/g, (_, nom) => {
+      if (!site[nom]) throw new Error(`Adresse inconnue entre accolades : {${nom}}. Adresses possibles : {adresse_general}, {adresse_reservation}`);
+      return site[nom];
+    }));
+
   // Vrai pour le compte inventé. Un autre compte doit avoir des chiffres de contrôle justes.
   config.addFilter("compteEssai", (compte) => {
     if (compte === COMPTE_ESSAI) return true;
