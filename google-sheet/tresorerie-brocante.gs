@@ -320,8 +320,14 @@ function buildEmails_(ctx, type, today, rappelsMax) {
       if (ctx.aVerifier[d.numero]) { ecartes.push(d.numero + ' : paiement encore à vérifier dans le Journal'); return; }
       montant = d.recu;
     } else {
+      if (d.statut === 'Annulé' || (d.montant && d.reste <= 0.005)) return;
+      if (type === 'Demande') { // dire pourquoi une demande ne part pas, au lieu de se taire
+        if (deja.Demande) return;
+        if (demandeLe) { if (d.origine === 'Site' || d.statut === 'À payer') ecartes.push(d.numero + ' : « Paiement demandé le » est déjà rempli (colonne AD), videz la case pour envoyer l\'e-mail'); return; }
+        var manque = [!d.montant && 'montant', !d.zone && 'zone', !d.emplacement && 'emplacement', d.statut !== 'À payer' && 'statut « À payer »'].filter(Boolean);
+        if (manque.length) { ecartes.push(d.numero + ' : manque ' + manque.join(', ')); return; }
+      }
       if (d.statut !== 'À payer' || !(d.reste > 0.005)) return;
-      if (type === 'Demande' && demandeLe) return;
       if (type === 'Rappel') {
         if (!demandeLe || (rappelsMax && (deja.nbRappels || 0) >= rappelsMax)) return;
         var dernier = [demandeLe, d.rappelLe, deja.Rappel].filter(Boolean).sort(function (a, b) { return b - a; })[0];
@@ -408,6 +414,8 @@ function contexte_() {
 
 // ============================================================ Menu
 function onOpen() {
+  // Un compte Google réglé sur un autre pays décale les dates d'un jour.
+  try { if (ss_().getSpreadsheetTimeZone() !== 'Europe/Brussels') ss_().setSpreadsheetTimeZone('Europe/Brussels'); } catch (e) { console.error(e); }
   SpreadsheetApp.getUi().createMenu('Brocante')
     .addItem('Récupérer les demandes de Baserow', 'menuBaserow')
     .addItem('Importer un relevé bancaire (CSV)…', 'menuImport')
@@ -500,7 +508,8 @@ function ecrireDemandes_(ligne, demandes, total) {
   if (ligne + total - 1 > max) { // recopie formats et formules sur les nouvelles lignes
     assezDeLignes_(s, ligne + total - 1);
     var plus = s.getMaxRows() - max;
-    s.getRange(L1, 1, 1, D_NB).copyTo(s.getRange(max + 1, 1, plus, D_NB));
+    var toutes = s.getMaxColumns(); // après AO : la communication, calculée
+    s.getRange(L1, 1, 1, toutes).copyTo(s.getRange(max + 1, 1, plus, toutes));
     s.getRange(max + 1, 1, plus, D_CALC - 1).clearContent();
     s.getRange(max + 1, D_SUITE, plus, suite).clearContent();
   }
@@ -632,7 +641,7 @@ function envoyer_(type) {
     var ibanOk = ibanValable_(P.iban), envoi = /envoi/i.test(P.mode) && (ibanOk || type === 'Confirmation');
     var details = (res.ecartes.length ? '\n\nNon préparés :\n' + res.ecartes.slice(0, 15).join('\n') : '') +
       (res.trop ? '\n\n' + res.trop + ' exposant(s) déjà contacté(s) il y a moins de ' + P.jours_rappel + ' jours.' : '');
-    if (!n) { ui.alert('Aucun e-mail à préparer.' + details); return; }
+    if (!n) { ui.alert({ Demande: 'Aucune demande de paiement à envoyer.', Rappel: 'Aucun rappel à envoyer.', Confirmation: 'Aucune confirmation à envoyer.' }[type] + details); return; }
     var pv = ss_().getSheetByName('Aperçu e-mails') || ss_().insertSheet('Aperçu e-mails');
     pv.clear();
     pv.getRange(1, 1, n + 1, 4).setValues([['Adresse', 'Objet', 'Message', 'Montant']].concat(res.emails.map(function (e) { return [texte_(e.to), texte_(e.objet), texte_(e.texte), e.montant]; })));
