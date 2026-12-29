@@ -199,7 +199,7 @@ Le site ne connaît ni la base ni son type : il appelle les adresses ci-dessous,
 - Le jeton voyage dans l'en-tête `Authorization: Bearer …`. Sans jeton valable, répondre 401.
 - Le lien d'une invitation mène à `comite.html#access_token=…&type=invite`, ou `type=recovery` pour un mot de passe oublié. Un autre format se change dans `lireInvitation`, dans `style/reservations-serveur.js`.
 - Une erreur répond avec un code 4xx ou 5xx et `{ "erreur": "message" }`.
-- `reference` est un secret tiré au hasard par la page de l'exposant. Même référence dans les 24 heures et statut encore « reçu » : la demande est corrigée et garde son numéro.
+- `reference` est un secret tiré au hasard par la page de l'exposant. Même référence dans les 24 heures et statut encore « reçu » : la demande est corrigée et garde son numéro. Si les réponses changent après un envoi, la page demande d'abord : « nouvelle demande » (nouvelle référence, nouveau numéro) ou « corriger ».
 - Si le serveur est sur un autre domaine que le site, il doit accepter les appels venus du site (CORS).
 
 Étapes : exporter `demandes` et les numéros du jour, les importer dans la nouvelle base, mettre la nouvelle adresse dans `serveur`, essayer une demande, puis supprimer l'espace Baserow et sa clé.

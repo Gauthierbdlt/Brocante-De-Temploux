@@ -21,6 +21,10 @@
   {% if f.pdf %}{% set vide = "documents/" + formulaire_pdf[lang].fichier %}
   <button class="bouton" type="submit">{{ (textes.demande_bouton if reservations.serveur else textes.pdf_bouton) | tr(lang) }}</button>
   <p class="aide">{{ (textes.demande_explication if reservations.serveur else textes.pdf_explication) | tr(lang) }}{% if reservations.serveur %} <a href="mailto:{{ adresse }}">{{ adresse }}</a>.{% endif %} <a href="{{ vide }}">{{ textes.pdf_vide | tr(lang) }}</a></p>
+  {% if reservations.serveur %}<div class="avis deja-envoyee" hidden tabindex="-1" role="alert">
+    <p>{{ textes.demande_deja | tr(lang) }} <strong></strong></p>
+    <p class="boutons"><button class="bouton nouvelle" type="button">{{ textes.demande_nouvelle | tr(lang) }}</button><button class="bouton clair corriger" type="button">{{ textes.demande_corriger | tr(lang) }}</button></p>
+  </div>{% endif %}
   <div class="pdf-pret" hidden tabindex="-1">
     <h2 class="titre-pdf">{{ textes.pdf_titre | tr(lang) }}</h2>
     <h2 class="titre-envoye" hidden>{{ textes.demande_envoyee | tr(lang) }}</h2>
