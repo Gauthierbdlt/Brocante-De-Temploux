@@ -128,7 +128,7 @@ Trois vues aident à suivre : « Paiements en attente » (demandés il y a plus 
 
 **La limite.** La formule gratuite donne 2 000 crédits d'automatisation par mois. Une nouvelle demande en prend 2, une décision du comité 3.
 
-**Les textes.** Les e-mails à l'exposant sont écrits dans les formules `mail_objet`, `mail_titre`, `mail_texte` et `mail_html`, en français, anglais et néerlandais. `controle_action` décide si une action est possible. Les colonnes `communication`, `montant_texte`, `estimation`, `statut_lisible`, `type_lisible`, `stand`, `bonjour`, `lien_paiement`, `message_html` et `a_confirmer` sont aussi des formules. Ne renommez aucune de ces colonnes. `estimation` reprend les prix du circuit de `reglages/site.yml` : changez-la en même temps. `lien_paiement` et `mail_html` contiennent l'adresse du site : changez-les si le site déménage.
+**Les textes.** Les e-mails à l'exposant sont écrits dans les formules `mail_objet`, `mail_titre`, `mail_texte` et `mail_html`, en français, anglais et néerlandais. `controle_action` décide si une action est possible. Les colonnes `communication`, `montant_texte`, `estimation`, `statut_lisible`, `type_lisible`, `stand`, `bonjour`, `lien_paiement` et `message_html` sont aussi des formules. Ne renommez aucune de ces colonnes. `estimation` reprend les prix du circuit de `reglages/site.yml` : changez-la en même temps. `lien_paiement` et `mail_html` contiennent l'adresse du site : changez-les si le site déménage.
 
 ### Changer les deux adresses e-mail
 
