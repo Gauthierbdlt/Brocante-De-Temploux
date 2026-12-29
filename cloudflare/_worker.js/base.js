@@ -1,6 +1,7 @@
 // Le seul fichier qui connaît Baserow. Pour une autre base de données, réécrivez ces fonctions.
 // La clé est dans Cloudflare, sous le nom BASEROW_JETON. Elle ne doit jamais être écrite ici.
 import { Refus } from "./refus.js";
+import { sousLaLimite } from "./limite.js";
 
 const NOMBRES = ["edition", "facade", "profondeur", "laissez_passer", "montant", "envois"];
 const DATES = ["recue_le", "modifiee_le", "paiement_demande_le", "paye_le"];
@@ -20,7 +21,6 @@ const DUREE_SESSION = 4 * 3600 * 1000;
 let tables = null;
 let tablesDe = "";
 let verifiees = false;
-const essais = new Map();
 
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const octets = (t) => new TextEncoder().encode(t);
@@ -144,15 +144,7 @@ export function ouvrirBase(env) {
   const enHexa = (tampon) => [...new Uint8Array(tampon)].map((o) => o.toString(16).padStart(2, "0")).join("");
 
   return {
-    /** Freine les envois en rafale. Compte à part dans chaque centre de Cloudflare : c'est un frein, pas un mur. */
-    async sousLaLimite(quoi, maximum) {
-      const heure = Math.floor(Date.now() / 3_600_000);
-      for (const [nom, e] of essais) if (e.heure !== heure) essais.delete(nom);
-      const nombre = (essais.get(quoi)?.nombre ?? 0) + 1;
-      essais.set(quoi, { heure, nombre });
-      return nombre <= maximum;
-    },
-
+    sousLaLimite,
     trouverParReference,
 
     async trouver(numero) {
