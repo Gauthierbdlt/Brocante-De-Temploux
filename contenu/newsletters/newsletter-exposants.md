@@ -18,7 +18,7 @@ Merci d'exposer chez nous les {dates}. Tout ce qu'il faut savoir avant de charge
 
 ## Avant de partir
 
-- **Votre laissez-passer**, un par véhicule. Sans lui, les rues du circuit sont fermées. Il vous manque ? Écrivez-nous à [reservations.brocante@temploux.be](mailto:reservations.brocante@temploux.be).
+- **Votre laissez-passer**, un par véhicule. Sans lui, les rues du circuit sont fermées. Il vous manque ? Écrivez-nous à [{adresse_reservation}](mailto:{adresse_reservation}).
 - **La lettre de votre zone.** Repérez-la sur [le plan](plan.html), avec les toilettes et les bars les plus proches.
 - **Votre route.** Certaines rues sont interdites aux exposants. Le guide montre par où entrer.
 

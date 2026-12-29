@@ -52,5 +52,5 @@ Er zijn verschillende hotels in en rond Namen. U vindt slaapgelegenheid op [www.
 A.S.B.L. Brocante Temploux, place du 150ème Anniversaire, 5020 Temploux
 
 - Telefoon: [+32 (0)81 56 73 17](tel:+3281567317)
-- E-mail: [brocante@temploux.be](mailto:brocante@temploux.be)
-- Reservaties: [reservations.brocante@temploux.be](mailto:reservations.brocante@temploux.be)
+- E-mail: [{adresse_general}](mailto:{adresse_general})
+- Reservaties: [{adresse_reservation}](mailto:{adresse_reservation})

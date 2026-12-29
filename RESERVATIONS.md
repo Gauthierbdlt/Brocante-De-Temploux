@@ -107,12 +107,37 @@ Invitez le compte du comité comme administrateur de l'espace, puis quittez l'es
 
 L'automatisation « E-mails de la brocante » contient deux workflows, à publier une fois la boîte d'envoi réglée :
 
-- **Nouvelle demande** : prévient le comité et confirme son numéro à l'exposant, dans sa langue.
-- **Demande de paiement** : quand vous cochez `envoyer_paiement` sur une demande au statut `a_payer` avec un montant, l'exposant reçoit le lien vers la page de paiement (QR code et PDF à télécharger). Baserow note la date et décoche la case. Si la demande n'est pas prête, la case se décoche et rien ne part.
+- **Nouvelle demande** part seul : il prévient le comité et confirme son numéro à l'exposant, dans sa langue.
+- **Décision du comité** attend votre choix. Dans `demandes`, ouvrez la vue « Décisions du comité » et choisissez une action dans `action_comite`, une demande à la fois.
 
-Dans chaque étape d'envoi, choisissez l'intégration SMTP (serveur, port, identifiant et mot de passe de la boîte) et l'adresse d'envoi. Après un changement, publiez de nouveau. Baserow ne peut pas joindre de fichier. N'activez pas aussi Brevo pour les mêmes e-mails : l'exposant les recevrait deux fois.
+| Action choisie | Ce qu'il faut avant | Ce que le workflow fait |
+|---|---|---|
+| Demander un complément | écrire dans `message_exposant` ce qui manque | écrit à l'exposant, passe la demande à `incomplet` |
+| Refuser la demande | une demande ni payée ni placée ; un mot dans `message_exposant` si vous voulez | écrit à l'exposant, passe la demande à `annule` |
+| Demander le paiement | statut `a_payer`, zone, emplacement et montant | envoie le lien de paiement (QR code et PDF), note `paiement_demande_le` |
+| Rappeler le paiement | un paiement déjà demandé, statut `a_payer` | renvoie le lien, note `rappel_le` |
+| Confirmer le paiement | vérifier le virement et noter sa date dans `paye_le` | confirme le paiement et la place, passe la demande à `paye`, note `confirmation_envoyee_le` |
 
-Dans `demandes`, les colonnes `communication`, `montant_texte`, `estimation`, `statut_lisible`, `type_lisible`, `stand`, `bonjour` et `lien_paiement` sont des formules : ne les renommez pas. `estimation` reprend les prix de `reglages/site.yml` : changez-la en même temps. `lien_paiement` contient l'adresse du site : changez-la si le site déménage.
+Ensuite, `action_comite` affiche « Fait », ou « Impossible » si rien n'est parti : `resultat_action` dit ce qui manque. « En cours » qui reste affiché veut dire que l'e-mail n'est pas parti. Pour recommencer, choisissez de nouveau l'action.
+
+Le workflow ne vérifie pas qu'une place est libre. Attribuez-la et passez à « À payer » dans `comite.html`, qui le contrôle.
+
+Trois vues aident à suivre : « Paiements en attente » (demandés il y a plus de 14 jours), « Paiements reçus, à confirmer » et « Actions bloquées ».
+
+**Réglages.** Il y a trois étapes d'envoi : deux dans « Nouvelle demande », une dans « Décision du comité ». Dans chacune, choisissez l'intégration SMTP (serveur, port, identifiant et mot de passe de la boîte) et l'adresse d'envoi. Après un changement dans un workflow, publiez-le de nouveau. Baserow ne peut pas joindre de fichier. N'activez pas aussi Brevo pour les mêmes e-mails : l'exposant les recevrait deux fois.
+
+**La limite.** La formule gratuite donne 2 000 crédits d'automatisation par mois. Une nouvelle demande en prend 2, une décision du comité 3.
+
+**Les textes.** Les e-mails à l'exposant sont écrits dans les formules `mail_objet`, `mail_titre`, `mail_texte` et `mail_html`, en français, anglais et néerlandais. `controle_action` décide si une action est possible. Les colonnes `communication`, `montant_texte`, `estimation`, `statut_lisible`, `type_lisible`, `stand`, `bonjour`, `lien_paiement`, `message_html` et `a_confirmer` sont aussi des formules. Ne renommez aucune de ces colonnes. `estimation` reprend les prix du circuit de `reglages/site.yml` : changez-la en même temps. `lien_paiement` et `mail_html` contiennent l'adresse du site : changez-les si le site déménage.
+
+### Changer les deux adresses e-mail
+
+Il y a deux adresses : `adresse_reservation` pour les stands, `adresse_general` pour le reste. Chacune se change à deux endroits :
+
+1. **Le site** : `reglages/site.yml`. Pages, formulaires, newsletters et PDF suivent.
+2. **Baserow** : dans `demandes`, modifiez la formule de la colonne du même nom, en gardant les apostrophes : `'nouvelle@adresse.be'`. Les e-mails suivent, sans republier les workflows.
+
+L'adresse d'envoi du SMTP est à part : elle dépend de la boîte mail et se règle dans les étapes d'envoi. Avec Brevo, `EMAIL_COMITE` et `EMAIL_EXPEDITEUR` se changent dans Cloudflare.
 
 ### Envoyer les e-mails avec Brevo
 

@@ -85,7 +85,7 @@ Pour un PDF, déposez-le dans `contenu/documents` et faites un lien vers `docume
 2. Ouvrez `newsletters.html` sur le site. Cette page n'est pas dans le menu, mais elle est publique : n'y mettez aucune adresse.
 3. Relisez la liste « À vérifier », puis copiez le message dans votre messagerie ou téléchargez-le pour un service d'envoi.
 
-`{dates}`, `{jours}`, `{annee}`, `{numero}`, `{vendredi}`, `{samedi}` et `{dimanche}` sont remplacés par ceux de `reglages/edition.yml`. Un lien en gras, seul sur sa ligne, devient un bouton : `**[Voir le programme](programme.html)**`.
+Partout, `{adresse_reservation}` et `{adresse_general}` donnent les deux adresses e-mail de `reglages/site.yml`. Dans une newsletter, `{dates}`, `{jours}`, `{annee}`, `{numero}`, `{vendredi}`, `{samedi}` et `{dimanche}` sont remplacés par ceux de `reglages/edition.yml`. Un lien en gras, seul sur sa ligne, devient un bouton : `**[Voir le programme](programme.html)**`.
 
 ### Trier les e-mails reçus
 

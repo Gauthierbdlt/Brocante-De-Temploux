@@ -15,8 +15,13 @@ code_postal: "5020"
 localite: Temploux
 telephone: +32 (0)81 56 73 17
 telephone_lien: "+3281567317"
-email: brocante@temploux.be
-email_reservations: reservations.brocante@temploux.be
+
+# LES DEUX ADRESSES E-MAIL. Changez-les ici : tout le site suit (pages, formulaires, newsletters, PDF, e-mails).
+# Dans un texte, écrivez {adresse_general} ou {adresse_reservation}.
+# Baserow a les mêmes, pour ses e-mails : changez-les aussi là-bas (voir RESERVATIONS.md).
+adresse_general: brocante@temploux.be
+adresse_reservation: reservations.brocante@temploux.be
+
 facebook: https://www.facebook.com/pages/Brocante-de-Temploux/105868004702
 
 gps:

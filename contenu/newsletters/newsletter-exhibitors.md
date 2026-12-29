@@ -13,7 +13,7 @@ Thank you for exhibiting with us on {dates}. Everything you need to know before 
 
 ## Before you leave
 
-- **Your pass**, one per vehicle. Without it, the streets of the circuit are closed to you. Is yours missing? Write to [reservations.brocante@temploux.be](mailto:reservations.brocante@temploux.be).
+- **Your pass**, one per vehicle. Without it, the streets of the circuit are closed to you. Is yours missing? Write to [{adresse_reservation}](mailto:{adresse_reservation}).
 - **The letter of your zone.** Find it on [the map](map.html), along with the nearest toilets and bars.
 - **Your route.** Some streets are closed to exhibitors. The guide shows where to enter.
 

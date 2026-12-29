@@ -52,5 +52,5 @@ Le [camping](camping.html) est également possible.
 A.S.B.L. Brocante Temploux, place du 150ème Anniversaire, 5020 Temploux
 
 - Téléphone : [+32 (0)81 56 73 17](tel:+3281567317)
-- E-mail : [brocante@temploux.be](mailto:brocante@temploux.be)
-- Réservations : [reservations.brocante@temploux.be](mailto:reservations.brocante@temploux.be)
+- E-mail : [{adresse_general}](mailto:{adresse_general})
+- Réservations : [{adresse_reservation}](mailto:{adresse_reservation})
