@@ -29,7 +29,7 @@ Une demande prend une place, ou plusieurs si son stand est grand : le comité le
 
 La page propose une zone à chaque demande de l'étape « Place à choisir », par priorité officielle puis par date de réception. Les zones souhaitées passent d'abord. « Plan des zones » montre les places libres et permet de choisir une autre zone ou plusieurs places.
 
-Une réservation d’un jour en circuit est limitée à la zone J. Le chapiteau est réservé aux collectionneurs ; le tarif d’un jour publié couvre le samedi. Les règles ne donnent pas de tarif chapiteau pour le dimanche : le système le signale sans inventer de montant.
+Une réservation d’un jour en circuit est limitée à la zone J. Le chapiteau est une zone à part, `CH`, place Jacques Madelin. Il est réservé aux collectionneurs ; le tarif d’un jour publié couvre le samedi. Les règles ne donnent pas de tarif chapiteau pour le dimanche : le système le signale sans inventer de montant.
 
 Le prix circuit est calculé ainsi, puis arrondi au centime : façade × profondeur × 5,50 €/m² pour un jour ; façade × profondeur × 9,50 €/m² pour deux jours. Le prix circuit ne dépend pas de la zone. Le chapiteau est calculé en mètres de table : 10 €/m pour le samedi seul, 18 €/m pour deux jours.
 

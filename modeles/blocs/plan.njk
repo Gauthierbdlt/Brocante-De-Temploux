@@ -31,7 +31,7 @@
 
   {% if not plan_sans_zones %}<h2>{{ pt.titre_zones | tr(lang) }}</h2>
   <ul class="zones">
-    {% for z, c in f.circuits %}{% set i = plan.zones[z] %}<li id="zone-{{ z }}"><b class="lettre teinte-{{ plan.zones[z].couleur }}" aria-hidden="true">{{ z }}</b><div><h3>{{ pt.zone | tr(lang) }} {{ z }}</h3><p><strong>{{ i.rue }}</strong>, {{ pt.longueur | tr(lang) }} {{ c.longueur }}&nbsp;m</p><p>{{ i.limites | tr(lang) }}.</p>{% if i.note %}<p class="marque-zone">{{ i.note | tr(lang) }}</p>{% endif %}{% if i.a_confirmer %}<p class="aide">{{ pt.confirmer | tr(lang) }}</p>{% endif %}<a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ c.latitude }},{{ c.longitude }}&amp;travelmode=walking" aria-label="{{ pt.y_aller | tr(lang) }}, {{ pt.zone | tr(lang) | lower }} {{ z }}">{{ pt.y_aller | tr(lang) }}</a></div></li>{% endfor %}
+    {% for z, c in f.circuits %}{% set i = plan.zones[z] %}<li id="zone-{{ z }}"><b class="lettre teinte-{{ plan.zones[z].couleur }}" aria-hidden="true">{{ z }}</b><div><h3>{{ pt.zone | tr(lang) }} {{ z }}</h3><p><strong>{{ i.rue }}</strong>{% if c.longueur %}, {{ pt.longueur | tr(lang) }} {{ c.longueur }}&nbsp;m{% endif %}</p><p>{{ i.limites | tr(lang) }}.</p>{% if i.note %}<p class="marque-zone">{{ i.note | tr(lang) }}</p>{% endif %}{% if i.a_confirmer %}<p class="aide">{{ pt.confirmer | tr(lang) }}</p>{% endif %}<a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ c.latitude }},{{ c.longitude }}&amp;travelmode=walking" aria-label="{{ pt.y_aller | tr(lang) }}, {{ pt.zone | tr(lang) | lower }} {{ z }}">{{ pt.y_aller | tr(lang) }}</a></div></li>{% endfor %}
   </ul>{% endif %}
   <h2>{{ pt.titre_lieux | tr(lang) }}</h2>
   <div class="lieux">

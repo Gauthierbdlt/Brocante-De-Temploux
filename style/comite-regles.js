@@ -70,7 +70,7 @@ export function ouvrirRegles({ reservations: r, prix, edition, zones }) {
   const comparerPriorite = (a, b) => priorite(a) - priorite(b) || comparerArrivee(a, b);
   const listeCodes = (texte) => String(texte ?? "").split(/[,;|]+/).map((code) => code.trim().toUpperCase()).filter(Boolean);
   /** Les zones souhaitées, puis celles d'un endroit écrit comme « A-07 ». */
-  const zonesDemandees = (d) => [...new Set([...listeCodes(d.circuits).filter((zone) => /^[A-Z]$/.test(zone)),
+  const zonesDemandees = (d) => [...new Set([...listeCodes(d.circuits).filter((zone) => /^[A-Z]{1,2}$/.test(zone)),
     ...[...String(d.emplacements_souhaites ?? "").toUpperCase().matchAll(/\b([A-Z])-?\d/g)].map(([, zone]) => zone)])];
   const euros = (n) => n == null || n === "" || !Number.isFinite(Number(n)) ? "À calculer" : enEuros(Number(n), "fr");
   const formatNombre = (n) => new Intl.NumberFormat("fr-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n));

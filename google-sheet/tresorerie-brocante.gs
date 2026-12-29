@@ -405,7 +405,7 @@ function noterParam_(cle, valeur) {
 }
 /** Les zones, une ligne chacune dans Paramètres : « Zone A : la rue », et le nombre de places. Le comité peut changer la rue, le nombre, ou ajouter une zone. */
 var RUES = { A: 'Rue Arsène Grosjean', B: 'Route de Spy', C: 'Rue Saint-Fargeau Ponthierry', D: 'Rue Lieutenant-Colonel Maniette', E: 'Rue Lieutenant-Colonel Maniette, fin de la rue',
-  F: 'Rue Visart de Bocarmé', G: 'Rue Saint-Antoine', H: 'Rue Sainte-Wivinne', I: 'Rue de Geugnet', J: 'Route de Spy', M: 'Rue Commandant Materne' };
+  F: 'Rue Visart de Bocarmé', G: 'Rue Saint-Antoine', H: 'Rue Sainte-Wivinne', I: 'Rue de Geugnet', J: 'Route de Spy', M: 'Rue Commandant Materne', CH: 'Chapiteau, place Jacques Madelin' };
 function zones_() {
   var lire = function () {
     var chapiteau = {};

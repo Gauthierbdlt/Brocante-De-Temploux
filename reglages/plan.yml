@@ -18,6 +18,7 @@ zones:
   I: { couleur: 3, rue: "Rue de Geugnet", limites: { fr: "Toute la rue", en: "The whole street", nl: "De hele straat" } }
   J: { couleur: 4, rue: "Route de Spy", limites: { fr: "De la rue Saint-Antoine à la rue Bout du Village", en: "From Rue Saint-Antoine to Rue Bout du Village", nl: "Van de Rue Saint-Antoine tot de Rue Bout du Village" }, note: { fr: "La seule zone pour exposer un seul jour", en: "The only zone for one-day stands", nl: "De enige zone voor standplaatsen van één dag" } }
   M: { couleur: 1, rue: "Rue Commandant Materne", limites: { fr: "De la rue Saint-Fargeau Ponthierry à la chaussée de Nivelles", en: "From Rue Saint-Fargeau Ponthierry to the Chaussée de Nivelles", nl: "Van de Rue Saint-Fargeau Ponthierry tot de Chaussée de Nivelles" } }
+  CH: { couleur: 0, rue: "Chapiteau, place Jacques Madelin", limites: { fr: "Au croisement des zones C, D et F", en: "Where zones C, D and F meet", nl: "Waar de zones C, D en F samenkomen" }, note: { fr: "Réservé aux collectionneurs, prix au mètre de table", en: "For collectors only, priced per metre of table", nl: "Alleen voor verzamelaars, prijs per meter tafel" } }
 
 # Les lieux. « signe » est une lettre courte, ou une icône : couverts, bus, tente, eglise, entree.
 lieux:
