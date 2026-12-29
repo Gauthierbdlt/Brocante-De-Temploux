@@ -62,6 +62,7 @@ eleventyExcludeFromCollections: true
         <button type="button" data-etape="fini"><span>Terminées</span><strong>0</strong></button>
         <button type="button" data-etape=""><span>Toutes</span><strong>0</strong></button>
       </div>
+      <a href="#vendu" data-vue="vendu">Places vendues</a>
       <a href="#places" data-vue="places">Plan des places</a>
       <a href="#paiements" data-vue="paiements">Paiements</a>
       <p class="comite-bas">
@@ -144,6 +145,20 @@ eleventyExcludeFromCollections: true
       </div>
     </section>
 
+    <section class="comite-paiements" data-page="vendu" hidden>
+      <div class="comite-barre"><h2>Places vendues</h2><button class="bouton clair petit" type="button" data-exporter-vendu>Exporter vers Excel</button></div>
+      <dl class="comite-totaux"><div><dt>Places vendues</dt><dd data-vendu="places"></dd></div><div><dt>Total vendu</dt><dd data-vendu="total"></dd></div><div><dt>Déjà payé</dt><dd data-vendu="recu"></dd></div><div><dt>Reste à payer</dt><dd data-vendu="reste"></dd></div></dl>
+      <p class="aide">Une place compte comme vendue dès qu'elle est donnée à un exposant, même s'il n'a pas encore payé.</p>
+      <div class="comite-tri">
+        <label>Paiement<select data-tri="paiement"><option value="">Tous</option><option value="paye">Payé</option><option value="reste">Pas encore payé</option></select></label>
+        <label>Zone<select data-tri="zone"><option value="">Toutes</option></select></label>
+      </div>
+      <table class="comite-table comite-vendu">
+        <thead><tr><th>Place</th><th>Exposant</th><th>Prix</th><th>Paiement</th></tr></thead><tbody data-liste-vendu></tbody>
+      </table>
+      <p class="vide" data-rien-vendu hidden></p>
+    </section>
+
     <section class="comite-paiements" data-page="paiements" hidden>
       <h2>Paiements</h2>
       <p class="avis" data-compte-absent hidden><strong>Les e-mails de paiement sont bloqués.</strong> Le compte bancaire de la brocante manque encore : écrivez son IBAN dans l'onglet Paramètres du Google Sheet.</p>
@@ -155,10 +170,9 @@ eleventyExcludeFromCollections: true
         <pre class="comite-bilan" data-bilan role="status" hidden></pre>
         <div data-a-classer hidden><h3>Virements à vérifier</h3><p>La page n'est pas sûre de ces virements. Choisissez la demande qu'ils paient. Pour une autre recette, classez-la dans le Journal du Google Sheet.</p><ul class="comite-operations" data-operations></ul></div>
       </section>
-      <h3>Exposants</h3>
-      <table class="comite-table">
-        <thead><tr><th>Exposant</th><th>Montant</th><th>Où ça en est</th></tr></thead><tbody data-paiements></tbody>
-      </table>
+      <div data-rembourser hidden><h3>À rembourser</h3><table class="comite-table">
+        <thead><tr><th>Exposant</th><th>Montant</th></tr></thead><tbody></tbody>
+      </table></div>
     </section>
   </div>
 

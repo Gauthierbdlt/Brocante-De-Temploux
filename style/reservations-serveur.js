@@ -41,6 +41,7 @@ export function ouvrirServeur(adresse) {
     courrier: (numero, type) => appeler("POST", `${une(numero)}/courrier`, { type }),
     recu: (numero, paiement) => appeler("POST", `${une(numero)}/recu`, paiement),
     annulerRecu: (numero) => appeler("POST", `${une(numero)}/annuler-recu`, {}),
+    ranger: async (numero, fichier) => appeler("POST", `${une(numero)}/dossier`, { pdf: await enBase64(fichier) }),
     releve: (texte, fichier) => appeler("POST", "/releve", { texte, fichier }),
     classer: (id, numero) => appeler("POST", "/classer", { id, numero }),
     modifier: (numero, changements) => appeler("PATCH", une(numero), changements),

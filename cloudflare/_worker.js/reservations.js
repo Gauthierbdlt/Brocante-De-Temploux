@@ -52,7 +52,7 @@ const SUIVI = {
 
 // ---------- Outils ----------
 const PDF = /^JVBER[A-Za-z0-9+/]+=*$/; // « %PDF » en base64
-const DANS_LE_SHEET = ["POST demandes/n/courrier", "POST demandes/n/recu", "POST demandes/n/annuler-recu", "POST releve", "POST classer"];
+const DANS_LE_SHEET = ["POST demandes/n/courrier", "POST demandes/n/recu", "POST demandes/n/annuler-recu", "POST demandes/n/dossier", "POST releve", "POST classer"];
 const ENTETES = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type",
@@ -205,6 +205,7 @@ function ouvrir(env) {
       }));
     }
     if (action === "annuler-recu") return repondre(await base.annulerRecu(numero));
+    if (action === "dossier") return repondre(await base.ranger(numero, corps.pdf === undefined ? undefined : PDF.test(corps.pdf) ? corps.pdf : refuser("PDF")));
     if (action === "classer") return repondre(await base.classer(texte(300, true)(corps.id, "opération"), choixNumero(corps.numero)));
     if (typeof corps.texte !== "string" || !corps.texte.trim()) throw new Refus(400, "Relevé vide");
     return repondre(await base.releve(corps.texte, texte(120)(corps.fichier, "fichier")));

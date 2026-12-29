@@ -40,7 +40,7 @@ let demandeChoisie = "";
 let choisis = new Set(); // les places cliquées sur la carte
 
 const regles = ouvrirRegles({ reservations: r, prix, edition, emplacements: () => emplacements });
-const { typePlace, parti, placesDeDemande, estimer, detailTarif, prioriteInfo, comparerArrivee, comparerPriorite, emplacementsDe, zonesDemandees,
+const { typePlace, parti, listeCodes, placesDeDemande, estimer, detailTarif, prioriteInfo, comparerArrivee, comparerPriorite, emplacementsDe, zonesDemandees,
   emplacementsSouhaites, euros, metres, quand, simple, placee, estPayee, demandeeLe, etape } = regles;
 
 const ETAPES = {
@@ -421,16 +421,43 @@ function afficherPlaces() {
     : souci || `${places.map((p) => p.code).join(", ")} : ${euros(estimer(d, places))}.`;
 }
 
+// ---------- Places vendues ----------
+const recuDe = (d) => d.recu ?? (estPayee(d) ? d.montant ?? 0 : 0);
+const resteDe = (d) => Math.max(0, (d.montant ?? 0) - recuDe(d));
+/** Toutes les places données, dans l'ordre des codes : A-07, A-08, B-03… */
+const vendues = () => deLAnnee().filter((d) => d.statut !== "annule" && placee(d)).sort((a, b) => a.emplacement.localeCompare(b.emplacement, "fr", { numeric: true }));
+const tri = (nom) => $(`[data-tri="${nom}"]`).value;
+const venduesChoisies = () => vendues().filter((d) => (!tri("paiement") || (tri("paiement") === "paye") === estPayee(d)) && (!tri("zone") || listeCodes(d.zone).includes(tri("zone"))));
+function afficherVendu() {
+  const choix = $('[data-tri="zone"]'), avant = choix.value;
+  const zones = [...new Set(vendues().flatMap((d) => listeCodes(d.zone)))].sort();
+  choix.replaceChildren(new Option("Toutes", ""), ...zones.map((z) => new Option(z, z, false, z === avant)));
+  const liste = venduesChoisies(), somme = (valeur) => euros(liste.reduce((total, d) => total + valeur(d), 0));
+  const filtree = tri("zone") || tri("paiement");
+  $('[data-vendu="places"]').textContent = `${liste.reduce((n, d) => n + emplacementsDe(d).length, 0)}${filtree ? "" : ` sur ${emplacements.filter((p) => p.actif !== false).length}`}`;
+  $('[data-vendu="total"]').textContent = somme((d) => d.montant ?? 0);
+  $('[data-vendu="recu"]').textContent = somme(recuDe);
+  $('[data-vendu="reste"]').textContent = somme(resteDe);
+  $("[data-liste-vendu]").replaceChildren(...liste.map((d) => ligne(
+    [el("strong", {}, d.emplacement), el("small", {}, placesDeDemande(d).map(adresseDe).join(", "))],
+    [boutonNom(d), el("small", {}, taille(d))], d.montant == null ? "À fixer" : euros(d.montant),
+    [el("span", { className: `pastille pastille-${estPayee(d) ? "confirmer" : "attendre"}` }, estPayee(d) ? "Payé" : recuDe(d) > 0 ? "En partie" : "Pas encore"), !estPayee(d) && recuDe(d) > 0 && el("small", {}, `Reste ${euros(resteDe(d))}`)])));
+  const rien = $("[data-rien-vendu]");
+  rien.hidden = liste.length > 0;
+  rien.textContent = filtree ? "Aucune place ne correspond." : "Aucune place n'est encore donnée.";
+  $("[data-exporter-vendu]").disabled = !liste.length;
+}
+
 // ---------- Paiements ----------
 function afficherPaiements() {
   const suivies = demandes.filter((d) => (d.statut !== "annule" && placee(d) && d.montant != null) || d.recu > 0);
-  const recuDe = (d) => d.recu ?? (estPayee(d) ? d.montant : 0);
   const somme = (valeur) => euros(suivies.reduce((total, d) => total + valeur(d), 0));
   $('[data-total="recu"]').textContent = somme(recuDe);
   $('[data-total="reste"]').textContent = somme((d) => d.statut === "annule" ? 0 : Math.max(0, (d.montant ?? 0) - recuDe(d)));
-  $("[data-paiements]").replaceChildren(...suivies.sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((d) =>
-    ligne([boutonNom(d), el("small", {}, d.emplacement || "Sans place")],
-      [euros(d.montant), d.recu > 0 && d.recu !== d.montant && el("small", {}, `Reçu : ${euros(d.recu)}`)], pastille(d))));
+  const aRembourser = demandes.filter((d) => d.statut === "annule" ? d.recu > 0 : d.reste < 0);
+  $("[data-rembourser]").hidden = !aRembourser.length;
+  $("[data-rembourser] tbody").replaceChildren(...aRembourser.map((d) =>
+    ligne([boutonNom(d), el("small", {}, d.statut === "annule" ? "Demande annulée" : "A trop payé")], euros(d.statut === "annule" ? d.recu : -d.reste))));
   $("[data-releve]").hidden = !sheet;
   $("[data-a-classer]").hidden = !operations.length;
   $("[data-operations]").replaceChildren(...operations.map((o) => {
@@ -529,6 +556,11 @@ function afficherFiche(places) {
   ];
   $("[data-details]", fiche).replaceChildren(...groupes.map(([titre, infos]) => el("section", {}, el("h3", {}, titre),
     el("dl", {}, ...infos.filter(([, v]) => v).flatMap(([nom, v]) => [el("dt", { textContent: nom }), el("dd", {}, v)])))));
+  if (sheet?.dossiers) $("[data-details]", fiche).append(el("section", {}, el("h3", {}, "Ses documents"),
+    d.dossier?.documents.length ? el("ul", { className: "comite-documents" }, ...d.dossier.documents.map((nom) => el("li", {}, nom))) : el("p", {}, d.dossier ? "Le dossier est vide pour l'instant." : "Cette demande n'a pas encore de dossier."),
+    el("p", { className: "boutons" }, d.dossier && el("a", { className: "bouton petit clair", href: d.dossier.lien, target: "_blank", rel: "noopener", textContent: "Ouvrir le dossier Drive" }),
+      // Une demande reçue avant les dossiers n'y a pas son formulaire : la page le refait à partir des réponses.
+      !d.dossier?.documents.some((nom) => nom.startsWith("Demande de stand")) && boutonPour(d.dossier ? "Y ajouter le formulaire" : "Créer son dossier", (b) => agir(b, async () => serveur.ranger(d.numero, await formulairePdf(d)), "Dossier complété."), false))));
   // Avec le Google Sheet, « Payé » vient de l'argent reçu, pas d'un choix à la main.
   for (const o of suivi.elements.statut.options) o.hidden = o.disabled = Boolean(sheet) && ["paye", "place"].includes(o.value) && d.statut !== o.value;
   for (const nom of ["situation", "statut", "montant", "note"]) suivi.elements[nom].value = d[nom] ?? "";
@@ -563,12 +595,12 @@ $("[data-annuler-demande]").addEventListener("click", (e) => {
   if (confirm(`Annuler la demande de ${nomDe(ouverte)} ? Sa place redevient libre. Vous pourrez la rétablir.`)) agir(e.target, () => modifier(ouverte, { statut: "annule" }), "Demande annulée");
 });
 $("[data-supprimer]").addEventListener("click", async (e) => {
-  if (!confirm(`Effacer pour toujours la demande ${ouverte.numero} de ${nomDe(ouverte)} ? Pour un désistement, choisissez plutôt « Annuler la demande ».`)) return;
+  if (!confirm(`Effacer pour toujours la demande ${ouverte.numero} de ${nomDe(ouverte)} ? Pour un désistement, choisissez plutôt « Annuler la demande ».${ouverte.dossier ? " Son dossier Drive ira à la corbeille." : ""}`)) return;
   await agir(e.target, () => serveur.supprimer(ouverte.numero), "Demande effacée.");
 });
+const formulairePdf = async (d) => (await import("./pdf-stand.js")).remplirPdf(d, pdf[d.langue]);
 $("[data-pdf]").addEventListener("click", (e) => agir(e.target, async () => {
-  const { remplirPdf } = await import("./pdf-stand.js");
-  telecharger(await remplirPdf(ouverte, pdf[ouverte.langue]));
+  telecharger(await formulairePdf(ouverte));
   return false;
 }));
 function telecharger(fichier) {
@@ -706,24 +738,29 @@ const COLONNES = [
   ["Paiement demandé le", 19, (d) => demandeeLe(d) && new Date(demandeeLe(d)), "dd/mm/yyyy"], ["Payé le", 12, (d) => d.paye_le && new Date(d.paye_le), "dd/mm/yyyy"],
   ["Remarques", 40, (d) => d.remarque], ["Note du comité", 40, (d) => d.note],
 ];
-async function exporter() {
+const COLONNES_VENDU = [
+  ["Place", 16, (d) => d.emplacement], ["Zone", 7, (d) => d.zone], ["Adresse", 36, (d) => placesDeDemande(d).map(adresseDe).join(", ")], ["Numéro", 13, (d) => d.numero], ["Nom", 18, (d) => d.nom], ["Prénom", 16, (d) => d.prenom],
+  ["GSM", 17, (d) => d.gsm], ["E-mail", 28, (d) => d.email], ["Jours", 12, (d) => r.jours[d.jours]], ["Façade (m)", 11, (d) => d.facade], ["Profondeur (m)", 14, (d) => d.profondeur],
+  ["Prix (€)", 12, (d) => d.montant, "#,##0.00"], ["Reçu (€)", 12, recuDe, "#,##0.00"], ["Reste (€)", 12, resteDe, "#,##0.00"], ["Étape", 24, (d) => ETAPES[etape(d)]], ["Dossier Drive", 60, (d) => d.dossier?.lien],
+];
+async function exporter(colonnes = COLONNES, choix = choisies(), titre = "reservations") {
   if (!window.writeXlsxFile) await new Promise((ok, non) => {
     document.head.append(Object.assign(document.createElement("script"), { src: new URL("write-excel-file.min.js", import.meta.url), onload: ok, onerror: non }));
   });
-  const entete = COLONNES.map(([value]) => ({ value, fontWeight: "bold", textColor: "#ffffff", backgroundColor: "#2b1b33" }));
-  const lignes = choisies().map((d) => COLONNES.map(([, , lire, format]) => {
+  const entete = colonnes.map(([value]) => ({ value, fontWeight: "bold", textColor: "#ffffff", backgroundColor: "#2b1b33" }));
+  const lignes = choix.map((d) => colonnes.map(([, , lire, format]) => {
     const value = lire(d);
     return value === "" || value == null ? null : { value, type: value.constructor, ...(format && { format }) };
   }));
   const jour = new Intl.DateTimeFormat("sv-SE").format(new Date());
   await window.writeXlsxFile([entete, ...lignes], {
-    sheet: "Réservations", columns: COLONNES.map(([, width]) => ({ width })), stickyRowsCount: 1,
-    autoFilter: { from: { row: 1, column: 1 }, to: { row: lignes.length + 1, column: COLONNES.length } },
-  }).toFile(`reservations-temploux-${filtre("edition")}-au-${jour}.xlsx`);
+    sheet: "Réservations", columns: colonnes.map(([, width]) => ({ width })), stickyRowsCount: 1,
+    autoFilter: { from: { row: 1, column: 1 }, to: { row: lignes.length + 1, column: colonnes.length } },
+  }).toFile(`${titre}-temploux-${filtre("edition")}-au-${jour}.xlsx`);
 }
 
 // ---------- Affichage ----------
-const VUES = ["demandes", "places", "paiements"];
+const VUES = ["demandes", "vendu", "places", "paiements"];
 let vue = "";
 function marquerMenu() {
   const marquer = (e, oui) => { if (oui) e.setAttribute("aria-current", "page"); else e.removeAttribute("aria-current"); };
@@ -749,6 +786,7 @@ function afficher() {
   $("[data-compte-absent]").hidden = !sheet || sheet.compte_valable;
   afficherDemandes();
   afficherPlaces();
+  afficherVendu();
   afficherPaiements();
 }
 async function charger() {
@@ -846,14 +884,15 @@ $(".comite-liste").addEventListener("input", (e) => {
   ouverte = null;
   afficherDemandes();
 });
+for (const c of $$("[data-tri]")) c.addEventListener("change", afficherVendu);
 $("[data-retour]").addEventListener("click", fermerFiche);
 $("[data-ouvre-regles]").addEventListener("click", () => $("[data-regles]").showModal());
 for (const b of $$("[data-actualiser]")) b.addEventListener("click", () => agir(b, async () => { await charger(); return false; }));
 $("[data-quitter]").addEventListener("click", () => deconnecter());
 for (const b of $$("[data-ferme]")) b.addEventListener("click", () => b.closest("dialog").close());
-$("[data-exporter]").addEventListener("click", async () => {
+for (const b of $$("[data-exporter], [data-exporter-vendu]")) b.addEventListener("click", async () => {
   erreur.textContent = "";
-  try { await exporter(); } catch (e) { console.error(e); erreur.textContent = "Le fichier Excel n'a pas pu être créé. Rechargez la page et réessayez."; }
+  try { await (b.matches("[data-exporter]") ? exporter() : exporter(COLONNES_VENDU, venduesChoisies(), "places-vendues")); } catch (e) { console.error(e); erreur.textContent = "Le fichier Excel n'a pas pu être créé. Rechargez la page et réessayez."; }
 });
 $("[data-choisir-demande]").addEventListener("change", (e) => { choisirDemande(e.target.value); montrerSurLePlan(); });
 $("[data-confirmer-contiguite]").addEventListener("change", afficherPlaces);

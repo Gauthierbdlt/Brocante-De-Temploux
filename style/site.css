@@ -632,6 +632,15 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 
 .comite-paiements { padding: 24px clamp(20px, 4vw, 48px) 80px; overflow-y: auto; }
 .comite-paiements > * { max-width: 860px; }
+.comite-paiements > .comite-barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.comite-paiements .comite-totaux + .aide { margin-top: 12px; }
+.comite-tri { display: flex; flex-wrap: wrap; gap: 16px; margin: 24px 0 8px; color: var(--encre); font-weight: 600; }
+.comite-tri label { flex: 0 1 220px; }
+.comite-tri select { display: block; margin-top: 6px; }
+.comite-vendu strong { font-size: 1.125rem; }
+.comite-documents { margin-top: 12px; }
+.comite-documents li { padding: 9px 0; border-top: 1px solid var(--trait); color: var(--encre); }
+.comite-documents + .boutons { margin-top: 12px; }
 .comite-totaux { display: flex; flex-wrap: wrap; gap: 12px 56px; margin: 20px 0 0; }
 .comite-totaux dd { margin: 0; color: var(--encre); font: 750 clamp(2rem, 4vw, 2.75rem)/1.2 Titres, sans-serif; font-variant-numeric: tabular-nums; }
 [data-releve] .boutons { margin-top: 12px; }
@@ -681,6 +690,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .comite-menu .comite-etapes [aria-current] { background: var(--soleil); color: var(--encre); }
   .comite-menu .comite-etapes [aria-current] strong { color: var(--encre); }
   .comite-contenu:not([data-montre="demandes"]) .comite-etapes { display: none; }
+  .comite-menu a, .comite-menu [data-vue="demandes"] { flex: 1 1 40%; }
   .comite-bas { position: absolute; right: 16px; bottom: 12px; left: 16px; display: flex; justify-content: space-between; margin: 0; padding: 0; }
   .comite-bas button { width: auto; padding-inline: 6px; }
   .comite-demandes, .comite-places { display: block; }
@@ -702,6 +712,15 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .fiche-demande dl { grid-template-columns: 1fr; gap: 0; }
   .fiche-demande dd { margin-bottom: 8px; }
   .fiche-suite { padding: 20px; }
+  .comite-totaux { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .comite-totaux dd { font-size: 1.6rem; }
+  .comite-tri { display: grid; grid-template-columns: 1fr 1fr; }
+  .comite-vendu thead { display: none; }
+  .comite-vendu tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--trait); }
+  .comite-vendu td { padding: 0; border: 0; }
+  .comite-vendu td:nth-child(2) { grid-area: 2 / 1; }
+  .comite-vendu td:nth-child(3) { grid-area: 1 / 2; color: var(--encre); font-weight: 650; text-align: right; }
+  .comite-vendu td:nth-child(4) { text-align: right; }
   .comite-fiche dl { grid-template-columns: 116px minmax(0, 1fr); }
   .comite-chemin { grid-template-columns: 1fr; gap: 10px; }
   .comite-chemin li { display: flex; align-items: center; gap: 14px; }
