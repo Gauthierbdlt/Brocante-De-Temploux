@@ -1,7 +1,7 @@
 # LE PAIEMENT DES STANDS PAR VIREMENT
 # Un compte inventé, pour les essais : une banque le refuse. Mettez ici le vrai compte (IBAN, 16 caractères
 # pour la Belgique) et tout le site suit. Un compte mal recopié arrête la construction du site.
-compte: BE00 0000 0000 0000
+compte: BE83 0636 9246 1615
 beneficiaire: Brocante Temploux ASBL
 
 # L'e-mail qui demande le paiement. Son habillage est dans modeles/mail-paiement.njk.
