@@ -101,7 +101,7 @@ async function preparerPdf(form) {
   bouton.disabled = true;
   pret.hidden = echec.hidden = true;
   enCours.hidden = false;
-  enCours.scrollIntoView({ block: "nearest" });
+  enCours.scrollIntoView({ block: "center" }); // au-dessus de la barre du téléphone
   try {
     const demande = lireDemande(form);
     const { remplirPdf } = await import("./pdf-stand.js");
