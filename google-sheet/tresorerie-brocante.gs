@@ -286,14 +286,33 @@ function mailHtml_(texte, lien, langue, P) {
     '<div style="padding:20px;border-top:1px solid #dcdedf;font-size:14px">' + esc_(P.beneficiaire) + '<br>' + esc_(P.adresse_reservation) + '<br>' + esc_(P.adresse_general) + '</div></div>';
 }
 
-/** Autre demande en cours qui occupe la même place le même jour, ou null. */
-function conflit_(d, demandes) {
-  var codes = function (x) { return String(x.emplacement).toUpperCase().split(/[,;|]+/).map(function (c) { return c.trim(); }).filter(Boolean); };
-  var miens = codes(d);
-  return demandes.filter(function (o) {
-    return o.numero !== d.numero && o.statut !== 'Annulé' && (o.jours === d.jours || o.jours === JOURS.deux_jours || d.jours === JOURS.deux_jours) &&
-      codes(o).some(function (c) { return miens.indexOf(c) >= 0; });
-  })[0] || null;
+/** Le nombre de places d'une demande. La colonne Emplacement contient « 2 places », ou un ancien code comme « A-07 », qui en vaut une. */
+function placesDe_(d) {
+  if (!String(d.zone).trim()) return 0;
+  var n = /^\s*(\d+)(\s*places?)?\s*$/i.exec(d.emplacement);
+  if (n) return Number(n[1]);
+  return String(d.emplacement).toUpperCase().split(/[,;|]+/).map(function (c) { return c.trim(); }).filter(function (c, i, t) { return c && t.indexOf(c) === i; }).length;
+}
+function zoneDe_(d, zones) { var z = String(d.zone).split(/[,;|]/)[0].trim().toUpperCase(); return zones.filter(function (x) { return x.zone === z; })[0] || null; }
+/** La rue de la zone, avec le nombre de places s'il y en a plusieurs : pour les e-mails et la confirmation. */
+var MOT_PLACES = { fr: 'places', en: 'pitches', nl: 'plaatsen' };
+function lieu_(d, zones, langue) {
+  var z = zoneDe_(d, zones), n = placesDe_(d);
+  return (z ? z.rue : d.emplacement) + (z && n > 1 ? ' (' + n + ' ' + MOT_PLACES[langue] + ')' : '');
+}
+/** Pourquoi cette demande ne peut pas garder ses places, ou « ». Une place peut servir le samedi à l'un et le dimanche à l'autre. */
+function complet_(d, demandes, zones) {
+  var z = zoneDe_(d, zones);
+  if (!z) return 'La zone ' + d.zone + ' n\'existe pas dans l\'onglet Paramètres';
+  if (z.places === null) return ''; // le comité n'a pas encore rempli le nombre de places
+  var pris = Math.max.apply(null, [JOURS.samedi, JOURS.dimanche].filter(function (j) { return d.jours === JOURS.deux_jours || d.jours === j; }).map(function (j) {
+    return demandes.reduce(function (n, o) {
+      return o.numero !== d.numero && o.statut !== 'Annulé' && zoneDe_(o, zones) === z && (o.jours === JOURS.deux_jours || o.jours === j) ? n + placesDe_(o) : n;
+    }, 0);
+  }).concat(0));
+  var reste = z.places - pris, faut = placesDe_(d);
+  if (reste >= faut) return '';
+  return reste > 0 ? 'Il reste ' + reste + (reste > 1 ? ' places' : ' place') + ' dans la zone ' + z.zone + ', et il en faut ' + faut : 'La zone ' + z.zone + ' est complète';
 }
 /** Un e-mail à partir du modèle de la bonne langue. */
 function composer_(ctx, type, d, montant) {
@@ -304,7 +323,7 @@ function composer_(ctx, type, d, montant) {
   var vars = {
     PRENOM: d.prenom, NUMERO: d.numero, MONTANT: eur_(montant), COMPTE: P.iban, BENEFICIAIRE: P.beneficiaire,
     COMMUNICATION: communication_(d.numero), STAND: d.facade + ' m sur ' + d.profondeur + ' m', ZONE: d.zone,
-    EMPLACEMENT: d.emplacement, LIEN: lien, SIGNATURE: P.signature
+    EMPLACEMENT: lieu_(d, ctx.zones, langue), LIEN: lien, SIGNATURE: P.signature
   };
   var texte = fill_(modele.message, vars);
   return { type: type, numero: d.numero, ligne: d.ligne, to: d.email, montant: montant, objet: fill_(modele.objet, vars).replace(/\s+/g, ' '), texte: texte, html: mailHtml_(texte, lien, langue, P) };
@@ -338,8 +357,8 @@ function buildEmails_(ctx, type, today, rappelsMax) {
     }
     if (!d.zone || !d.emplacement) { ecartes.push(d.numero + ' : zone ou emplacement manquant'); return; }
     if (!emailValable_(d.email)) { ecartes.push(d.numero + ' : adresse e-mail manquante ou incorrecte'); return; }
-    var autre = type === 'Demande' && conflit_(d, ctx.demandes);
-    if (autre) { ecartes.push(d.numero + ' : place aussi attribuée à ' + autre.numero); return; }
+    var refus = type === 'Demande' && complet_(d, ctx.demandes, ctx.zones);
+    if (refus) { ecartes.push(d.numero + ' : ' + refus); return; }
     out.push(composer_(ctx, type, d, montant));
   });
   return { emails: out, ecartes: ecartes, trop: trop };
@@ -384,11 +403,39 @@ function noterParam_(cle, valeur) {
     sh_('Paramètres').getRange(L1 + i, 2).setValue(valeur); return true;
   });
 }
+/** Les zones, une ligne chacune dans Paramètres : « Zone A : la rue », et le nombre de places. Le comité peut changer la rue, le nombre, ou ajouter une zone. */
+var RUES = { A: 'Rue Arsène Grosjean et début de la route de Spy', B: 'Route de Spy', C: 'Rue Saint-Fargeau Ponthierry', D: 'Rue Lieutenant-Colonel Maniette', E: 'Rue Lieutenant-Colonel Maniette, fin de la rue',
+  F: 'Rue Visart de Bocarmé', G: 'Rue Saint-Antoine', H: 'Rue Sainte-Wivinne', I: 'Rue de Geugnet', J: 'Route de Spy', M: 'Rue Commandant Materne' };
+function zones_() {
+  var lire = function () {
+    var chapiteau = {};
+    // Le type reste dans Emplacements : le prix calculé de l'onglet Demandes le lit là aussi.
+    lire_('Emplacements', 3).forEach(function (r) { var z = String(r[1]).trim().toUpperCase(); if (z && !(z in chapiteau)) chapiteau[z] = r[2] === 'Chapiteau'; });
+    var vues = {}, zones = [];
+    lire_('Paramètres', 2).forEach(function (r) {
+      var m = /^\s*zone\s+([a-z]{1,2})\s*:\s*(.*)$/i.exec(r[0]), n = /^\s*(\d+)/.exec(r[1]); if (!m) return;
+      var z = m[1].toUpperCase(); if (vues[z]) return;
+      vues[z] = true; zones.push({ zone: z, rue: m[2].trim(), places: n ? Number(n[1]) : null, type: chapiteau[z] ? 'Chapiteau' : 'Circuit' });
+    });
+    return zones.sort(function (a, b) { return a.zone < b.zone ? -1 : 1; });
+  };
+  var zones = lire(); if (zones.length) return zones;
+  // Première fois : les lignes s'ajoutent sous les réglages, avec un nombre à remplir.
+  var s = sh_('Paramètres'), noms = Object.keys(RUES), avant = remplies_(lire_('Paramètres', 4), [0, 3]), ligne = L1 + avant + 1;
+  assezDeLignes_(s, ligne + noms.length);
+  if (avant) s.getRange(L1, 1, 1, 4).copyTo(s.getRange(ligne + 1, 1, noms.length, 4)); // même présentation que les autres réglages
+  s.getRange(ligne + 1, 2, noms.length, 1).setNumberFormat('0').setBackground('#fff5b8');
+  s.getRange(ligne, 1, 1 + noms.length, 4).setValues([['Zones et nombre de places', '', '', '']].concat(noms.map(function (z) {
+    return ['Zone ' + z + ' : ' + RUES[z], '', 'Écrivez le nombre de places. Vous pouvez aussi corriger la rue, après les deux-points.', 'places_' + z];
+  })));
+  s.getRange(ligne, 1).setFontWeight('bold');
+  return lire();
+}
 function date_(v) { return v instanceof Date ? v : null; }
 
 function contexte_() {
   SpreadsheetApp.flush();
-  var ctx = { params: params_(), demandes: [], parNumero: {}, regles: [], modeles: {}, envois: {}, aVerifier: {} };
+  var ctx = { params: params_(), zones: zones_(), demandes: [], parNumero: {}, regles: [], modeles: {}, envois: {}, aVerifier: {} };
   lire_('Demandes', D_NB).forEach(function (r, i) {
     if (!r[0]) return;
     var d = {
@@ -417,6 +464,7 @@ function contexte_() {
 function onOpen() {
   // Un compte Google réglé sur un autre pays décale les dates d'un jour.
   try { if (ss_().getSpreadsheetTimeZone() !== 'Europe/Brussels') ss_().setSpreadsheetTimeZone('Europe/Brussels'); } catch (e) { console.error(e); }
+  try { zones_(); } catch (e) { console.error(e); } // ajoute les zones dans Paramètres si elles manquent
   SpreadsheetApp.getUi().createMenu('Brocante')
     .addItem('Récupérer les demandes de Baserow', 'menuBaserow')
     .addItem('Importer un relevé bancaire (CSV)…', 'menuImport')
@@ -978,7 +1026,7 @@ function menuDossiers() {
     '\n\nLe dossier : ' + racine.getUrl() + '\n\nIl est à vous seul. Pour le montrer au comité, partagez-le dans Drive, avec chaque adresse.', ui.ButtonSet.OK);
 }
 /** Les PDF faits par une version plus ancienne du script vont à la corbeille : rangerTout_ les refait. */
-var DOCUMENTS_VERSION = '2'; // 2 : la demande de paiement avec son QR code
+var DOCUMENTS_VERSION = '3'; // 3 : la zone et sa rue au lieu d'une adresse exacte
 function refaireDocuments_() {
   var vieux = function (nom) { return Object.keys(DOC).some(function (t) { return nom.indexOf(DOC[t].fr) === 0; }); };
   lireDossiers_().forEach(function (r, i) {
@@ -1046,7 +1094,11 @@ function recapitulatif_(ctx) {
   var vivantes = ctx.demandes.filter(function (d) { return d.statut !== 'Annulé'; }), somme = function (f) { return vivantes.reduce(function (t, d) { return t + f(d); }, 0); };
   pdf.texte(vivantes.length + ' demandes, ' + e2(somme(function (d) { return d.montant; })) + ' demandés, ' + e2(somme(function (d) { return d.recu; })) + ' reçus.', g, y); y += 6;
   tableau('Demandes de stand', [['Numéro', 56, 52], ['Exposant', 110, 112], ['GSM', 226, 74], ['Stand', 304, 58], ['Place', 366, 50], ['Statut', 418, 40], ['Montant', 446, 46, true], ['Reçu', 494, 45, true]],
-    ctx.demandes.map(function (d) { return [d.numero, d.nom + ' ' + d.prenom, d.brut[17], d.facade + ' x ' + d.profondeur + ' ' + { 'Deux jours': 'S+D', Samedi: 'S', Dimanche: 'D' }[d.jours], d.emplacement, d.statut, d.montant ? e2(d.montant) : '', d.recu ? e2(d.recu) : '']; }));
+    ctx.demandes.map(function (d) { return [d.numero, d.nom + ' ' + d.prenom, d.brut[17], d.facade + ' x ' + d.profondeur + ' ' + { 'Deux jours': 'S+D', Samedi: 'S', Dimanche: 'D' }[d.jours], placesDe_(d) ? 'Zone ' + d.zone + (placesDe_(d) > 1 ? ' x ' + placesDe_(d) : '') : '', d.statut, d.montant ? e2(d.montant) : '', d.recu ? e2(d.recu) : '']; }));
+  tableau('Places par zone', [['Zone', 56, 40], ['Rue', 110, 260], ['Places', 380, 60, true], ['Prises samedi', 440, 50, true], ['Dimanche', 490, 49, true]], ctx.zones.map(function (z) {
+    var pris = function (j) { return vivantes.filter(function (d) { return zoneDe_(d, ctx.zones) === z && (d.jours === JOURS.deux_jours || d.jours === j); }).reduce(function (n, d) { return n + placesDe_(d); }, 0); };
+    return [z.zone, z.rue, z.places === null ? '?' : z.places, pris(JOURS.samedi), pris(JOURS.dimanche)];
+  }));
   tableau('E-mails et adresses des exposants', [['Numéro', 56, 52], ['E-mail', 110, 180], ['Adresse', 296, 243]],
     ctx.demandes.map(function (d) { return [d.numero, d.email, [d.brut[20], d.brut[21], d.brut[22]].join(' ')]; }));
   tableau('Journal de l\'argent', [['Date', 56, 50], ['Libellé', 110, 200], ['Demande', 316, 56], ['Statut', 376, 60], ['Entrée', 430, 52, true], ['Sortie', 487, 52, true]],
@@ -1205,11 +1257,11 @@ function comiteTout_() {
         email: d.email, gsm: t(17), langue: BOUTON[d.langue] ? d.langue : 'fr', genre: cleDe_(GENRES, r[19]), rue: t(20), numero_maison: '', code_postal: t(21), localite: t(22),
         tva: t(23), laissez_passer: Number(r[24]) || 0, remarque: t(25), note: t(26), edition: Number(r[27]) || Number(P.edition), recue_le: iso(r[28]),
         paiement_demande_le: jour(r[29]), paye_le: jour(r[30]), circuits: t(32), collections: t(33), emplacements_souhaites: t(34), telephone: t(35), modifiee_le: iso(r[36]),
-        contiguite_confirmee: true, // plusieurs places écrites dans le classeur : le comité l'a décidé
         recu: d.recu, reste: d.reste, paiement: String(d.paiement), note_page: !!parPage[d.numero], dossier: dossiers[d.numero] || null,
         courriers: { demande: mail('Demande'), rappel: mail('Rappel'), confirmation: mail('Confirmation'), rappels: e.nbRappels || 0 }
       };
     }),
+    zones: ctx.zones,
     emplacements: lire_('Emplacements', 12).filter(function (r) { return r[0]; }).map(function (r) {
       return { code: String(r[0]).trim(), zone: String(r[1]).trim(), type: r[2] || 'Circuit', rue: String(r[3]), adresse: '', largeur: Number(r[4]) || 0, profondeur: Number(r[5]) || 0,
         actif: !/^non/i.test(String(r[6])), latitude: r[9] === '' ? null : Number(r[9]), longitude: r[10] === '' ? null : Number(r[10]), description: String(r[11]), demo: /ficti/i.test(String(r[11])) };
@@ -1226,10 +1278,10 @@ function comiteModifier_(c) {
   var ctx = contexte_(), d = ctx.parNumero[c.numero], x = c.changements || {}, s = sh_('Demandes');
   if (!d) return { erreur: 'absente' };
   var final = Object.assign({}, d, { zone: 'zone' in x ? x.zone : d.zone, emplacement: 'emplacement' in x ? x.emplacement : d.emplacement, statut: x.statut ? ETATS[x.statut] : d.statut });
-  // Vérifié ici aussi, sous le verrou : deux membres peuvent choisir la même place au même moment.
+  // Vérifié ici aussi, sous le verrou : deux membres peuvent prendre la dernière place d'une zone au même moment.
   if (final.statut !== 'Annulé' && final.emplacement && ('emplacement' in x || d.statut === 'Annulé')) {
-    var autre = conflit_(final, ctx.demandes);
-    if (autre) return { refus: 'Cette place vient d\'être attribuée à la demande ' + autre.numero };
+    var refus = complet_(final, ctx.demandes, ctx.zones);
+    if (refus) return { refus: refus };
   }
   Object.keys(SUIVI).forEach(function (nom) {
     if (!(nom in x)) return;
@@ -1263,8 +1315,8 @@ function comiteCourrier_(c) {
   if (!emailValable_(d.email)) return { refus: 'L\'adresse e-mail de l\'exposant est incorrecte' };
   if (!fin && !ibanValable_(P.iban)) return { refus: 'Le compte bancaire (IBAN) de l\'onglet Paramètres n\'est pas valable. Rien n\'est parti' };
   if (type === 'Rappel' && d.statut !== 'À payer') return { refus: 'Envoyez d\'abord la demande de paiement' };
-  var autre = type === 'Demande' && conflit_(d, ctx.demandes);
-  if (autre) return { refus: 'La place est aussi attribuée à la demande ' + autre.numero };
+  var refus = type === 'Demande' && complet_(d, ctx.demandes, ctx.zones);
+  if (refus) return { refus: refus };
   if (dernier && new Date() - dernier < 6e5 && !/Brouillon|Échec/.test(mode)) return { refus: 'Cet e-mail vient déjà de partir' };
   if (MailApp.getRemainingDailyQuota() < 1) return { refus: 'Google ne permet plus d\'envoyer d\'e-mail aujourd\'hui. Recommencez demain' };
   if (!envoyerUn_(ctx, mail, 'Envoi')) return { refus: 'Google n\'a pas pu envoyer l\'e-mail' };
@@ -1476,15 +1528,11 @@ function document_(ctx, d, type, le, montant) {
   bloc(t.de, ORGANISATEUR.concat([P.adresse_reservation]), 310);
   pdf.filet(316).filet(384);
   pdf.texte('Brocante de Temploux ' + (r[27] || P.edition), g, 344, { corps: 12, gras: true, largeur: 330 });
-  pdf.texte(t.stand.replace('{f}', nb(d.facade)).replace('{p}', nb(d.profondeur)).replace('{j}', t[cleDe_(JOURS, d.jours)] || d.jours) + ', ' + d.emplacement, g, 364, { largeur: 330 });
+  pdf.texte(t.stand.replace('{f}', nb(d.facade)).replace('{p}', nb(d.profondeur)).replace('{j}', t[cleDe_(JOURS, d.jours)] || d.jours) + ', zone ' + d.zone, g, 364, { largeur: 330 });
   pdf.texte(somme, D, 357, { corps: 20, gras: true, largeur: 140, aDroite: true });
   if (type === 'Confirmation') {
     pdf.texte(t.merci, g, 424, { corps: 12 });
-    var codes = d.emplacement.toUpperCase().split(/[,;|]+/).map(function (c) { return c.trim(); }), y = 466;
-    pdf.texte(t.place, g, y, { corps: 15, gras: true });
-    lire_('Emplacements', 4).filter(function (p) { return codes.indexOf(String(p[0]).trim().toUpperCase()) >= 0; }).slice(0, 12).forEach(function (p) {
-      y += 24; pdf.texte(p[0], g, y, { corps: 14, gras: true, largeur: 90 }).texte(p[3], 156, y, { corps: 12 });
-    });
+    pdf.texte(t.place, g, 466, { corps: 15, gras: true }).texte('Zone ' + d.zone, g, 490, { corps: 14, gras: true, largeur: 90 }).texte(lieu_(d, ctx.zones, langue), 156, 490, { corps: 12 });
   } else {
     pdf.texte(t.comment, g, 432, { corps: 15, gras: true });
     var m = qr_(contenuQr_(P, montant, d.numero)), n = m.length, cote = 168 / n;
@@ -1561,5 +1609,5 @@ var LOGO = [
 if (typeof module !== 'undefined') module.exports = { aJeter_: aJeter_,
   parseAmount_: parseAmount_, parseDate_: parseDate_, parseCsv_: parseCsv_, detectColumns_: detectColumns_, toTransactions_: toTransactions_,
   chronoSort_: chronoSort_, closingBalance_: closingBalance_, communication_: communication_, numerosStructures_: numerosStructures_,
-  matchTransaction_: matchTransaction_, buildEmails_: buildEmails_, ibanValable_: ibanValable_, ligneDemande_: ligneDemande_, comparer_: comparer_, norm_: norm_, numeroSuivant_: numeroSuivant_, conflit_: conflit_
+  matchTransaction_: matchTransaction_, buildEmails_: buildEmails_, ibanValable_: ibanValable_, ligneDemande_: ligneDemande_, comparer_: comparer_, norm_: norm_, numeroSuivant_: numeroSuivant_, complet_: complet_, placesDe_: placesDe_
 };

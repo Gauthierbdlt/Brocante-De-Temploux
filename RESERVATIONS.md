@@ -23,13 +23,17 @@ Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""
 
 ## Emplacements, priorités et prix
 
-La page du comité propose une place à chaque demande de l'étape « Place à choisir ». « Plan des places » permet d'en choisir une autre. Le calcul classe les demandes par priorité officielle puis par date de réception. Il propose un emplacement individuel disponible qui respecte le type, les dimensions et la règle de jour. Les codes demandés puis les zones souhaitées départagent les places compatibles. Chaque proposition dit si la place ou la zone était demandée.
+Une place n'est pas une adresse : c'est une place dans une **zone**, et une zone est une rue avec un nombre de places. Avec le Google Sheet, chaque zone a sa ligne dans l'onglet **Paramètres** : « Zone A : la rue » dans la première colonne, le nombre de places dans la deuxième. Pour ajouter une zone, ajoutez une ligne « Zone K : la rue » ; elle n'apparaît sur le plan que si `reglages/plan_fond.json` connaît sa position. Tant qu'un nombre manque, la page le signale et ne limite pas cette zone.
+
+Une demande prend une place, ou plusieurs si son stand est grand : le comité le décide. Une même place peut servir le samedi à un exposant et le dimanche à un autre. Le serveur et le script refusent une zone complète, même si deux membres prennent la dernière place en même temps. Le même calcul sert au serveur et à la page : `cloudflare/_worker.js/zones.js` ; le script a le sien, `complet_`.
+
+La page propose une zone à chaque demande de l'étape « Place à choisir », par priorité officielle puis par date de réception. Les zones souhaitées passent d'abord. « Plan des zones » montre les places libres et permet de choisir une autre zone ou plusieurs places.
 
 Une réservation d’un jour en circuit est limitée à la zone J. Le chapiteau est réservé aux collectionneurs ; le tarif d’un jour publié couvre le samedi. Les règles ne donnent pas de tarif chapiteau pour le dimanche : le système le signale sans inventer de montant.
 
 Le prix circuit est calculé ainsi, puis arrondi au centime : façade × profondeur × 5,50 €/m² pour un jour ; façade × profondeur × 9,50 €/m² pour deux jours. Le prix circuit ne dépend pas de la zone. Le chapiteau est calculé en mètres de table : 10 €/m pour le samedi seul, 18 €/m pour deux jours.
 
-Le tableau `Emplacements` contient le code, la zone, le type (« Circuit » ou « Chapiteau »), l’adresse, la largeur, la profondeur, les coordonnées, le statut actif, les notes et le champ « Démo ». Les fausses adresses actuelles sont marquées « Démo ». Pour un circuit, les dimensions doivent couvrir la demande ; sous chapiteau, la largeur représente les mètres de table demandés. Le registre ne connaît pas les voisinages : si plusieurs codes sont attribués, le comité doit vérifier leur contiguïté sur la carte. Cette validation est enregistrée dans `contiguite_confirmee`.
+Dans une demande, `zone` contient la lettre et `emplacement` le nombre, comme « 2 places ». Un ancien code comme « A-07 » reste valable et compte pour une place. L'onglet `Emplacements` du classeur ne sert plus qu'à dire quelle zone est sous chapiteau (colonne Type). Avec Baserow, il n'y a pas de réglage : chaque ligne active du tableau `Emplacements` compte pour une place de sa zone.
 
 Le tableau `Tarifs` conserve les quatre tarifs officiels. Le site et le comité calculent à partir de `reglages/site.yml`, qui est la source de calcul. Si un tarif change, mettez à jour ce fichier et la référence `Tarifs` ensemble.
 
@@ -193,7 +197,7 @@ Formulaire du site ── petit programme (Cloudflare) ── script du classeur
 - **Paiement reçu** : ajoute une ligne au Journal. Quand le relevé de la banque arrive, le script retrouve cette ligne au lieu de compter l'argent deux fois. En espèces, la ligne va dans la caisse.
 - **Relevé de la banque** : onglet Paiements. Les virements douteux s'affichent dans la page, qui demande à quelle demande ils correspondent.
 - **E-mails** : demande, rappel et confirmation partent du compte Google du classeur, avec les textes de l'onglet Modèles e-mails, après un aperçu. Demandes et rappels restent bloqués tant que l'IBAN n'est pas valable. Le réglage « Brouillon » ne concerne que le menu du classeur.
-- **Ce qui reste dans le classeur** : les réglages (IBAN, adresses du comité), les textes des e-mails, la liste des places et les dépenses. Les colonnes J à L d'Emplacements donnent la position sur la carte et une remarque ; sans position, la place figure seulement dans la liste.
+- **Ce qui reste dans le classeur** : les réglages (IBAN, adresses du comité), les textes des e-mails, les zones avec leur nombre de places, et les dépenses.
 
 ### Les dossiers Google Drive et les sauvegardes
 
@@ -227,9 +231,9 @@ Le site ne connaît ni la base ni son type : il appelle les adresses ci-dessous,
 | `PATCH /demandes/{numero}` | jeton, champs changés parmi `situation`, `statut`, `zone`, `emplacement`, `montant`, `paiement_demande_le`, `paye_le`, `note` | `{ "numero": "…" }` |
 | `POST /demandes/{numero}/paiement` | jeton, `objet`, `html`, `pdf` (base64) | `{ "envoye": true }` : l'e-mail est parti chez l'exposant et `paiement_demande_le` est noté |
 | `DELETE /demandes/{numero}` | jeton | `{ "numero": "…" }` |
-| `GET /emplacements` | jeton | la liste des places. Inutile si `GET /demandes` donne déjà `emplacements` |
+| `GET /emplacements` | jeton | la liste des places, que la page regroupe par zone. Inutile si `GET /demandes` donne déjà `zones` |
 
-Avec le Google Sheet, `GET /demandes` donne aussi `emplacements`, `a_classer` et `reglages`, et chaque demande a `recu`, `reste`, `paiement` et `courriers`. La présence de `reglages` fait apparaître dans la page ce qui suit. Chaque réponse contient `etat`, la liste à jour.
+Avec le Google Sheet, `GET /demandes` donne aussi `zones` (`zone`, `rue`, `type`, `places` ou `null`), `emplacements`, `a_classer` et `reglages`, et chaque demande a `recu`, `reste`, `paiement` et `courriers`. La présence de `reglages` fait apparaître dans la page ce qui suit. Chaque réponse contient `etat`, la liste à jour.
 
 | Appel | Envoie |
 |---|---|

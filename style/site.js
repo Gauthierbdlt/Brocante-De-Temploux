@@ -54,7 +54,7 @@ const lireDemande = (form) => {
       [nom, $(`[name="${nom}"]:checked`, form)?.dataset.code ?? valeur.trim()])),
   };
   if (demande.emplacements_souhaites) {
-    demande.remarque = [demande.remarque, `Demande d'emplacements spécifiques : ${demande.emplacements_souhaites}`].filter(Boolean).join("\n");
+    demande.remarque = [demande.remarque, `Endroit souhaité : ${demande.emplacements_souhaites}`].filter(Boolean).join("\n");
   }
   return demande;
 };
