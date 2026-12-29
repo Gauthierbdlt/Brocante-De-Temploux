@@ -3,16 +3,16 @@
 # Pour déplacer un lieu : clic droit au bon endroit dans Google Maps, copiez les deux nombres
 # (latitude, longitude) et collez-les ici, entre crochets.
 
-# Les zones viennent du plan des secteurs du comité. « limites » décrit où la zone commence et finit.
+# Les zones viennent du plan des secteurs du comité, corrigé le 29/12/2026 (zones A à E). « limites » décrit où la zone commence et finit.
 # couleur : 0 rouge, 1 bleu, 2 jaune, 3 vert, 4 mauve.
 # a_confirmer: true affiche « Limite à confirmer par le comité ».
 zones:
-  A: { couleur: 0, rue: "Rue Arsène Grosjean et début de la route de Spy", limites: { fr: "De la chaussée de Nivelles jusqu'un peu après la rue de Geugnet", en: "From the Chaussée de Nivelles to just past Rue de Geugnet", nl: "Van de Chaussée de Nivelles tot net voorbij de Rue de Geugnet" }, a_confirmer: true }
-  B: { couleur: 1, rue: "Route de Spy", limites: { fr: "D'un peu après la rue de Geugnet jusqu'à la rue Saint-Antoine", en: "From just past Rue de Geugnet to Rue Saint-Antoine", nl: "Van net voorbij de Rue de Geugnet tot de Rue Saint-Antoine" }, a_confirmer: true }
+  A: { couleur: 0, rue: "Rue Arsène Grosjean", limites: { fr: "De la chaussée de Nivelles à la rue Visart de Bocarmé", en: "From the Chaussée de Nivelles to Rue Visart de Bocarmé", nl: "Van de Chaussée de Nivelles tot de Rue Visart de Bocarmé" } }
+  B: { couleur: 1, rue: "Route de Spy", limites: { fr: "De la rue Visart de Bocarmé à la rue Saint-Antoine", en: "From Rue Visart de Bocarmé to Rue Saint-Antoine", nl: "Van de Rue Visart de Bocarmé tot de Rue Saint-Antoine" } }
   C: { couleur: 2, rue: "Rue Saint-Fargeau Ponthierry", limites: { fr: "De la place Jacques Madelin à la chaussée de Nivelles", en: "From Place Jacques Madelin to the Chaussée de Nivelles", nl: "Van de Place Jacques Madelin tot de Chaussée de Nivelles" } }
-  D: { couleur: 3, rue: "Rue Lieutenant-Colonel Maniette", limites: { fr: "De la place Jacques Madelin vers la rue Saint-Antoine", en: "From Place Jacques Madelin towards Rue Saint-Antoine", nl: "Van de Place Jacques Madelin richting Rue Saint-Antoine" }, a_confirmer: true }
-  E: { couleur: 4, rue: "Rue Lieutenant-Colonel Maniette", limites: { fr: "La fin de la rue, du côté de la rue Saint-Antoine", en: "The end of the street, on the Rue Saint-Antoine side", nl: "Het einde van de straat, aan de kant van de Rue Saint-Antoine" }, a_confirmer: true }
-  F: { couleur: 1, rue: "Rue Visart de Bocarmé", limites: { fr: "De la place Jacques Madelin à la rue Arsène Grosjean", en: "From Place Jacques Madelin to Rue Arsène Grosjean", nl: "Van de Place Jacques Madelin tot de Rue Arsène Grosjean" } }
+  D: { couleur: 3, rue: "Rue Lieutenant-Colonel Maniette", limites: { fr: "De la place Jacques Madelin à la rue Jean Fontaine", en: "From Place Jacques Madelin to Rue Jean Fontaine", nl: "Van de Place Jacques Madelin tot de Rue Jean Fontaine" } }
+  E: { couleur: 4, rue: "Rue Lieutenant-Colonel Maniette", limites: { fr: "De la rue Jean Fontaine à la rue Saint-Antoine", en: "From Rue Jean Fontaine to Rue Saint-Antoine", nl: "Van de Rue Jean Fontaine tot de Rue Saint-Antoine" } }
+  F: { couleur: 4, rue: "Rue Visart de Bocarmé", limites: { fr: "De la place Jacques Madelin à la rue Arsène Grosjean", en: "From Place Jacques Madelin to Rue Arsène Grosjean", nl: "Van de Place Jacques Madelin tot de Rue Arsène Grosjean" } }
   G: { couleur: 0, rue: "Rue Saint-Antoine", limites: { fr: "De la route de Spy à la rue Lieutenant-Colonel Maniette", en: "From Route de Spy to Rue Lieutenant-Colonel Maniette", nl: "Van de Route de Spy tot de Rue Lieutenant-Colonel Maniette" } }
   H: { couleur: 2, rue: "Rue Sainte-Wivinne", limites: { fr: "Le haut de la rue, du côté de la route de Spy", en: "The top of the street, on the Route de Spy side", nl: "Het begin van de straat, aan de kant van de Route de Spy" }, a_confirmer: true }
   I: { couleur: 3, rue: "Rue de Geugnet", limites: { fr: "Toute la rue", en: "The whole street", nl: "De hele straat" } }

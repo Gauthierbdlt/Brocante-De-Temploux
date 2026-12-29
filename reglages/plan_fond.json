@@ -231,35 +231,35 @@
  ],
  "circuits": {
   "A": {
-   "trace": "M-379 -125L-369 -126L-315 -141L464 -379",
-   "longueur": 880,
-   "latitude": 50.485752,
-   "longitude": 4.749606
-  },
+   "trace": "M-69 -216L464 -379",
+   "longueur": 560,
+   "latitude": 50.486175,
+   "longitude": 4.751788
+},
   "B": {
-   "trace": "M-800 -73L-379 -125",
-   "longueur": 420,
-   "latitude": 50.484395,
-   "longitude": 4.740677
-  },
+   "trace": "M-800 -73L-369 -126L-69 -216",
+   "longueur": 750,
+   "latitude": 50.484567,
+   "longitude": 4.742943
+},
   "C": {
-   "trace": "M132 13L181 -32L229 -82L366 -177L382 -194L467 -385",
-   "longueur": 530,
-   "latitude": 50.484915,
-   "longitude": 4.753755
-  },
+   "trace": "M156 -9L181 -32L229 -82L366 -177L382 -194L467 -385",
+   "longueur": 500,
+   "latitude": 50.484995,
+   "longitude": 4.753949
+},
   "D": {
-   "trace": "M-396 373L-133 240L-9 146L90 55L132 13",
-   "longueur": 640,
-   "latitude": 50.481495,
-   "longitude": 4.747425
-  },
+   "trace": "M-130 238L-9 146L90 55L105 39",
+   "longueur": 310,
+   "latitude": 50.4822,
+   "longitude": 4.748896
+},
   "E": {
-   "trace": "M-493 418L-479 415L-396 373",
-   "longueur": 110,
-   "latitude": 50.479929,
-   "longitude": 4.742735
-  },
+   "trace": "M-493 418L-479 415L-133 240",
+   "longueur": 400,
+   "latitude": 50.480526,
+   "longitude": 4.74459
+},
   "F": {
    "trace": "M-69 -216L-47 -161L-41 -142L-30 -120L52 -9L59 -4L74 2",
    "longueur": 270,

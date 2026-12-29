@@ -54,8 +54,7 @@
 
 ## Le plan, les zones et l'accès des exposants
 
-- **Zones A et B** : leur limite est un peu à l'ouest de la rue de Geugnet sur le plan des secteurs. Donner le numéro de maison exact.
-- **Zones D et E** : les deux plans se contredisent. Le plan des secteurs place E tout au bout de la rue Maniette, le plan 2026 l'étend jusque vers la rue Sainte-Wivinne. Le site suit le plan des secteurs.
+- **Zones A à E** : redessinées le 29/12/2026. À faire relire par le comité, surtout la limite entre A et B (carrefour de la rue Visart de Bocarmé) et entre D et E (rue Jean Fontaine).
 - **Zone H** : jusqu'où descend-elle dans la rue Sainte-Wivinne ?
 - **Lettres K et L** : elles n'existent sur aucun plan. Est-ce voulu ?
 - **Toilettes, bars, parkings, bus** : relevés sur le plan 2026, à quelques dizaines de mètres près. Corriger les positions dans `reglages/plan.yml`.

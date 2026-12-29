@@ -2,7 +2,7 @@
 // Avec le Google Sheet, les rues et les nombres viennent de l'onglet Paramètres.
 const rue = { type: "Circuit" }, chapiteau = { type: "Chapiteau" };
 export const zonesExemples = [
-  { ...rue, zone: "A", rue: "Rue Arsène Grosjean et début de la route de Spy", places: 12 },
+  { ...rue, zone: "A", rue: "Rue Arsène Grosjean", places: 12 },
   { ...rue, zone: "B", rue: "Route de Spy", places: 10 },
   { ...rue, zone: "C", rue: "Rue Saint-Fargeau Ponthierry", places: 14 },
   { ...rue, zone: "D", rue: "Rue Lieutenant-Colonel Maniette", places: 16 },
