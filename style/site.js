@@ -97,8 +97,11 @@ async function preparerPdf(form) {
   const bouton = $("[type=submit]", form);
   const pret = $(".pdf-pret", form);
   const echec = $(".pdf-echec", form);
+  const enCours = $(".en-cours", form);
   bouton.disabled = true;
   pret.hidden = echec.hidden = true;
+  enCours.hidden = false;
+  enCours.scrollIntoView({ block: "nearest" });
   try {
     const demande = lireDemande(form);
     const { remplirPdf } = await import("./pdf-stand.js");
@@ -118,10 +121,12 @@ async function preparerPdf(form) {
     $(".numero-demande strong", pret).textContent = depot?.numero ?? "";
     $(".titre-pdf", pret).hidden = $(".etape-mail", pret).hidden = envoye;
     $(".titre-envoye", pret).hidden = !envoye;
+    enCours.hidden = true;
     pret.hidden = false;
     pret.focus();
   } catch (erreur) {
     console.error(erreur);
+    enCours.hidden = true;
     echec.hidden = false;
   }
   bouton.disabled = false;
