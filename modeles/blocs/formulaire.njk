@@ -1,6 +1,6 @@
 {% set f = formulaires[formulaire] %}{% set adresse = site.adresse_reservation if f.vers == "reservations" else site.adresse_general %}
 {% if f.pdf and site.mode_projet and reservations.serveur %}<p class="avis avis-test">{{ textes.demande_test | tr(lang) }} <a href="{{ site.site_officiel }}">temploux.be/brocante</a></p>{% endif %}
-<form class="formulaire" data-email="{{ adresse }}" data-mail="{{ f | modeleMail(lang, edition, textes) | json }}" data-erreur="{{ textes.erreur_champ | tr(lang) }}" data-erreur-email="{{ textes.erreur_email | tr(lang) }}" action="mailto:{{ adresse }}" method="post" enctype="text/plain" novalidate{% if f.pdf %} data-pdf="{{ formulaire_pdf[lang] | json }}" data-annee="{{ edition.samedi | iso | truncate(4, true, '') }}" data-serveur="{{ reservations.serveur }}"{% endif %}>
+<form class="formulaire" data-email="{{ adresse }}" data-mail="{{ f | modeleMail(lang, edition, textes) | json }}" data-erreur="{{ textes.erreur_champ | tr(lang) }}" data-erreur-email="{{ textes.erreur_email | tr(lang) }}" action="mailto:{{ adresse }}" method="post" enctype="text/plain" novalidate{% if f.depot and reservations.serveur %} data-depot="{{ f.depot }}" data-serveur="{{ reservations.serveur }}"{% endif %}{% if f.pdf %} data-pdf="{{ formulaire_pdf[lang] | json }}" data-annee="{{ edition.samedi | iso | truncate(4, true, '') }}" data-serveur="{{ reservations.serveur }}"{% endif %}>
   {% for c in f.champs %}
   {% if c.groupe %}<h2>{{ c.groupe | tr(lang) }}</h2>
   {% elif c.type == "choix" and c.choix.length <= 5 %}
@@ -38,8 +38,10 @@
   </div>
   <p class="avis pdf-echec" hidden role="alert">{{ textes.pdf_echec | tr(lang) }} <a href="{{ vide }}">{{ textes.pdf_vide | tr(lang) }}</a></p>
   {% else %}
-  <button class="bouton" type="submit">{{ textes.envoyer | tr(lang) }}</button>
-  <p class="aide">{{ textes.explication_envoi | tr(lang) }}</p>
+  {% set depose = f.depot and reservations.serveur %}
+  <button class="bouton" type="submit">{{ (textes.depot_bouton if depose else textes.envoyer) | tr(lang) }}</button>
+  <p class="aide">{{ (textes.depot_explication if depose else textes.explication_envoi) | tr(lang) }}</p>
+  {% if depose %}<div role="status"><p class="avis en-cours" hidden>{{ textes.depot_en_cours | tr(lang) }}</p><p class="avis depot-fait" hidden><strong>{{ textes.depot_merci | tr(lang) }}</strong> {{ textes.depot_suite | tr(lang) }}</p></div>{% endif %}
   <div class="secours" hidden><p>{{ textes.rien_ouvert | tr(lang) }} <a href="mailto:{{ adresse }}">{{ adresse }}</a></p><p>{{ textes.mail_objet | tr(lang) }} <strong class="objet"></strong></p><textarea readonly rows="12" aria-label="{{ textes.rien_ouvert | tr(lang) }}"></textarea></div>
   {% endif %}
 </form>

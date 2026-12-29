@@ -46,6 +46,14 @@ explication_envoi:
   fr: "Votre messagerie s'ouvre avec le message déjà rempli. Relisez-le, puis envoyez-le. Rien n'est enregistré sur ce site."
   en: "Your mail app opens with the message already filled in. Check it, then send it. Nothing is stored on this site."
   nl: "Uw mailprogramma opent met het bericht al ingevuld. Lees het na en verstuur het. Deze site bewaart niets."
+depot_bouton: { fr: Envoyer, en: Send, nl: Versturen }
+depot_en_cours: { fr: "Envoi en cours…", en: "Sending…", nl: "Bezig met versturen…" }
+depot_explication:
+  fr: "Vos coordonnées vont au comité de la brocante, qui s'en sert pour vous recontacter et organiser les tâches."
+  en: "Your details go to the flea market committee, which uses them to contact you and organise the tasks."
+  nl: "Uw gegevens gaan naar het comité van de brocante, dat ze gebruikt om u te contacteren en de taken te regelen."
+depot_merci: { fr: "Merci, c'est bien arrivé.", en: "Thank you, we have received it.", nl: "Bedankt, we hebben het ontvangen." }
+depot_suite: { fr: "Le comité vous recontacte.", en: "The committee will contact you.", nl: "Het comité neemt contact met u op." }
 rien_ouvert:
   fr: "Rien ne s'est ouvert ? Copiez ce message et envoyez-le à"
   en: "Nothing opened? Copy this message and send it to"

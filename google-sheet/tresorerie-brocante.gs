@@ -277,13 +277,13 @@ function lienPaiement_(d, montant, site) {
 }
 function mailHtml_(texte, lien, langue, P) {
   var corps = texte.split(/\n\s*\n/).map(function (b) {
-    if (b.trim() === lien) return '<p style="margin:0 0 24px"><a href="' + esc_(lien) + '" style="display:inline-block;padding:15px 28px;border-radius:99px;background:#cf2a1e;color:#ffffff;font-weight:700;text-decoration:none">' + BOUTON[langue] + '</a></p>';
+    if (b.trim() === lien) return '<p style="margin:0 0 24px"><a href="' + esc_(lien) + '" style="display:inline-block;padding:13px 24px;border-radius:4px;background:#c4261a;color:#ffffff;font-weight:700;text-decoration:none">' + BOUTON[langue] + '</a></p>';
     return '<p style="margin:0 0 18px">' + b.split('\n').map(esc_).join('<br>') + '</p>';
   }).join('');
-  return '<div style="max-width:600px;margin:0 auto;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#51445a">' +
-    '<div style="background:#e3f3f4;padding:24px 20px"><img src="' + esc_(String(P.site).replace(/\/?$/, '/')) + 'images/logo/logo-horizontal.png" width="144" height="52" alt="Brocante de Temploux"></div>' +
+  return '<div style="max-width:600px;margin:0 auto;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#4a4a47">' +
+    '<div style="padding:24px 20px;border-bottom:1px solid #dcdedf"><img src="' + esc_(String(P.site).replace(/\/?$/, '/')) + 'images/logo/logo-horizontal.png" width="144" height="52" alt="Brocante de Temploux"></div>' +
     '<div style="padding:28px 20px 10px">' + corps + '</div>' +
-    '<div style="background:#2b1b33;color:#ffffff;padding:20px;font-size:14px">' + esc_(P.beneficiaire) + '<br>' + esc_(P.adresse_reservation) + '<br>' + esc_(P.adresse_general) + '</div></div>';
+    '<div style="padding:20px;border-top:1px solid #dcdedf;font-size:14px">' + esc_(P.beneficiaire) + '<br>' + esc_(P.adresse_reservation) + '<br>' + esc_(P.adresse_general) + '</div></div>';
 }
 
 /** Autre demande en cours qui occupe la même place le même jour, ou null. */
@@ -427,7 +427,7 @@ function onOpen() {
     .addItem('E-mails : confirmations de paiement…', 'menuConfirmations')
     .addSeparator()
     .addItem('E-mails automatiques : activer ou arrêter…', 'menuAutomatique')
-    .addItem('Dossiers Drive : créer ou mettre à jour…', 'menuDossiers')
+    .addItem('Dossiers Drive et sauvegardes…', 'menuDossiers')
     .addItem('Relier le site…', 'menuSite')
     .addItem('Clé Baserow…', 'menuCle')
     .addToUi();
@@ -685,6 +685,7 @@ function envoyer_(type) {
     assezDeLignes_(log, ligne + n - 1);
     res.emails.forEach(function (e) {
       var opt = { htmlBody: e.html, name: P.signature, replyTo: P.adresse_reservation };
+      try { opt.attachments = [document_(ctx, ctx.parNumero[e.numero], e.type, new Date(), e.montant)]; } catch (err) { console.error(err); }
       if (envoi) GmailApp.sendEmail(e.to, e.objet, e.texte, opt); else GmailApp.createDraft(e.to, e.objet, e.texte, opt);
       noterEnvoi_(log, ligne + faits, e, envoi ? 'Envoi' : 'Brouillon');
       faits++;
@@ -716,6 +717,7 @@ function menuAutomatique() {
 function chaqueHeure() {
   emailsAutomatiques_();
   try { rangerTout_(60); } catch (e) { console.error(e); } // un dossier manqué se rattrape ici
+  if (heuresDepuisSauvegarde_() > 30) try { sauvegarder_(); } catch (e) { console.error(e); } // la nuit a manqué
 }
 function emailsAutomatiques_() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return; // le même verrou que les demandes du site
@@ -740,7 +742,7 @@ function emailsAutomatiques_() {
 function envoyerUn_(ctx, e, mode) {
   var P = ctx.params, log = sh_('Envois'), ligne = L1 + remplies_(lire_('Envois', 1), [0]), ok = true;
   var options = { htmlBody: e.html, name: P.signature, replyTo: P.adresse_reservation };
-  if (e.type === 'Confirmation') try { options.attachments = [document_(ctx, ctx.parNumero[e.numero], e.type, new Date(), e.montant)]; } catch (err) { console.error(err); } // sans PDF plutôt que pas d'e-mail
+  if (DOC[e.type]) try { options.attachments = [document_(ctx, ctx.parNumero[e.numero], e.type, new Date(), e.montant)]; } catch (err) { console.error(err); } // sans PDF plutôt que pas d'e-mail
   try { MailApp.sendEmail(e.to, e.objet, e.texte, options); }
   catch (err) { ok = false; console.error(err); }
   noterEnvoi_(log, ligne, e, ok ? mode || 'Automatique' : 'Échec');
@@ -767,8 +769,9 @@ function doPost(e) {
   var rep;
   try {
     var c = JSON.parse(e.postData.contents), cle = PropertiesService.getScriptProperties().getProperty('CLE_SITE');
-    var actions = { chercher: siteChercher_, creer: siteCreer_, corriger: siteCorriger_, envoi: siteEnvoi_, code: siteCode_, entrer: siteEntrer_ };
-    var comite = { tout: comiteTout_, modifier: comiteModifier_, supprimer: comiteSupprimer_, courrier: comiteCourrier_, recu: comiteRecu_, annuler_recu: comiteAnnulerRecu_, releve: comiteReleve_, classer: comiteClasser_, dossier: comiteDossier_ };
+    var actions = { chercher: siteChercher_, creer: siteCreer_, corriger: siteCorriger_, envoi: siteEnvoi_, benevole: siteBenevole_, code: siteCode_, entrer: siteEntrer_ };
+    var comite = { tout: comiteTout_, modifier: comiteModifier_, supprimer: comiteSupprimer_, courrier: comiteCourrier_, recu: comiteRecu_, annuler_recu: comiteAnnulerRecu_, releve: comiteReleve_, classer: comiteClasser_, dossier: comiteDossier_,
+      benevole_noter: comiteBenevole_, benevole_effacer: comiteEffacerBenevole_, tache_noter: comiteTache_, tache_effacer: comiteEffacerTache_ };
     var possede = function (o) { return Object.prototype.hasOwnProperty.call(o, c.action); };
     if (!cle || c.cle !== cle) rep = { erreur: 'cle' };
     else if (!possede(actions) && !possede(comite)) rep = { erreur: 'action' };
@@ -861,7 +864,7 @@ function prevenir_(c, ctx, d) {
 
 // ------------------------------------------------------------ Les dossiers Drive
 // Un dossier par demande : le formulaire reçu, les demandes de paiement, les rappels et la confirmation, en PDF.
-// Rien ne se passe avant « Brocante > Dossiers Drive » : c'est là que Google demande l'autorisation.
+// Rien ne se passe avant « Brocante > Dossiers Drive et sauvegardes » : c'est là que Google demande l'autorisation.
 // L'onglet « Dossiers » retient l'adresse de chaque dossier et les documents déjà faits : rien n'est créé deux fois.
 var DO_NB = 5, DO_TITRES = ['N° demande', 'Exposant', 'Dossier', 'Identifiant (script)', 'Documents'];
 var FORMULAIRES_MAX = 3; // un exposant ne peut pas remplir le Drive
@@ -888,7 +891,7 @@ function dossierDe_(d) {
   var dossier = i >= 0 ? dossierVivant_(String(v[i][3])) : null, documents = dossier ? String(v[i][4]).split('\n').filter(Boolean) : [];
   if (!dossier) {
     var racine = dossierVivant_(racineNotee_());
-    if (!racine) throw new Error('Le dossier Drive des demandes n\'existe plus : menu Brocante > Dossiers Drive.');
+    if (!racine) throw new Error('Le dossier Drive des demandes n\'existe plus : menu Brocante > Dossiers Drive et sauvegardes.');
     dossier = sousDossier_(sousDossier_(racine, String(d.brut[27] || '20' + d.numero.slice(0, 2))), nomDeFichier_(d.numero + ' ' + qui));
     // Un dossier retrouvé garde ses documents, même si l'onglet a été effacé.
     for (var f = dossier.getFiles(); f.hasNext();) documents.push(f.next().getName().replace(/\.pdf$/, ''));
@@ -908,7 +911,7 @@ function rangerFormulaire_(ctx, d, pdf) {
 function manquants_(ctx, d, documents) {
   var e = ctx.envois[d.numero] || {};
   return ['Demande', 'Rappel', 'Confirmation'].filter(function (type) { return e[type] && !/Brouillon|Échec/.test(e.modes[type]); })
-    .map(function (type) { return { type: type, le: e[type], montant: e.montants[type], nom: DOC[type].fr[0] + ' ' + d.numero + ', ' + dmy_(e[type]).replace(/\//g, '-') }; })
+    .map(function (type) { return { type: type, le: e[type], montant: e.montants[type], nom: DOC[type].fr + ' ' + d.numero + ', ' + dmy_(e[type]).replace(/\//g, '-') }; })
     .filter(function (x) { return documents.indexOf(x.nom) < 0; });
 }
 function ranger_(ctx, d) {
@@ -942,7 +945,7 @@ function jeterDossier_(numero) {
 function comiteDossier_(c) {
   var ctx = contexte_(), d = ctx.parNumero[c.numero];
   if (!d) return { erreur: 'absente' };
-  if (!racineNotee_()) return { refus: 'Les dossiers Drive ne sont pas encore activés. Dans le Google Sheet : Brocante > Dossiers Drive' };
+  if (!racineNotee_()) return { refus: 'Les dossiers Drive ne sont pas encore activés. Dans le Google Sheet : Brocante > Dossiers Drive et sauvegardes' };
   try { if (c.pdf) rangerFormulaire_(ctx, d, c.pdf); ranger_(ctx, d); } catch (e) { console.error(e); return { refus: 'Google Drive n\'a pas pu ranger ce dossier. ' + e.message }; }
 }
 function menuDossiers() {
@@ -966,46 +969,189 @@ function menuDossiers() {
     [110, 200, 420, 120, 420].forEach(function (w, i) { s.setColumnWidth(i + 1, w); });
     s.hideColumns(4);
   }
-  var bilan = rangerTout_(240);
-  ui.alert('Dossiers Drive', bilan.faits + ' dossier(s) créé(s) ou complété(s).' + (bilan.restent ? '\n' + bilan.restent + ' restent à faire : relancez ce menu.' : '') +
+  // La sauvegarde de la nuit, même si les e-mails automatiques sont arrêtés
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'chaqueNuit'; })) ScriptApp.newTrigger('chaqueNuit').timeBased().everyDays(1).atHour(3).create();
+  if (props.getProperty('DOCUMENTS_VERSION') !== DOCUMENTS_VERSION) { refaireDocuments_(); props.setProperty('DOCUMENTS_VERSION', DOCUMENTS_VERSION); }
+  var bilan = rangerTout_(200), copie;
+  try { sauvegarder_(); copie = 'Sauvegarde faite. La prochaine se fera seule cette nuit, puis chaque nuit.'; } catch (e) { console.error(e); copie = 'La sauvegarde n\'a pas marché : ' + e.message; }
+  ui.alert('Dossiers Drive et sauvegardes', copie + '\n\n' + bilan.faits + ' dossier(s) créé(s) ou complété(s).' + (bilan.restent ? '\n' + bilan.restent + ' restent à faire : relancez ce menu.' : '') +
     '\n\nLe dossier : ' + racine.getUrl() + '\n\nIl est à vous seul. Pour le montrer au comité, partagez-le dans Drive, avec chaque adresse.', ui.ButtonSet.OK);
 }
-
-// ------------------------------------------------------------ Les PDF rangés dans les dossiers
-var DOC = {
-  Demande: { fr: ['Demande de paiement', 'À payer'], en: ['Payment request', 'To pay'], nl: ['Betalingsverzoek', 'Te betalen'] },
-  Rappel: { fr: ['Rappel de paiement', 'Encore à payer'], en: ['Payment reminder', 'Still to pay'], nl: ['Betalingsherinnering', 'Nog te betalen'] },
-  Confirmation: { fr: ['Confirmation de réservation', 'Payé'], en: ['Booking confirmation', 'Paid'], nl: ['Bevestiging van reservatie', 'Betaald'] }
-};
-var DOC_TEXTES = {
-  fr: { demande: 'Demande', date: 'Date', exposant: 'Exposant', stand: 'Stand', place: 'Place', sur: 'm sur', deux_jours: 'deux jours', samedi: 'samedi', dimanche: 'dimanche', compte: 'Compte', beneficiaire: 'Bénéficiaire', communication: 'Communication', facture: 'Ce document n\'est pas une facture.', merci: 'Votre paiement est arrivé et votre place est réservée.' },
-  en: { demande: 'Request', date: 'Date', exposant: 'Exhibitor', stand: 'Stand', place: 'Pitch', sur: 'm by', deux_jours: 'both days', samedi: 'Saturday', dimanche: 'Sunday', compte: 'Account', beneficiaire: 'Payee', communication: 'Reference', facture: 'This document is not an invoice.', merci: 'We have received your payment and your pitch is booked.' },
-  nl: { demande: 'Aanvraag', date: 'Datum', exposant: 'Standhouder', stand: 'Standplaats', place: 'Plaats', sur: 'm bij', deux_jours: 'twee dagen', samedi: 'zaterdag', dimanche: 'zondag', compte: 'Rekening', beneficiaire: 'Begunstigde', communication: 'Mededeling', facture: 'Dit document is geen factuur.', merci: 'We hebben uw betaling ontvangen en uw plaats is gereserveerd.' }
-};
-function document_(ctx, d, type, le, montant) {
-  var langue = BOUTON[d.langue] ? d.langue : 'fr';
-  return Utilities.newBlob(documentHtml_(ctx, d, type, le, montant, langue), 'text/html', 'x.html').getAs('application/pdf').setName(nomDeFichier_(DOC[type][langue][0] + ' ' + d.numero) + '.pdf');
+/** Les PDF faits par une version plus ancienne du script vont à la corbeille : rangerTout_ les refait. */
+var DOCUMENTS_VERSION = '2'; // 2 : la demande de paiement avec son QR code
+function refaireDocuments_() {
+  var vieux = function (nom) { return Object.keys(DOC).some(function (t) { return nom.indexOf(DOC[t].fr) === 0; }); };
+  lireDossiers_().forEach(function (r, i) {
+    var f = dossierVivant_(String(r[3])); if (!f) return;
+    for (var x = f.getFiles(); x.hasNext();) { var y = x.next(); if (vieux(y.getName())) y.setTrashed(true); }
+    sh_('Dossiers').getRange(L1 + i, DO_NB).setValue(String(r[4]).split('\n').filter(function (n) { return n && !vieux(n); }).join('\n'));
+  });
 }
-function documentHtml_(ctx, d, type, le, montant, langue) {
-  var P = ctx.params, t = DOC_TEXTES[langue], titres = DOC[type][langue], r = d.brut, fin = type === 'Confirmation';
-  var codes = d.emplacement.toUpperCase().split(/[,;|]+/).map(function (c) { return c.trim(); });
-  var rues = lire_('Emplacements', 4).filter(function (p) { return codes.indexOf(String(p[0]).trim().toUpperCase()) >= 0; }).map(function (p) { return String(p[3]); });
-  var lignes = [
-    [t.exposant, [d.prenom + ' ' + d.nom, r[20], r[21] + ' ' + r[22], r[23]].map(String).filter(function (x) { return x.trim(); }).map(esc_).join('<br>')],
-    [t.stand, esc_(String(d.facade).replace('.', ',') + ' ' + t.sur + ' ' + String(d.profondeur).replace('.', ',') + ' m, ' + (t[cleDe_(JOURS, d.jours)] || d.jours))],
-    [t.place, '<b>' + esc_(d.emplacement) + '</b>' + (rues.length ? '<br>' + rues.map(esc_).join('<br>') : '')]
-  ];
-  if (!fin) lignes.push([t.compte, esc_(P.iban)], [t.beneficiaire, esc_(P.beneficiaire)], [t.communication, '<b>' + esc_(communication_(d.numero)) + '</b>']);
-  return '<html><head><meta charset="utf-8"></head><body style="font-family:Helvetica,Arial,sans-serif;font-size:12pt;line-height:1.5;color:#51445a;margin:36px">' +
-    '<p style="margin:0 0 40px;color:#2b1b33;font-size:13pt"><b>Brocante de Temploux ' + esc_(r[27] || P.edition) + '</b></p>' +
-    '<h1 style="margin:0;color:#2b1b33;font-size:26pt;line-height:1.2">' + esc_(titres[0]) + '</h1>' +
-    '<p style="margin:6px 0 28px">' + t.demande + ' ' + esc_(d.numero) + ', ' + dmy_(le) + '</p>' +
-    (fin ? '<p style="margin:0 0 20px">' + t.merci + '</p>' : '') +
-    '<table width="100%" cellpadding="16" cellspacing="0" style="background:#f4f1f8;margin:0 0 20px"><tr><td>' + titres[1] + '</td><td align="right" style="color:#2b1b33;font-size:22pt"><b>' + eur_(montant) + '</b></td></tr></table>' +
-    '<table width="100%" cellpadding="10" cellspacing="0">' + lignes.map(function (l) {
-      return '<tr><td width="30%" valign="top" style="border-bottom:1px solid #e2dce9">' + l[0] + '</td><td valign="top" style="border-bottom:1px solid #e2dce9;color:#2b1b33">' + l[1] + '</td></tr>';
-    }).join('') + '</table>' +
-    '<p style="margin:32px 0 0;font-size:10pt">' + (fin ? '' : t.facture + '<br>') + esc_(P.beneficiaire) + ', ' + esc_(P.adresse_reservation) + '</p></body></html>';
+
+// ------------------------------------------------------------ Les sauvegardes
+// Chaque nuit, dans le sous-dossier « Sauvegardes » : une copie complète du classeur, et un PDF lisible sans Google Sheets.
+// Les 30 derniers jours sont gardés, puis la première sauvegarde de chaque mois, sans limite.
+// Pour repartir d'une copie : RESERVATIONS.md, « Repartir d.une copie ».
+var JOURS_GARDES = 30, NOM_SAUVEGARDE = /^(\d{4}-\d{2})-\d{2} (Copie du classeur|Tout en un PDF)/;
+function chaqueNuit() { if (racineNotee_()) sauvegarder_(); } // une erreur ici : Google prévient le propriétaire par e-mail
+function heuresDepuisSauvegarde_() {
+  if (!racineNotee_()) return 0;
+  return (new Date() - new Date(PropertiesService.getScriptProperties().getProperty('SAUVEGARDE_LE') || 0)) / 36e5;
+}
+function sauvegarder_() {
+  var racine = dossierVivant_(racineNotee_()), props = PropertiesService.getScriptProperties(), jour = ymd_(new Date());
+  if (!racine) throw new Error('Le dossier Drive n\'existe plus : menu Brocante > Dossiers Drive et sauvegardes.');
+  var dossier = sousDossier_(racine, 'Sauvegardes'), anciens = [], lock = LockService.getScriptLock(), copie, pdf;
+  for (var x = dossier.getFiles(); x.hasNext();) anciens.push(x.next());
+  lock.waitLock(30000); // pas de copie au milieu d'une réservation
+  try {
+    SpreadsheetApp.flush();
+    copie = DriveApp.getFileById(ss_().getId()).makeCopy(jour + ' Copie du classeur', dossier);
+    pdf = recapitulatif_(contexte_()).setName(jour + ' Tout en un PDF.pdf');
+  } finally { lock.releaseLock(); }
+  dossier.createFile(pdf);
+  props.setProperty('SAUVEGARDE_LE', new Date().toISOString()); props.setProperty('SAUVEGARDE_DOSSIER', dossier.getUrl());
+  // Seulement après une sauvegarde réussie : celles du même jour et les trop vieilles partent à la corbeille.
+  aJeter_(anciens.map(function (f) { return f.getName(); }), jour).forEach(function (i) { try { anciens[i].setTrashed(true); } catch (e) { console.error(e); } });
+  return copie;
+}
+/** Les numéros des fichiers à jeter. Un fichier que le script n'a pas nommé n'est jamais touché. */
+function aJeter_(noms, jour) {
+  var limite = ymd_(new Date(new Date(jour + 'T12:00:00').getTime() - JOURS_GARDES * 864e5)), premiers = {};
+  noms.forEach(function (n) { var m = NOM_SAUVEGARDE.exec(n); if (m && (!premiers[m[1] + m[2]] || n < premiers[m[1] + m[2]])) premiers[m[1] + m[2]] = n; });
+  return noms.map(function (n, i) {
+    var m = NOM_SAUVEGARDE.exec(n);
+    return m && (n.slice(0, 10) === jour || (n.slice(0, 10) < limite && premiers[m[1] + m[2]] !== n)) ? i : -1;
+  }).filter(function (i) { return i >= 0; });
+}
+/** Toutes les demandes, l'argent reçu et les bénévoles, en un seul PDF. */
+function recapitulatif_(ctx) {
+  var pdf = nouveauPdf_('Brocante de Temploux, sauvegarde'), y = 172, g = PAGE.gauche, maintenant = new Date(), e2 = function (x) { return euros_(x, 'fr'); };
+  pdf.logo(g, 46, 138, 50).texte('Sauvegarde du ' + dmy_(maintenant), g, 146, { corps: 22, gras: true });
+  var tableau = function (titre, colonnes, lignes) {
+    var entete = function (suite) {
+      pdf.texte(titre + (suite ? ', suite' : ' (' + lignes.length + ')'), g, y, { corps: 13, gras: true }); y += 20;
+      colonnes.forEach(function (c) { pdf.texte(c[0], c[3] ? c[1] + c[2] : c[1], y, { corps: 8.5, gras: true, largeur: c[2], aDroite: c[3] }); });
+      y += 6; pdf.filet(y); y += 13;
+    };
+    y += 18; if (y > 700) { pdf.page(); y = 60; }
+    entete(false);
+    if (!lignes.length) { pdf.texte('Rien pour l\'instant.', g, y, { corps: 9 }); y += 14; }
+    lignes.forEach(function (l) {
+      if (y > 780) { pdf.page(); y = 60; entete(true); }
+      l.forEach(function (t, i) { var c = colonnes[i]; pdf.texte(couper_(t, 8.5, c[2]), c[3] ? c[1] + c[2] : c[1], y, { corps: 8.5, aDroite: c[3] }); });
+      y += 14;
+    });
+  };
+  var vivantes = ctx.demandes.filter(function (d) { return d.statut !== 'Annulé'; }), somme = function (f) { return vivantes.reduce(function (t, d) { return t + f(d); }, 0); };
+  pdf.texte(vivantes.length + ' demandes, ' + e2(somme(function (d) { return d.montant; })) + ' demandés, ' + e2(somme(function (d) { return d.recu; })) + ' reçus.', g, y); y += 6;
+  tableau('Demandes de stand', [['Numéro', 56, 52], ['Exposant', 110, 112], ['GSM', 226, 74], ['Stand', 304, 58], ['Place', 366, 50], ['Statut', 418, 40], ['Montant', 446, 46, true], ['Reçu', 494, 45, true]],
+    ctx.demandes.map(function (d) { return [d.numero, d.nom + ' ' + d.prenom, d.brut[17], d.facade + ' x ' + d.profondeur + ' ' + { 'Deux jours': 'S+D', Samedi: 'S', Dimanche: 'D' }[d.jours], d.emplacement, d.statut, d.montant ? e2(d.montant) : '', d.recu ? e2(d.recu) : '']; }));
+  tableau('E-mails et adresses des exposants', [['Numéro', 56, 52], ['E-mail', 110, 180], ['Adresse', 296, 243]],
+    ctx.demandes.map(function (d) { return [d.numero, d.email, [d.brut[20], d.brut[21], d.brut[22]].join(' ')]; }));
+  tableau('Journal de l\'argent', [['Date', 56, 50], ['Libellé', 110, 200], ['Demande', 316, 56], ['Statut', 376, 60], ['Entrée', 430, 52, true], ['Sortie', 487, 52, true]],
+    lire_('Journal', J_NB).filter(function (r) { return r[0] || r[3] || r[4]; }).map(function (r) { return [dmy_(date_(r[0])), r[1] || r[7], r[6], r[9], r[3] ? e2(r[3]) : '', r[4] ? e2(r[4]) : '']; }));
+  var b = lireBenevoles_(), noms = {}; b.forEach(function (x) { noms[x.id] = x.prenom + ' ' + x.nom; });
+  tableau('Bénévoles', [['Nom', 56, 120], ['GSM', 180, 80], ['E-mail', 264, 160], ['Disponible', 428, 60], ['Statut', 490, 49]], b.map(function (x) { return [x.nom + ' ' + x.prenom, x.gsm, x.email, x.disponible, x.statut]; }));
+  tableau('Tâches des bénévoles', [['Jour', 56, 50], ['Heures', 110, 62], ['Tâche', 176, 110], ['Lieu', 290, 76], ['Bénévoles', 370, 169]],
+    lireTaches_().map(function (t) { return [t.jour ? dmy_(parseDate_(t.jour)) : '', [t.debut, t.fin].filter(Boolean).join(' à '), t.titre, t.lieu, t.inscrits.length + ' sur ' + t.besoin + ' : ' + t.inscrits.map(function (i) { return noms[i] || '?'; }).join(', ')]; }));
+  var n = pdf.nombreDePages();
+  for (var i = 0; i < n; i++) pdf.surPage(i).texte('Page ' + (i + 1) + ' sur ' + n, PAGE.droite, 818, { corps: 8, aDroite: true });
+  return pdf.blob('Sauvegarde.pdf');
+}
+function couper_(t, corps, largeur) {
+  t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+  if (largeur_(lisible_(t), corps) <= largeur) return t;
+  while (t && largeur_(lisible_(t + '…'), corps) > largeur) t = t.slice(0, -1);
+  return t.trim() + '…';
+}
+
+// ------------------------------------------------------------ Les bénévoles
+// Deux onglets, créés quand ils servent : les personnes, et les tâches avec qui les fait.
+var B_TITRES = ['Identifiant', 'Prénom', 'Nom', 'E-mail', 'GSM', 'Disponible', 'Statut', 'Souhait', 'Note du comité', 'Inscrit le', 'Origine', 'Référence (site)'];
+var T_TITRES = ['Identifiant', 'Tâche', 'Jour', 'Début', 'Fin', 'Lieu', 'Personnes', 'Responsable', 'Travail à faire', 'Bénévoles', 'Identifiants (script)'];
+var B_STATUTS = { nouveau: 'À contacter', confirme: 'Confirmé', absent: 'Ne vient pas' };
+var DISPONIBLE = { week_end: 'Tout le week-end', vendredi: 'Vendredi', samedi: 'Samedi', dimanche: 'Dimanche' };
+var BENEVOLES_PAR_JOUR = 100; // au-delà, c'est sans doute un robot
+
+function onglet_(nom, titres, explication) {
+  var s = ss_().getSheetByName(nom);
+  if (s) return s;
+  s = ss_().insertSheet(nom);
+  s.getRange(1, 1).setValue(nom); s.getRange(2, 1).setValue(explication);
+  s.getRange(L1 - 1, 1, 1, titres.length).setValues([titres]).setFontWeight('bold');
+  s.getRange(L1, 1, Math.max(1, s.getMaxRows() - L1 + 1), titres.length).setNumberFormat('@'); // « 0470… » et « 08:00 » restent du texte
+  s.setFrozenRows(L1 - 1);
+  return s;
+}
+/** Selon le format de la case, Google garde ou enlève l'apostrophe ajoutée par texte_. */
+function ecrit_(v) { return v instanceof Date ? v.toISOString() : String(v == null ? '' : v).trim().replace(/^'(?=[=+\-@'])/, ''); }
+function lireBenevoles_() {
+  if (!ss_().getSheetByName('Bénévoles')) return [];
+  return lire_('Bénévoles', B_TITRES.length).map(function (r, i) {
+    var t = r.map(ecrit_);
+    return { ligne: L1 + i, id: t[0], prenom: t[1], nom: t[2], email: t[3], gsm: t[4], disponible: t[5], statut: t[6], souhait: t[7], note: t[8], recu_le: t[9], origine: t[10], reference: t[11] };
+  }).filter(function (b) { return b.id; });
+}
+function lireTaches_() {
+  if (!ss_().getSheetByName('Tâches')) return [];
+  var heure = function (v) { return v instanceof Date ? deux_(v.getHours()) + ':' + deux_(v.getMinutes()) : String(v == null ? '' : v).trim(); };
+  return lire_('Tâches', T_TITRES.length).map(function (r, i) {
+    var t = function (k) { return ecrit_(r[k]); }, jour = r[2] instanceof Date ? r[2] : r[2] ? parseDate_(r[2]) : null;
+    return { ligne: L1 + i, id: t(0), titre: t(1), jour: jour ? ymd_(jour) : '', debut: heure(r[3]), fin: heure(r[4]), lieu: t(5), besoin: Number(r[6]) || 1, responsable: t(7), detail: t(8), inscrits: t(10).split(',').filter(Boolean) };
+  }).filter(function (t) { return t.id; }).sort(function (a, b) { var k = function (t) { return (t.jour || '9999') + t.debut + t.titre; }; return k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0; });
+}
+function nouvelId_(lettre) { return lettre + Utilities.getUuid().replace(/-/g, '').slice(0, 8); }
+function ligneBenevole_(b) {
+  return [b.id, b.prenom, b.nom, b.email, b.gsm, b.disponible, b.statut, b.souhait, b.note, b.recu_le, b.origine, b.reference].map(texte_);
+}
+function ecrireLigne_(s, ligne, valeurs) { assezDeLignes_(s, ligne); s.getRange(ligne, 1, 1, valeurs.length).setNumberFormat('@').setValues([valeurs]); }
+/** Le formulaire du site. La même page qui envoie deux fois ne crée qu'une personne. */
+function siteBenevole_(c) {
+  var x = c.benevole;
+  if (!/^[0-9a-f]{64}$/.test(String(c.reference)) || !x) return { erreur: 'demande' };
+  var s = onglet_('Bénévoles', B_TITRES, 'Rempli par le site et par la page du comité.'), tous = lireBenevoles_(), jour = new Date().toISOString().slice(0, 10);
+  if (tous.some(function (b) { return b.reference === c.reference; })) return { recu: true };
+  if (tous.filter(function (b) { return b.origine === 'Site' && b.recu_le.slice(0, 10) === jour; }).length >= BENEVOLES_PAR_JOUR) return { erreur: 'trop' };
+  ecrireLigne_(s, L1 + remplies_(lire_('Bénévoles', 1), [0]), ligneBenevole_({ id: nouvelId_('b'), prenom: x.prenom, nom: x.nom, email: x.email, gsm: x.gsm, disponible: DISPONIBLE[x.disponible] || '', statut: B_STATUTS.nouveau, souhait: x.souhait, note: '', recu_le: new Date().toISOString(), origine: 'Site', reference: c.reference }));
+  return { recu: true };
+}
+function comiteBenevole_(c) {
+  var x = c.benevole, s = onglet_('Bénévoles', B_TITRES, 'Rempli par le site et par la page du comité.'), avant = lireBenevoles_().filter(function (b) { return b.id === x.id; })[0];
+  if (x.id && !avant) return { refus: 'Cette personne vient d\'être effacée' };
+  var b = Object.assign({ id: nouvelId_('b'), recu_le: new Date().toISOString(), origine: 'Comité', reference: '' }, avant, { prenom: x.prenom, nom: x.nom, email: x.email, gsm: x.gsm, disponible: DISPONIBLE[x.disponible] || '', statut: B_STATUTS[x.statut], souhait: x.souhait, note: x.note });
+  ecrireLigne_(s, avant ? avant.ligne : L1 + remplies_(lire_('Bénévoles', 1), [0]), ligneBenevole_(b));
+  if (x.statut === 'absent') retirerDesTaches_(b.id); else if (avant) ecrireNoms_();
+}
+function comiteEffacerBenevole_(c) {
+  var b = lireBenevoles_().filter(function (x) { return x.id === c.id; })[0];
+  if (!b) return;
+  retirerDesTaches_(b.id); sh_('Bénévoles').deleteRow(b.ligne);
+}
+function ligneTache_(t, noms) {
+  return [t.id, t.titre, t.jour, t.debut, t.fin, t.lieu, String(t.besoin), t.responsable, t.detail, t.inscrits.map(function (i) { return noms[i]; }).filter(Boolean).join(', '), t.inscrits.join(',')].map(texte_);
+}
+function nomsBenevoles_() { var n = {}; lireBenevoles_().forEach(function (b) { n[b.id] = b.prenom + ' ' + b.nom; }); return n; }
+function comiteTache_(c) {
+  var x = c.tache, s = onglet_('Tâches', T_TITRES, 'Rempli par la page du comité. Un nom changé ici ne change pas l\'inscription.'), noms = nomsBenevoles_();
+  var avant = lireTaches_().filter(function (t) { return t.id === x.id; })[0];
+  if (x.id && !avant) return { refus: 'Cette tâche vient d\'être effacée' };
+  var t = Object.assign({ id: nouvelId_('t'), inscrits: [] }, avant, x, { id: avant ? avant.id : nouvelId_('t') });
+  t.inscrits = t.inscrits.filter(function (i, k, tous) { return noms[i] && tous.indexOf(i) === k; });
+  ecrireLigne_(s, avant ? avant.ligne : L1 + remplies_(lire_('Tâches', 1), [0]), ligneTache_(t, noms));
+}
+function comiteEffacerTache_(c) {
+  var t = lireTaches_().filter(function (x) { return x.id === c.id; })[0];
+  if (t) sh_('Tâches').deleteRow(t.ligne);
+}
+function retirerDesTaches_(id) {
+  var noms = nomsBenevoles_();
+  lireTaches_().forEach(function (t) { if (t.inscrits.indexOf(id) < 0) return; t.inscrits = t.inscrits.filter(function (i) { return i !== id; }); ecrireLigne_(sh_('Tâches'), t.ligne, ligneTache_(t, noms)); });
+}
+/** Un nom corrigé se corrige aussi dans l'onglet « Tâches ». */
+function ecrireNoms_() {
+  var noms = nomsBenevoles_();
+  lireTaches_().forEach(function (t) { if (t.inscrits.length) ecrireLigne_(sh_('Tâches'), t.ligne, ligneTache_(t, noms)); });
 }
 
 // ------------------------------------------------------------ La page du comité (comite.html)
@@ -1069,7 +1215,10 @@ function comiteTout_() {
         actif: !/^non/i.test(String(r[6])), latitude: r[9] === '' ? null : Number(r[9]), longitude: r[10] === '' ? null : Number(r[10]), description: String(r[11]), demo: /ficti/i.test(String(r[11])) };
     }),
     a_classer: aClasser,
-    reglages: { compte_valable: ibanValable_(P.iban), jours_rappel: P.jours_rappel, envois_restants: MailApp.getRemainingDailyQuota(), automatique: String(P.emails_auto || 'Non'), dossiers: !!racineNotee_() }
+    benevoles: lireBenevoles_().map(function (b) { return { id: b.id, prenom: b.prenom, nom: b.nom, email: b.email, gsm: b.gsm, disponible: cleDe_(DISPONIBLE, b.disponible), statut: cleDe_(B_STATUTS, b.statut, 'nouveau'), souhait: b.souhait, note: b.note, recu_le: b.recu_le, origine: b.origine }; }),
+    taches: lireTaches_().map(function (t) { delete t.ligne; return t; }),
+    reglages: { compte_valable: ibanValable_(P.iban), jours_rappel: P.jours_rappel, envois_restants: MailApp.getRemainingDailyQuota(), automatique: String(P.emails_auto || 'Non'), dossiers: !!racineNotee_(),
+      sauvegarde_le: PropertiesService.getScriptProperties().getProperty('SAUVEGARDE_LE'), sauvegarde_dossier: PropertiesService.getScriptProperties().getProperty('SAUVEGARDE_DOSSIER') }
   };
 }
 var SUIVI = { statut: 2, situation: 5, zone: 9, emplacement: 10, montant: 11, note: 27, paiement_demande_le: 30, paye_le: 31 };
@@ -1160,8 +1309,256 @@ function comiteClasser_(c) {
   return { refus: 'Cette opération n\'est plus dans le Journal' };
 }
 
+// ------------------------------------------------------------ Les PDF
+// Le script dessine lui-même ses PDF : ils sortent toujours pareils, sans service extérieur.
+// La demande de paiement est la même que sur le site : style/pdf-paiement.js. Changez les deux ensemble.
+var PAGE = { gauche: 56, droite: 539, haut: 842 }; // A4, en points
+var ENCRE = '0.1 0.1 0.11', GRIS = '0.33 0.33 0.35', FILET = '0.78 0.78 0.78';
+var WIN = { '€': 128, '‚': 130, 'ƒ': 131, '„': 132, '…': 133, '†': 134, '‡': 135, 'ˆ': 136, '‰': 137, 'Š': 138, '‹': 139, 'Œ': 140, 'Ž': 142, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '˜': 152, '™': 153, 'š': 154, '›': 155, 'œ': 156, 'ž': 158, 'Ÿ': 159 };
+
+/** Ces polices ne connaissent que les lettres d'Europe de l'Ouest : « ł » devient « l », le reste « ? ». */
+function lisible_(t) {
+  var un = function (c) { var n = c.charCodeAt(0); return WIN[c] ? String.fromCharCode(WIN[c]) : (n >= 32 && n < 127) || (n >= 160 && n < 256) ? c : ''; };
+  return String(t == null ? '' : t).replace(/\s+/g, ' ').trim().replace(/ł/g, 'l').replace(/Ł/g, 'L').split('').map(function (c) {
+    return un(c) || c.normalize('NFD').split('').map(un).join('') || (/[\u0300-\u036f\udc00-\udfff]/.test(c) ? '' : '?');
+  }).join('');
+}
+function largeur_(propre, corps, gras) {
+  var table = gras ? LARGEURS_GRAS : LARGEURS, n = 0;
+  for (var i = 0; i < propre.length; i++) { var k = (propre.charCodeAt(i) - 32) * 2; n += parseInt(table.slice(k, k + 2), 36) || 0; }
+  return n * corps / 1000;
+}
+/** Une feuille où écrire. y se compte depuis le haut. Un texte trop long rétrécit pour tenir dans sa largeur. */
+function nouveauPdf_(titre) {
+  var pages = [], ops, x2 = function (n) { return (Math.round(n * 100) / 100).toString(); };
+  var pdf = {
+    page: function () { ops = []; pages.push(ops); return pdf; },
+    texte: function (t, x, y, o) {
+      o = o || {};
+      var corps = o.corps || 11, propre = lisible_(t), large = largeur_(propre, corps, o.gras), max = o.largeur || PAGE.droite - x;
+      if (large > max) { corps = corps * max / large; large = max; }
+      ops.push('BT ' + (o.couleur || (o.gras ? ENCRE : GRIS)) + ' rg /F' + (o.gras ? 2 : 1) + ' ' + x2(corps) + ' Tf ' + x2(o.aDroite ? x - large : x) + ' ' + x2(PAGE.haut - y) + ' Td (' + propre.replace(/[\\()]/g, '\\$&') + ') Tj ET');
+      return pdf;
+    },
+    filet: function (y, x, fin) { ops.push(FILET + ' RG 0.75 w ' + (x || PAGE.gauche) + ' ' + x2(PAGE.haut - y) + ' m ' + (fin || PAGE.droite) + ' ' + x2(PAGE.haut - y) + ' l S'); return pdf; },
+    carre: function (x, y, l, h) { ops.push(x2(x) + ' ' + x2(PAGE.haut - y - h) + ' ' + x2(l) + ' ' + x2(h) + ' re'); return pdf; },
+    remplir: function () { ops.push('0 0 0 rg f'); return pdf; },
+    logo: function (x, y, l, h) { ops.push('q 0 0 0 rg ' + l + ' 0 0 ' + h + ' ' + x + ' ' + (PAGE.haut - y - h) + ' cm /Logo Do Q'); return pdf; },
+    nombreDePages: function () { return pages.length; },
+    surPage: function (i) { ops = pages[i]; return pdf; },
+    blob: function (nom) {
+      var police = function (n) { return '<< /Type /Font /Subtype /Type1 /BaseFont /' + n + ' /Encoding /WinAnsiEncoding >>'; };
+      var flux = function (dico, corps) { return '<< ' + dico + ' /Length ' + corps.length + ' >>\nstream\n' + corps + '\nendstream'; };
+      var objets = ['<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Count ' + pages.length + ' /Kids [' + pages.map(function (p, i) { return (7 + i * 2) + ' 0 R'; }).join(' ') + '] >>',
+        police('Helvetica'), police('Helvetica-Bold'),
+        flux('/Type /XObject /Subtype /Image /Width 828 /Height 300 /ImageMask true /BitsPerComponent 1 /Filter [/ASCII85Decode /FlateDecode]', LOGO + '~>'),
+        '<< /Title (' + lisible_(titre).replace(/[\\()]/g, '\\$&') + ') >>'];
+      pages.forEach(function (p, i) {
+        objets.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /Logo 5 0 R >> >> /Contents ' + (8 + i * 2) + ' 0 R >>', flux('', p.join('\n')));
+      });
+      var out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', places = [];
+      objets.forEach(function (o, i) { places.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+      var debut = out.length;
+      out += 'xref\n0 ' + (objets.length + 1) + '\n0000000000 65535 f \n' + places.map(function (p) { return ('000000000' + p).slice(-10) + ' 00000 n \n'; }).join('') +
+        'trailer\n<< /Size ' + (objets.length + 1) + ' /Root 1 0 R /Info 6 0 R >>\nstartxref\n' + debut + '\n%%EOF\n';
+      var octets = []; // Google compte les octets de -128 à 127
+      for (var i = 0; i < out.length; i++) { var n = out.charCodeAt(i) & 255; octets.push(n > 127 ? n - 256 : n); }
+      return Utilities.newBlob(octets, 'application/pdf', nom);
+    }
+  };
+  return pdf.page();
+}
+
+/** Les cases noires d'un QR code : texte en octets, correction M, versions 1 à 10 (213 octets au plus). */
+function qr_(texte) {
+  var utf = unescape(encodeURIComponent(texte)), n = utf.length, exp = [], log = [], v, i, j, x = 1;
+  for (i = 0; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 256) x ^= 285; }
+  // Pour chaque version : octets de contrôle par bloc, puis tailles des blocs de données.
+  var BLOCS = [[10, 16], [16, 28], [26, 44], [18, 32, 32], [24, 43, 43], [16, 27, 27, 27, 27], [18, 31, 31, 31, 31], [22, 38, 38, 39, 39], [22, 36, 36, 36, 37, 37], [26, 43, 43, 43, 43, 44]];
+  var ALIGNE = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+  var somme = function (b) { return b.slice(1).reduce(function (a, c) { return a + c; }, 0); };
+  for (v = 1; v <= 10 && somme(BLOCS[v - 1]) * 8 < 4 + (v < 10 ? 8 : 16) + n * 8; v++);
+  if (v > 10) throw new Error('Texte trop long pour le QR code');
+  var bloc = BLOCS[v - 1], total = somme(bloc), bits = '', bin = function (k, l) { k = k.toString(2); while (k.length < l) k = '0' + k; return k; };
+  bits = '0100' + bin(n, v < 10 ? 8 : 16);
+  for (i = 0; i < n; i++) bits += bin(utf.charCodeAt(i), 8);
+  bits += '0000'.slice(0, total * 8 - bits.length); while (bits.length % 8) bits += '0';
+  for (i = 0; bits.length < total * 8; i++) bits += i % 2 ? '00010001' : '11101100';
+  var octets = bits.match(/.{8}/g).map(function (b) { return parseInt(b, 2); });
+  // Correction d'erreurs de Reed-Solomon
+  var ec = bloc[0], gen = [1];
+  for (i = 0; i < ec; i++) { var g = gen.concat([0]); for (j = 0; j < gen.length; j++) g[j + 1] ^= exp[(log[gen[j]] + i) % 255]; gen = g; }
+  var donnees = [], controles = [], pos = 0;
+  bloc.slice(1).forEach(function (t) {
+    var d = octets.slice(pos, pos += t), r = d.slice(); for (i = 0; i < ec; i++) r.push(0);
+    for (i = 0; i < t; i++) if (r[i]) { var f = log[r[i]]; for (j = 0; j <= ec; j++) r[i + j] ^= exp[(log[gen[j]] + f) % 255]; }
+    donnees.push(d); controles.push(r.slice(t));
+  });
+  var suite = [];
+  for (i = 0; i < 50; i++) donnees.forEach(function (d) { if (i < d.length) suite.push(d[i]); });
+  for (i = 0; i < ec; i++) controles.forEach(function (c) { suite.push(c[i]); });
+  bits = suite.map(function (o) { return bin(o, 8); }).join('');
+  // Les repères
+  var T = 17 + v * 4, m = [], fixe = [];
+  for (i = 0; i < T; i++) { m.push([]); fixe.push([]); for (j = 0; j < T; j++) { m[i].push(0); fixe[i].push(false); } }
+  var poser = function (l, c, noir) { if (l >= 0 && c >= 0 && l < T && c < T) { m[l][c] = noir ? 1 : 0; fixe[l][c] = true; } };
+  [[3, 3], [3, T - 4], [T - 4, 3]].forEach(function (p) { for (var a = -4; a <= 4; a++) for (var b = -4; b <= 4; b++) { var r = Math.max(Math.abs(a), Math.abs(b)); poser(p[0] + a, p[1] + b, r !== 2 && r !== 4); } });
+  for (i = 8; i < T - 8; i++) { poser(6, i, i % 2 === 0); poser(i, 6, i % 2 === 0); }
+  ALIGNE[v - 1].forEach(function (l) { ALIGNE[v - 1].forEach(function (c) {
+    if ((l === 6 && c === 6) || (l === 6 && c === T - 7) || (l === T - 7 && c === 6)) return;
+    for (var a = -2; a <= 2; a++) for (var b = -2; b <= 2; b++) poser(l + a, c + b, Math.max(Math.abs(a), Math.abs(b)) !== 1);
+  }); });
+  if (v >= 7) { var q = v; for (i = 0; i < 12; i++) q = (q << 1) ^ ((q >> 11) * 0x1F25); q = v << 12 | q; for (i = 0; i < 18; i++) { var u = q >> i & 1; poser(Math.floor(i / 3), T - 11 + i % 3, u); poser(T - 11 + i % 3, Math.floor(i / 3), u); } }
+  var format = function (masque) { // correction M : 00
+    var d = masque, r = d; for (var i = 0; i < 10; i++) r = (r << 1) ^ ((r >> 9) * 0x537); r = (d << 10 | r) ^ 0x5412;
+    var b = function (k) { return r >> k & 1; };
+    for (i = 0; i <= 5; i++) poser(i, 8, b(i)); poser(7, 8, b(6)); poser(8, 8, b(7)); poser(8, 7, b(8)); for (i = 9; i < 15; i++) poser(8, 14 - i, b(i));
+    for (i = 0; i < 8; i++) poser(8, T - 1 - i, b(i)); for (i = 8; i < 15; i++) poser(T - 15 + i, 8, b(i)); poser(T - 8, 8, 1);
+  };
+  format(0);
+  // Les données, en zigzag depuis le coin en bas à droite
+  var k = 0, monte = true;
+  for (var c = T - 1; c > 0; c -= 2) { if (c === 6) c--; for (i = 0; i < T; i++) { var l = monte ? T - 1 - i : i; for (j = 0; j < 2; j++) if (!fixe[l][c - j]) m[l][c - j] = Number(bits[k++] || 0); } monte = !monte; }
+  var MASQUES = [function (l, c) { return (l + c) % 2; }, function (l) { return l % 2; }, function (l, c) { return c % 3; }, function (l, c) { return (l + c) % 3; }, function (l, c) { return (Math.floor(l / 2) + Math.floor(c / 3)) % 2; },
+    function (l, c) { return l * c % 2 + l * c % 3; }, function (l, c) { return (l * c % 2 + l * c % 3) % 2; }, function (l, c) { return ((l + c) % 2 + l * c % 3) % 2; }];
+  var masquer = function (f) { for (var l = 0; l < T; l++) for (var c = 0; c < T; c++) if (!fixe[l][c] && !f(l, c)) m[l][c] ^= 1; };
+  var defauts = function () {
+    var p = 0, noirs = 0, lignes = [];
+    for (var a = 0; a < T; a++) { lignes.push(m[a].join('')); lignes.push(m.map(function (r) { return r[a]; }).join('')); noirs += m[a].reduce(function (s, b) { return s + b; }, 0); }
+    lignes.forEach(function (s) { (s.match(/0{5,}|1{5,}/g) || []).forEach(function (r) { p += r.length - 2; }); for (var i = 0; i <= T - 11; i++) { var z = s.substr(i, 11); if (z === '10111010000' || z === '00001011101') p += 40; } });
+    for (a = 0; a < T - 1; a++) for (var b = 0; b < T - 1; b++) if (m[a][b] === m[a][b + 1] && m[a][b] === m[a + 1][b] && m[a][b] === m[a + 1][b + 1]) p += 3;
+    return p + Math.floor(Math.abs(noirs * 20 / T / T - 10)) * 10;
+  };
+  var meilleur = 0, moins = Infinity;
+  MASQUES.forEach(function (f, i) { format(i); masquer(f); var p = defauts(); if (p < moins) { moins = p; meilleur = i; } masquer(f); });
+  format(meilleur); masquer(MASQUES[meilleur]);
+  return m;
+}
+/** Le texte du QR code de virement européen (norme EPC069-12, version 2), comme sur le site : style/paiement.js. */
+function contenuQr_(P, montant, numero) {
+  return ['BCD', '002', '1', 'SCT', '', String(P.beneficiaire).slice(0, 70), String(P.iban).replace(/\s/g, ''), 'EUR' + montant.toFixed(2), '', '', communication_(numero)].join('\n');
+}
+
+var DOC = {
+  Demande: { fr: 'Demande de paiement', en: 'Payment request', nl: 'Betalingsverzoek' },
+  Rappel: { fr: 'Rappel de paiement', en: 'Payment reminder', nl: 'Betalingsherinnering' },
+  Confirmation: { fr: 'Confirmation de réservation', en: 'Booking confirmation', nl: 'Bevestiging van reservatie' }
+};
+// Les mêmes mots que reglages/paiement.yml.
+var DOC_TEXTES = {
+  fr: { mois: 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre', pour: 'Exposant', de: 'Organisateur', demande: 'Demande', deux_jours: 'deux jours', samedi: 'samedi', dimanche: 'dimanche', stand: 'Stand de {f} m sur {p} m, {j}',
+    comment: 'Comment payer', scanner: 'À scanner dans l\'application bancaire', montant: 'Montant', compte: 'Compte', beneficiaire: 'Bénéficiaire', communication: 'Communication', recopier: 'Recopiez bien la communication : elle nous permet de retrouver votre paiement.', mention: 'Ce document est une demande de paiement, pas une facture.',
+    merci: 'Votre paiement est arrivé et votre place est réservée.', place: 'Votre place', recu: 'Montant payé' },
+  en: { mois: 'January February March April May June July August September October November December', pour: 'Exhibitor', de: 'Organiser', demande: 'Request', deux_jours: 'both days', samedi: 'Saturday', dimanche: 'Sunday', stand: 'Stand of {f} m by {p} m, {j}',
+    comment: 'How to pay', scanner: 'Scan in your banking app', montant: 'Amount', compte: 'Account', beneficiaire: 'Payee', communication: 'Reference', recopier: 'Please copy the reference exactly: it lets us find your payment.', mention: 'This document is a payment request, not an invoice.',
+    merci: 'We have received your payment and your pitch is booked.', place: 'Your pitch', recu: 'Amount paid' },
+  nl: { mois: 'januari februari maart april mei juni juli augustus september oktober november december', pour: 'Standhouder', de: 'Organisator', demande: 'Aanvraag', deux_jours: 'twee dagen', samedi: 'zaterdag', dimanche: 'zondag', stand: 'Standplaats van {f} m bij {p} m, {j}',
+    comment: 'Hoe betalen', scanner: 'Scan in uw bankapp', montant: 'Bedrag', compte: 'Rekening', beneficiaire: 'Begunstigde', communication: 'Mededeling', recopier: 'Neem de mededeling precies over: zo vinden wij uw betaling terug.', mention: 'Dit document is een betalingsverzoek, geen factuur.',
+    merci: 'We hebben uw betaling ontvangen en uw plaats is gereserveerd.', place: 'Uw plaats', recu: 'Betaald bedrag' }
+};
+var ORGANISATEUR = ['Brocante Temploux A.S.B.L.', 'Place du 150ème Anniversaire', '5020 Temploux'];
+function euros_(x, langue) {
+  var n = Number(x).toFixed(2).split('.'), milliers = n[0].replace(/\B(?=(\d{3})+(?!\d))/g, { fr: ' ', en: ',', nl: '.' }[langue]);
+  return langue === 'en' ? '€' + milliers + '.' + n[1] : langue === 'nl' ? '€ ' + milliers + ',' + n[1] : milliers + ',' + n[1] + ' €';
+}
+function document_(ctx, d, type, le, montant) {
+  var langue = BOUTON[d.langue] ? d.langue : 'fr', t = DOC_TEXTES[langue], P = ctx.params, r = d.brut, g = PAGE.gauche, D = PAGE.droite, nb = function (x) { return String(x).replace('.', langue === 'en' ? '.' : ','); };
+  var titre = DOC[type][langue], pdf = nouveauPdf_(titre + ' ' + d.numero), somme = euros_(montant, langue);
+  pdf.logo(g, 46, 138, 50);
+  pdf.texte(titre, g, 150, { corps: 22, gras: true });
+  pdf.texte(t.demande + ' ' + d.numero + ', ' + le.getDate() + ' ' + t.mois.split(' ')[le.getMonth()] + ' ' + le.getFullYear(), g, 172, { corps: 12 });
+  var bloc = function (nom, lignes, x) {
+    pdf.texte(nom, x, 212, { corps: 10 });
+    lignes.map(function (l) { return String(l == null ? '' : l).trim(); }).filter(Boolean).forEach(function (l, i) { pdf.texte(l, x, 230 + i * 16, { largeur: 225, gras: i === 0 }); });
+  };
+  bloc(t.pour, [d.prenom + ' ' + d.nom, r[20], r[21] + ' ' + r[22], r[23]], g);
+  bloc(t.de, ORGANISATEUR.concat([P.adresse_reservation]), 310);
+  pdf.filet(316).filet(384);
+  pdf.texte('Brocante de Temploux ' + (r[27] || P.edition), g, 344, { corps: 12, gras: true, largeur: 330 });
+  pdf.texte(t.stand.replace('{f}', nb(d.facade)).replace('{p}', nb(d.profondeur)).replace('{j}', t[cleDe_(JOURS, d.jours)] || d.jours) + ', ' + d.emplacement, g, 364, { largeur: 330 });
+  pdf.texte(somme, D, 357, { corps: 20, gras: true, largeur: 140, aDroite: true });
+  if (type === 'Confirmation') {
+    pdf.texte(t.merci, g, 424, { corps: 12 });
+    var codes = d.emplacement.toUpperCase().split(/[,;|]+/).map(function (c) { return c.trim(); }), y = 466;
+    pdf.texte(t.place, g, y, { corps: 15, gras: true });
+    lire_('Emplacements', 4).filter(function (p) { return codes.indexOf(String(p[0]).trim().toUpperCase()) >= 0; }).slice(0, 12).forEach(function (p) {
+      y += 24; pdf.texte(p[0], g, y, { corps: 14, gras: true, largeur: 90 }).texte(p[3], 156, y, { corps: 12 });
+    });
+  } else {
+    pdf.texte(t.comment, g, 432, { corps: 15, gras: true });
+    var m = qr_(contenuQr_(P, montant, d.numero)), n = m.length, cote = 168 / n;
+    m.forEach(function (ligne, l) { for (var c = 0; c < n; c++) if (ligne[c]) { var fin = c; while (ligne[fin + 1]) fin++; pdf.carre(g + c * cote, 458 + l * cote, (fin - c + 1) * cote + 0.1, cote + 0.1); c = fin; } });
+    pdf.remplir();
+    pdf.texte(t.scanner, g, 648, { corps: 10, largeur: 168 });
+    [[t.montant, somme], [t.compte, P.iban], [t.beneficiaire, P.beneficiaire], [t.communication, communication_(d.numero)]].forEach(function (x, i) {
+      pdf.texte(x[0], 276, 470 + i * 46, { corps: 10 }).texte(x[1], 276, 487 + i * 46, { corps: 14, gras: true });
+    });
+    pdf.texte(t.recopier, g, 690).filet(760).texte(t.mention, g, 780, { corps: 9 });
+  }
+  return pdf.blob(nomDeFichier_(titre + ' ' + d.numero) + '.pdf');
+}
+var LARGEURS = [
+  "7q7q9vfgfgopij5b9999atg87q997q7qfgfgfgfgfgfgfgfgfgfg7q7qg8g8g8fgs7ijijk2k2ijgzlmk27qdwijfgn5k2lmijlmk2ijgzk2ijq8ijijgz7q7q7qd1fg99fgfgdwfgfg7qfgfg6666",
+  "dw66n5fgfgfgfg99dw7qfgdwk2dwdwdw9a789ag800fg0066fg99rsfgfg99rsij99rs00gz0000666699999qfgrs99rsdw99q800dwdw7q99fgfgfgfg78fg99khaafgg899kh99b4g8999999fg",
+  "ex7q9999a5fgn6n6n6gzijijijijijijrsk2ijijijij7q7q7q7qk2k2lmlmlmlmlmg8lmk2k2k2k2ijijgzfgfgfgfgfgfgopdwfgfgfgfg7q7q7q7qfgfgfgfgfgfgfgg8gzfgfgfgfgdwfgdw"
+].join('');
+var LARGEURS_GRAS = [
+  "7q99d6fgfgopk26m9999atg87q997q7qfgfgfgfgfgfgfgfgfgfg9999g8g8g8gzr3k2k2k2k2ijgzlmk27qfgk2gzn5k2lmijlmk2ijgzk2ijq8ijijgz997q99g8fg99fggzfggzfg99gzgz7q7q",
+  "fg7qopgzgzgzgzatfg99gzfglmfgfgdwat7satg800fg007qfgdwrsfgfg99rsij99rs00gz00007q7qdwdw9qfgrs99rsfg99q800dwfg7q99fgfgfgfg7sfg99khaafgg899kh99b4g8999999gz",
+  "fg7q9999a5fgn6n6n6gzk2k2k2k2k2k2rsk2ijijijij7q7q7q7qk2k2lmlmlmlmlmg8lmk2k2k2k2ijijgzfgfgfgfgfgfgopfgfgfgfgfg7q7q7q7qgzgzgzgzgzgzgzg8gzgzgzgzgzfggzfg"
+].join('');
+// Le logo de la brocante, en noir, 828 sur 300 points
+var LOGO = [
+  "GhTjec&UShFoYnW%&,9]dn;?QiI-A#ACCPf1QO;:\"5fXcL8@?A;k$)N#kKN\\F:^+g&]0DA=^E#Qd7#nO-$dcZWIIpY1_!->h<icp,uNa^iM\"uZa[aS_Hg;1urDLrYPCJ0oS5]Cn:/b?@rWK.%go1t-",
+  "4%3fiib57]f;<!CBW%-RaFbL3\\PJYKI^#Tb-[\"Gr2g(^D;tWg)lTF0rdc+B,7&T(#3k_2E<#k1F_)_D$IAdfsT?nF^3moa?S5p^\"4NB7&Pg`Umo];31?,`:h+6g\"OZT]AmFPr\\UKamq2d9T:MHH)Fp",
+  "m'N1U2ic^jHZ%VNFD4)IWSqH-\\=!ICaU'31b\"\"f8YaGVHFlCV>q!d0_K?Vuai?5eGG5XmQnJAnN(.KeoZbi,Sa)B?3T8TuG\"E,JDh=O0Rffc)2UST]S#H)0BY]&@lrC[teD!^XO#CZfr=[pf=VR+gi",
+  "fC7Z7(W&.%Ti92tAK)VW\\o*HHiLn$'\\'`RTDN^d1l*d*gFT/B61(?\\\".ABaM(lgnE*]^'@jJp\\NA]LDW*Q;ttTHSt(\"g7K1OaBTcjD`B#O05er(BpAMTd.ZfE(@[]-;jY)!>h7-SC55\"X8HTdG\"`X,",
+  "*h(TrTH3e=eN6\"3iEIZ!8hp>nptirgQ2fVl38N)p$Wl0!1MkBl.>X#?$'[<\"mg9\"XRK'HI@`?aAUsZ.tk@;\"QmT;mo%d.04C801e/(KY#G9TJXHtUj3]:j:8Vj_\\b2&AD4\\AgUA\\5:C<Q+9h=8$=pj",
+  "]`+E]'m8MpI1!(a*=e)>Iq[6oTZ-fB_#G'eRc*gJk7P;PG2?*4Z-]`@gbAn$\"\\3m4$(pV;3MD*(UIpQk*U#!/d0jX\\b'.TgA%.tKkfBGBrG+p$%h@@Ye?:4EQScjF*>+hlZncUUIA=B),Mbp[8#nYj",
+  "pRL+9LAeeVNk_cM_gD\\&Np</b3@tXMd8?=\\9V(@j.>LYYlSRS;kDjLgEs%@;$k0T@DUaYtF,%HCj@`7X;Vk:BNbaK$f^KR4R!IjFrp=./,;[@f+CK^GV]Cd*^;\"rRd86m4Tu3dgZu?r2.F9doB,&,V",
+  "aQ%&X9Vncn8,1XtE_LS\"(kd&l-gXeUW*aTK3jlQ?WH.09i&!ek7u'eY56.fH#+a'U@TK!#N>uW2i0<F^\\\\n,%!]rIPB6Q>H)E@\\M@rnQD.F<Yk1?T1,*PeYk/\\^KA0mr!h%SojG0HA1T]C+n<nMfjQ",
+  "U=4Y1B-\"D=SDc[<%t#UO]%3kT42+SU$_/P(Ei2j``R8i%BlIg-\\f\"$)F!*S)a/N*[bh.LB<&JZa<Ta\\B5oZS*QtiJsHIE0&XWQ3h3$q,b92;bVLc#FXSo8WB\"&l=[*BnT?SF_]WBcr.ja;fq5O3f_d",
+  "FM>at0ML`POfM7U,.,!HFE8\\io;qO'BD%\\12Otq18*3QRRRqC]*1\\GOjJ[2k7>D>CU>rT*.HZ%el:=[XlEFj?N:I3$E'C0kA!tC-G.1E#\\\\n'P,LRk40m!,E;_:&jq6kL]^p&@2KBR]9gF[X1N$H/9",
+  "Cp/Iia(KG\\0f^q2Wm%H;o>A\"X!Wo9'd@oV1okuXH:!O.HU2oGqS5Z9FgJ^d;KK7S?e)q4qG!<fJGtK=#m@DS^5Ek1q/p5+6o3jIo\"Qu<:Fu\"hYmu6H&VpNn_ZR!*,*4>2KMb_[G3&7iq9)>%$$-=.D",
+  "7tqoRf]g73jrHPLS?a,NFP_`o]%3i.:(L*08'\\$Z&?^*L]Ha`3>?de\"Kndt&OF<hOgl9@.?MSIdY$j`=s&?DgZtk\\n3*jTR`r,\\K;:1L^%Yk]Yl\\su\\[?!b)?kCqW#*.JXoV0eEqZAeSCTA\"J;p)k5",
+  "f;H_2FeLUKGA?)G;4W\"l*$-Mg(KWY]33dX>1)PD`JVhnN31RN]oJt+5&\"PK!Mles_RnhY8ZbM@F;WGDgbW$q1+#Y-JjB$i#VNme7BUo*ILX.t(qVLJDin<4dNEpOMRUn-4+1IfT4S^5nWM=K(I%THU",
+  "8h&OUb?!@%:(bL</rU>lcDM[X/_o`'jG'EF*PU!:jO7L&F2iKdC#tJPUJpQ!ZoSXG%qZf;8Cj;WbAe2V:L^PY5&b0IO_9]f_Jof<+(]nHFu\\=-BssT+]o'u?EV;BTe@5X*Xi#O:[,D]<Nb6cdQQ::P",
+  "bAl4Qf^[\"Q3)'^[*6p:n:030!hhE@3Vn^LhG#7\\X6mjmq%h+Y;,DSdeh;QG@&!kbDcH\"9CRMeVje*V*RIbGpL%k4sNFJ0kN;^A8kcnd[tmB(`UW^0(LS2_\\g8WG)Egn2FIG;udaX9cVF(<nm?a=E;k",
+  "B_\":h%i\\8E!=9e#@8<(Dd+8^I9T4T+l0trVD`^(P[\"?^3]:9ceIGS\\HS[9Z_@j7logo$Gn=3HW\\G%/RK87cuq%NO\\9Vb-!9Ve[8.G.LbMAZ\"Cm=nO1'<?+fpMJ[BurBDA[2rq>UVk%lcbGoG%f,^f<",
+  ";\"h_'QF;RFmZB<n1jt06W.fYkFi;pP?c?%#=iUpjT08Bs%4Xl7*%YfdcjBOk7jb-@FZRap.D+O-Ojcas$Vj3P*BSo==q-L\\V!.!3*ZW7`\"@pj;es97lqgU(CPoRCU78=*+ZI9OPkSP*^T!S6,RB:7.",
+  "E%7dsR<>fTY/qY.HnZZqE;Je*,H\"[alH0X6@\\ui1cf_4eeA6_)3p0F^,`_VePLV\\c7CY6s:,hWt3Ce5=\"sknK?l&-0G1uSH)930:1\"(B]qg%?=;\"leg`2Za;m*io`LH7'N:ka^H6N/MsFdN5\"Vro)h",
+  "2]Q)CW3Nr`d:mtr:Q>iVoc;i03'7p]Ef=\\-GK,o3B\"F!'Nq)4),rnDPmoH)[Ar`@L7AkFo7MhHLMC$=*N]UPPs&:eJ\\OfNs,qN=Oo4,lkg:2AdGY87I]^Me*%.>HcR)2,OiSI_T%Bc^r/PPo3mpKY'",
+  "'/d.]RLOUAEaD\\(-ol_RL]6&)L,JlTL[oBGXUA@D#id;UpDKAucW>^nFI^a`\\;VppXPo@A_a<n3d71V]KB6*-G)=G=5*;@;De\\0g7IDuY3VC15XHa1gZ!=A?.EFE2H:qhJ!02Yr3csQTrUA0]EC\"QN",
+  "^@64&98Z?CiG6m]16_Q3\"_!lXZ\"<2Sd_b:YKTX7\"T7=3@J#H/<\\E](#KhnDq>%Zm7KBjc/WN^?Gb:7p!9AIqZn)!kA_SZNca,gr^,kLp:f)CX]9+3B4:8dt^Qj4>qLG`Go(m9@AJrL\"[R.fE)j*1n[",
+  "7>a[FS1Emb>:@c[qnd#4WS[dt\"#H7_ofkDl0uXaM2[fc*WZb\\Q\\:qZQg'Nb]7pfB2V9?5bFu/<2).pAT2i<KmMF3mpjQokG<`0^!<O[0o!MPnIhFY:D@7l#ZV^Y6:4_ZE4eTHt_qKcA$8TJ:j)l-&t",
+  "DsY8d.#jk7nSB`&1![\\#msF?$s8$bGVkX,;kI?rq('BV;I'P@Vb7q5Ro&`\\]Zh9%70Lq%_iT2LK.ZSLZ(tkN0W4TH9PCo9\\.OK@WlTF0!)4i;2an/8PV->sX2E>>Tj`$l69$?G#lI8P!#Fujldnh3u",
+  "]WkDAZu#8sPrXZo+@j;)6OiIgX`!Dd29@R227Vd<i=7loB=]4i(`XJ743/\"9g-?+M36(K&jj:peDsJfl^1E<uj^M;-igtL2D)lc3XRaA[kR+60B$l+GNM`sEOdpAr\"Ke$0No;o9n(m*]a\\S.0Vpp%W",
+  "X.sYHBC'RWg2IQK3h\\m1_&TV:@im7(;!oW(^'dS\\3,9\"^.lGRIU[q$UnLX&LldBNM4RM?gWfIh,kST\\@6dd7p&VSblc<#$-.$VT'/TM)o_^u\"</NEk[q3@coCiUYt*p<4DC$7rLAkn\\2]e%%Gcg](g",
+  "T.^_QWb\"W^%I6]OF8hK%&'sL?c8[BAr.HnK.eJW/j0aBKfFD@F(?ThT[H(;3n*2b80>/:Rl9H0I1HcpC*0SLm1#s0ln-0dm`P;dAO>4?Q:@G6'bKOZ9*/,CQp=Qq9l\\'QDQ[9*t?2W*eY0@07:E:eY",
+  "i4?_X/Pf-\"3uZ#P&0)Z\\Tk+sf;ZR814EXb,L79[J5@kM/\"!M1';S@d78&Yn,O\"(SIq:8hjGS@QLR]tS:3MO@.>QKh'jPWd%Eo*cP0RtB'V[Qc8EQ`)#l)^HrT1+Wtp'r$'F`Ja,WVVVZqOH!RGD2'1",
+  "XeZ<T<4_.pgaV2n/3$PeOf?6Q)\\r?c-B8MVV<Cn+BnhY@b#WQ$BC%E7*W-3o@\"P/Ke'C*fi2B)BXDo]aJXgd4G8W@ugbg7)NK/i7;aY%J@pN&SFEDb5J^_t?@ku*>k#,h%Ugu&;1-07<K\\X%n:/S(k",
+  "?`CdPYsZ<t5b^hFXXp<9(EG5Mmc(6,3r\\X<oRi#b\\Q4l3=]LdYX3hO?ps\"=VVha!)h\"bqDLP%(%RiL'Wl5*U@1$]RP>]D64>++8/0Wb#9JqkYc.Mb??Vd+FFEpfIhDq#r#.)_\"r\\'-R,/F8lfh7V4a",
+  "\\D?#R^YDcKEJe&p3B8(M5A6I,`SnqD@u%=9MKhm9V>bc*=F,hb[(&C1lh#6g7u-Z>DdP6mRNdk7%b(dOFCaM^EZ/tiZReOgI;nA<=`]JEWCMt+D^p\\W*b32f/3-tu:-jns:-EPEme,Ul#05Obd>>3s",
+  "M8Ru2Nr/MXlt\"Htfb6b+FP+qPESja]@gm>11-'=i4E0XUNaG:oPN2Z=;Sb[L3j*CZou)1t^#5.&EP_IsnEO.s[(X$155dE\"[0\"C.#nK*<[dKALbW4[FWeU;V:,R'fM%t.G$R\"K)h`@%bDL7pdlKD&5",
+  "(\\8gL+WruJI_ha'dt6+o3fV;Vh8!cGI)&K1CGg,,23)#O9jp)J1[uBSIqJCX7ua%]:n:Z;BB!#Ue7HhLhr,Don7R,WXpG7`]Vg$m3Tl36*#fp5'Poa&ghFl-c8Zi'/aU`9:+tV&\\Me)6A/aX[eVqtO",
+  "o6.;>O-:D?XheZX!_%\"):19ds(8\"qimW[6PNm8SZ5?(HDc7tYKFf<a^1<6S%LfbnIgo(R,6CG7!a-^EJ<\"?6Pip_)g$l;Mom^flG^k\"rO@a->SEa7C2:E#Du5I'pY\"NR^?&*fp2VokNA^[ju+/)!nn",
+  "Pe%_r%s$\\!.if_2(G.l1,9t(<D:s2WL%BEcr<,&X@JDWRZPa]GkVRM=]^]j+jWoVBgRB0D+un);\\pNIrNYthC2;)#.j`d_\\h2XckT.-<G*X=&@qcM*)*>EL*NnJURH.1JFIa25mMA#!HSTTfDhl^^Q",
+  "YFEpe@EnU>-)X]'64u4o-1t$./p>H7K(>Aue]J>V]5Yj[m+Cc?ErNqN_gAZ7BlQ401Rar=3Hq^p#s,V6VbpkBh!HrN^R<^<M0LY[k$*k;ETA2(9h[\\G(iIeWeR_KMcH@><`nP;jXW9D_bO;MmUAfZt",
+  "6=G'tp-Qgg:BO*[GeBZ`2qtC'C>%hhoX!,5/T$c=ppB7CS?egnh9A#MFKjmge.hYdG.OD8LI43KY\"i6ieF\\:,H&!cFbFU&+]$t0\\J..nHoE2\"F&^`TLcl)>[!-G2=`atb[VsM7qp4.FnHqn^M,:3n\\",
+  "gI?k>%o*3/[;OI\".kc\"oVGi&@=o)6EauQA'EHH:8_X4Q\"U;IcfDWdR2a]X$VbDohKR]s.ZFniq9aHd^ge-V0iE:_Os-5u\"*1OI`DC=T<(Nj:BTI?@I\\SPGY]PLa(*n2[Bb3RTp?($dH,?fBMm$qbWU",
+  "dqL0>99-U'l!f.Uijf!4Y=KYrfT@EP46;c,bW1+(P]LoD_ahrK8PV##SA3+D[iK^`KWu'Kk`=`8SUSuN$h(IP^YQo'LI!hm,H(&ACgQ@M3PAU>I^N)Zk2N93c=8CdflfEekk$/^Y`4M&%f6e\"?ng^A",
+  "p\\.C['oPhR3A;iPdq*Lt-$-dOQG_nWOql$(Be2:5SKi(5[,b&77@='U+m8^=46cl;Y<#D?YWa<e]Mk2)m_S_rD&aQ9S0-Sm7g8'?mlq!=>Jns/H^n^$1#URV<+\"8m7a>6$]OU;.^\"_f\"3&bgc3VZ#>",
+  "(7.;2cYpVpZ0$5[iE7+'E&9[\"3.')$f\\.:700d*jkH//W51uKem-%#N1JSmh>:<8Yc<5,C4/[,Na8FHkNk6;2)KR9a&&RH^F<FcYk:@m]h`nmJ:<WX:f?RU6i37c2qe9tWBgiSVUOmR]r:u-+I+.10",
+  "VtZ4iSUi!j[LHGe3]];FOMC\\hq$fB\"`F1U#\\65pj1pP1C*?K>=ei5k@/hqab8-n9`SPS+Ip$ZP*a'l)ob02;4RLl&@niB243&r7>SPR\"RG4>NX`TcurIF?K++]UaLRdA]Fn2.0W=KudOI]7YnI,t6d",
+  "SoN`m;THX<g?'CW&S@W*;`U`^cL8qOKhg:C\\EL:V<PpbMcXM?7T)Ztq7Qp*]b`&<2U>\"]\\YQDjnmEU(g:A7QGep5FY3cDq07V-T0@FjrGS.Z/5c]*-8Np!mjm7T\"&?$ELQlCX5'I/=Es<n)oGh\"e#E",
+  ":=tKrH-rTAs7@CMmHDY#F!#GP@u5bH=.SYA2!uN)hs1Uo;STZ5Ds\\C/pmUX-<4I23-]kpNZ%K*C\\`6>`DYhPX@\\n3dhH(kWpj8s_]tK&rYJ:*6ofaa-\"@C;,S2VOip^9Kk^A0E)9[8&$CFYA>c&Ki%",
+  "o:P,,dLGnA]R695<E+j'L_CBarJknd1h*cg(oPIO+uWV;]V0Cm[+U7;*-@r:kEIH&MToMRoc;>1c4c)+4NMdh4t,DEV]\"?[qCkG$;=jn(RMHo,kh[.T#<Jj$lCd+V47BI1Y/<Fs4C=pJnq.p/n:uR%",
+  "d;o#;q$.2Mhg5"
+].join('');
+
 // Pour les essais hors de Google (Node)
-if (typeof module !== 'undefined') module.exports = {
+if (typeof module !== 'undefined') module.exports = { aJeter_: aJeter_,
   parseAmount_: parseAmount_, parseDate_: parseDate_, parseCsv_: parseCsv_, detectColumns_: detectColumns_, toTransactions_: toTransactions_,
   chronoSort_: chronoSort_, closingBalance_: closingBalance_, communication_: communication_, numerosStructures_: numerosStructures_,
   matchTransaction_: matchTransaction_, buildEmails_: buildEmails_, ibanValable_: ibanValable_, ligneDemande_: ligneDemande_, comparer_: comparer_, norm_: norm_, numeroSuivant_: numeroSuivant_, conflit_: conflit_

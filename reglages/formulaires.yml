@@ -58,6 +58,8 @@ partenaire:
     - { nom: telephone, type: tel, auto: tel, titre: { fr: Téléphone, en: Phone, nl: Telefoon } }
 benevole:
   vers: contact
+  # Les réponses vont dans la page du comité (comite.html), avec le Google Sheet. Sinon, la page prépare un e-mail.
+  depot: benevole
   etiquette: BÉNÉVOLE
   objet: "{nom}, {moment}"
   debut:
@@ -68,8 +70,8 @@ benevole:
     - { nom: nom, type: text, obligatoire: true, auto: name, titre: { fr: Prénom et nom, en: First and last name, nl: Voor- en achternaam } }
     - { nom: email, type: email, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
     - { nom: telephone, type: tel, auto: tel, titre: { fr: Téléphone, en: Phone, nl: Telefoon } }
-    - { nom: moment, dans_mail: { fr: Disponible, en: Available, nl: Beschikbaar }, type: choix, titre: { fr: Quand êtes-vous libre ?, en: When are you free?, nl: Wanneer bent u vrij? }, choix: [ { fr: Tout le week-end, en: All weekend, nl: Het hele weekend }, { fr: Vendredi, en: Friday, nl: Vrijdag }, { fr: Samedi, en: Saturday, nl: Zaterdag }, { fr: Dimanche, en: Sunday, nl: Zondag } ] }
-    - { nom: message, dans_mail: { fr: Ce que j'aimerais faire, en: What I would like to do, nl: Wat ik graag zou doen }, type: textarea, titre: { fr: "Ce que vous aimeriez faire", en: "What you would like to do", nl: "Wat u graag zou doen" } }
+    - { nom: moment, dans_mail: { fr: Disponible, en: Available, nl: Beschikbaar }, type: choix, codes: [week_end, vendredi, samedi, dimanche], titre: { fr: Quand êtes-vous libre ?, en: When are you free?, nl: Wanneer bent u vrij? }, choix: [ { fr: Tout le week-end, en: All weekend, nl: Het hele weekend }, { fr: Vendredi, en: Friday, nl: Vrijdag }, { fr: Samedi, en: Saturday, nl: Zaterdag }, { fr: Dimanche, en: Sunday, nl: Zondag } ] }
+    - { nom: message, dans_mail: { fr: Ce que j'aimerais faire, en: What I would like to do, nl: Wat ik graag zou doen }, type: textarea, maximum: 500, titre: { fr: "Ce que vous aimeriez faire", en: "What you would like to do", nl: "Wat u graag zou doen" } }
 contact:
   vers: contact
   etiquette: QUESTION

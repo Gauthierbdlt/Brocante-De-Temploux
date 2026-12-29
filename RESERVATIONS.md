@@ -10,12 +10,14 @@ Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""
 
 - **Le numéro** : `261227-001` est la première demande du 27 décembre 2026. Il figure sur le PDF et dans l'objet de l'e-mail. Un numéro effacé n'est jamais redonné.
 - **Le type** : Riverain, Ancien même place, Ancien autre place, Nouveau. Il est choisi sur le formulaire et peut être corrigé par le comité. La priorité est calculée selon le type et la date de réception : P1/P2 jusqu’au 31 mars ; P3/P4/P5 à partir du 15 avril. Les cas non couverts sont signalés « À arbitrer ».
+- **La vue d'ensemble** s'ouvre en premier : ce qu'il reste à faire, l'argent, les places par zone, les dernières demandes et la date de la dernière sauvegarde. Un clic sur une ligne « À faire » ouvre la bonne liste.
 - **La page** : le menu à gauche range les demandes par étape (place à choisir, paiement à demander, paiement attendu, place à confirmer, terminées). La liste est au milieu, la demande ouverte à droite, avec son avancement et le bouton de la prochaine étape. Sur un téléphone, la demande prend tout l'écran. L'étape se déduit toute seule de la place, du statut et du paiement.
 - **Le statut** : Reçu, Incomplet, À payer, Payé, Placé, Annulé. Les boutons le changent. Pour le corriger à la main : ouvrez la demande, puis « Modifier la demande ». Le changer n’envoie aucun e-mail. Avant « À payer », attribuez une zone, au moins un code valide et un montant ; le serveur contrôle le type, les dimensions, les conflits et les règles de jour.
 - **Demander le paiement** : le bouton montre toujours l'e-mail avant l'envoi. Avec le Google Sheet, « Envoyer » le fait partir. Avec Baserow, tant que Brevo n’est pas réglé, « Ouvrir dans ma messagerie » copie le message, télécharge le PDF et ouvre la messagerie : collez, joignez le PDF, envoyez, puis cliquez sur « C'est envoyé ».
 - **Le PDF est une demande de paiement, pas une facture.** Il porte le numéro de la demande de stand. Une vraie facture a son propre numéro et des mentions légales : voyez avec le comptable.
 - **Retrouver un paiement** : copiez la communication du relevé bancaire dans « Chercher », ouvrez la demande, vérifiez le montant, puis cliquez sur « Noter le paiement reçu ». Avec le Google Sheet, l'onglet Paiements lit aussi le relevé de la banque (CSV). Le site ne voit pas les virements arriver tout seul.
 - **Places vendues** : toutes les places données, avec l'exposant, le prix et le paiement, les totaux et un export Excel. Une place compte comme vendue dès qu'elle est attribuée.
+- **Bénévoles** (Google Sheet seulement) : les personnes, leurs coordonnées, leurs disponibilités, et les tâches avec le jour, les heures, le lieu et le nombre de personnes. Le formulaire « Devenir bénévole » du site y ajoute les nouvelles personnes, « À contacter ». La page signale une personne inscrite à deux tâches en même temps. « Lui écrire son horaire » prépare l'e-mail dans votre messagerie.
 - **Excel** : au-dessus de la liste, « Filtrer, exporter » exporte les demandes affichées. Choisissez une étape ou un type pour n'en exporter qu'une partie.
 - Les titres des types, statuts et bornes de priorité se changent dans `reglages/reservations.yml`.
 
@@ -56,6 +58,7 @@ Le petit programme garde la clé de Baserow. Dans une page du site, n'importe qu
 | `style/reservations-serveur.js` | seul fichier du site qui parle au programme | non |
 | `style/pdf-stand.js`, `style/pdf-outils.js` | remplit le PDF officiel | non |
 | `contenu/comite.njk`, `style/comite.js` | page du comité, export Excel | non |
+| `style/comite-benevoles.js`, `style/comite.css` | bénévoles, et aspect de la page du comité | non |
 | `style/comite-regles.js` | priorités, tarifs, étape de chaque demande | non |
 | `reglages/paiement.yml`, `style/paiement.js`, `style/payer.js` | paiement par QR code | non |
 | `style/payer.js` | page de paiement : QR code et PDF à télécharger | non |
@@ -192,15 +195,20 @@ Formulaire du site ── petit programme (Cloudflare) ── script du classeur
 - **E-mails** : demande, rappel et confirmation partent du compte Google du classeur, avec les textes de l'onglet Modèles e-mails, après un aperçu. Demandes et rappels restent bloqués tant que l'IBAN n'est pas valable. Le réglage « Brouillon » ne concerne que le menu du classeur.
 - **Ce qui reste dans le classeur** : les réglages (IBAN, adresses du comité), les textes des e-mails, la liste des places et les dépenses. Les colonnes J à L d'Emplacements donnent la position sur la carte et une remarque ; sans position, la place figure seulement dans la liste.
 
-### Les dossiers Google Drive
+### Les dossiers Google Drive et les sauvegardes
 
-Le script range un dossier par demande dans Drive : `Brocante de Temploux, demandes de stand / 2027 / 261229-001 Prénom Nom`. Il y met en PDF le formulaire reçu, chaque demande de paiement et rappel vraiment partis, et la confirmation, jointe aussi à l'e-mail de l'exposant.
+Le script range un dossier par demande dans Drive : `Brocante de Temploux, demandes de stand / 2027 / 261229-001 Prénom Nom`. Il y met en PDF le formulaire reçu, chaque demande de paiement et rappel vraiment partis, avec le QR code, et la confirmation. Ces trois derniers PDF sont aussi joints à l'e-mail de l'exposant. La demande de paiement est la même que sur le site : `style/pdf-paiement.js` et `document_` dans le script se changent ensemble.
 
-- **Activer, dans cet ordre.** Collez le script dans Apps Script et enregistrez. Rechargez le classeur, puis **Brocante > Dossiers Drive** : Google demande l'autorisation, puis les dossiers des demandes existantes se créent. Ensuite seulement, **Déployer > Gérer les déploiements > crayon > Nouvelle version**. Publier avant d'autoriser couperait les réservations du site.
+- **Activer, dans cet ordre.** Collez le script dans Apps Script et enregistrez. Rechargez le classeur, puis **Brocante > Dossiers Drive et sauvegardes** : Google demande l'autorisation, puis les dossiers se créent et la première sauvegarde se fait. À refaire à chaque nouvelle version du script : ce menu complète ce qui manque, sans rien doubler. Ensuite seulement, **Déployer > Gérer les déploiements > crayon > Nouvelle version**. Publier avant d'autoriser couperait les réservations du site.
 - **L'autorisation** que Google affiche couvre tout le Drive. Le script ne touche qu'au dossier choisi et à ceux qu'il y crée.
 - **Partage** : le dossier est au propriétaire du classeur, à lui seul. Il contient des données personnelles : partagez-le avec des adresses précises, jamais « à toute personne qui a le lien ».
 - **L'onglet Dossiers** retient ce qui est déjà rangé. Ne le modifiez pas. Vous pouvez ajouter vos propres fichiers dans les dossiers.
 - **Si Drive ne répond pas**, la réservation et l'e-mail passent quand même. Le document manquant est refait à l'heure suivante si les e-mails automatiques sont activés, ou avec le menu. Un formulaire manquant se rajoute depuis la page du comité.
+- **Sauvegardes** : chaque nuit vers 3 h, le sous-dossier `Sauvegardes` reçoit une copie complète du classeur et un PDF avec toutes les demandes, l'argent, les bénévoles et les tâches. Les 30 derniers jours sont gardés, puis la première sauvegarde de chaque mois, sans limite. La page du comité prévient si la dernière a plus de deux jours, et Google écrit au propriétaire du classeur quand elle échoue.
+- **Revenir en arrière** : pour une erreur récente, le plus simple est **Fichier > Historique des versions** dans le classeur. Sinon, ouvrez la copie du bon jour et recopiez les lignes perdues.
+- **Repartir d'une copie**, si le classeur a disparu : ouvrez-la, puis **Brocante > Relier le site** pour créer une clé. Dans Apps Script, **Déployer > Nouveau déploiement > Application Web**. Mettez la nouvelle adresse et la nouvelle clé dans Cloudflare (`SHEET_ADRESSE`, `SHEET_CLE`) et republiez. Refaites ensuite **Dossiers Drive et sauvegardes** et **E-mails automatiques**.
+- **Ce qui n'est pas couvert** : tout est dans un seul compte Google. S'il est perdu ou bloqué, les copies le sont aussi. Une fois par mois, téléchargez la dernière copie du classeur sur un ordinateur.
+- **Google ne répond pas pendant une demande** : la page du site réessaie deux fois. Si la panne dure, l'exposant garde son PDF et la page lui demande de l'envoyer par e-mail à l'adresse des réservations.
 - **Effacer une demande pour toujours** met son dossier à la corbeille de Drive, où il reste 30 jours.
 
 ## Changer de serveur
@@ -231,6 +239,11 @@ Avec le Google Sheet, `GET /demandes` donne aussi `emplacements`, `a_classer` et
 | `POST /demandes/{numero}/dossier` | `pdf` (base64) : crée ou complète son dossier Drive |
 | `POST /releve` | `texte` du fichier CSV, `fichier` (son nom) |
 | `POST /classer` | `id` de l'opération, `numero` de la demande |
+| `POST /benevole` | `prenom`, `nom`, `email`, `gsm`, `disponible`, `statut`, `souhait`, `note`, et `id` pour corriger une personne |
+| `POST /tache` | `titre`, `jour`, `debut`, `fin`, `lieu`, `besoin`, `responsable`, `detail`, `inscrits` (liste d'`id`), et `id` pour corriger une tâche |
+| `POST /benevole-effacer`, `POST /tache-effacer` | `id` |
+
+`GET /demandes` donne alors aussi `benevoles` et `taches`. `POST /benevoles`, sans jeton, sert au formulaire « Devenir bénévole » : `reference`, `nom`, `email`, `gsm`, `disponible`, `souhait`.
 
 
 - Tout est en JSON. Les noms des champs sont ceux des colonnes de la table `demandes`. `edition`, `facade`, `profondeur`, `laissez_passer` et `montant` sont renvoyés comme des nombres, les dates au format ISO (`2027-05-28` pour les deux dates de paiement, ou `null`).
@@ -250,5 +263,5 @@ Le dossier `supabase/` contient les tables et la fonction de l'ancienne version.
 
 - Avec le Google Sheet, laissez le partage du classeur sur « Limité » : un lien public montrerait toutes les coordonnées.
 - Le navigateur ne lit jamais Baserow : seul le petit programme a la clé, et seuls les membres de l'espace voient les demandes.
-- Le comité doit décider combien de temps il garde les demandes. « Effacer pour toujours » la met dans la corbeille de Baserow, qui se vide seule après trois jours ; dans un Google Sheet, elle reste dans l'historique des versions. Les e-mails et les fichiers Excel déjà exportés restent.
+- Le comité doit décider combien de temps il garde les demandes. « Effacer pour toujours » la met dans la corbeille de Baserow, qui se vide seule après trois jours ; dans un Google Sheet, elle reste dans l'historique des versions et dans les sauvegardes. Les bénévoles aussi. Les e-mails et les fichiers Excel déjà exportés restent.
 - Un fichier Excel exporté contient des adresses et des numéros de téléphone : ne le publiez pas.

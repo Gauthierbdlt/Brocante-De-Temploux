@@ -5,6 +5,7 @@ import { lireInvitation, ouvrirServeur } from "./reservations-serveur.js";
 import { ouvrirExemples } from "./reservations-exemples.js";
 import { ouvrirRegles } from "./comite-regles.js";
 import { communication, euros as enEuros, lienPaiement, montantValable } from "./paiement.js";
+import { ouvrirBenevoles } from "./comite-benevoles.js";
 import { recommanderEmplacements } from "./suggestions-emplacements.js";
 import { calculerPropositions } from "./placer-comite.js";
 
@@ -16,7 +17,7 @@ const el = (balise, proprietes, ...contenu) => {
   e.append(...contenu.filter((c) => c != null && c !== false && c !== ""));
   return e;
 };
-const { reservations: r, prix, pdf, paiement, edition } = JSON.parse($("#reglages").textContent);
+const { reservations: r, prix, pdf, paiement, edition, samedi, dimanche } = JSON.parse($("#reglages").textContent);
 const serveur = r.serveur ? ouvrirServeur(r.serveur) : ouvrirExemples(edition);
 const contenu = $(".comite-contenu");
 const erreur = $(".comite-erreur");
@@ -29,6 +30,7 @@ const SESSION = "comite-jeton";
 let demandes = [];
 let emplacements = [];
 let operations = []; // virements à vérifier, avec le Google Sheet
+let benevoles = null, taches = []; // seulement avec le Google Sheet
 let sheet = null; // les réglages du Google Sheet, ou null avec Baserow
 let acces = "mot_de_passe";
 let ouverte = null;
@@ -91,6 +93,8 @@ function recevoir(etat) {
   emplacements = etat.emplacements;
   operations = etat.a_classer ?? [];
   sheet = etat.reglages ?? null;
+  benevoles = etat.benevoles ?? null;
+  taches = etat.taches ?? [];
   ouverte &&= parNumero(ouverte.numero) ?? null;
   afficher();
 }
@@ -743,7 +747,7 @@ const COLONNES_VENDU = [
   ["GSM", 17, (d) => d.gsm], ["E-mail", 28, (d) => d.email], ["Jours", 12, (d) => r.jours[d.jours]], ["Façade (m)", 11, (d) => d.facade], ["Profondeur (m)", 14, (d) => d.profondeur],
   ["Prix (€)", 12, (d) => d.montant, "#,##0.00"], ["Reçu (€)", 12, recuDe, "#,##0.00"], ["Reste (€)", 12, resteDe, "#,##0.00"], ["Étape", 24, (d) => ETAPES[etape(d)]], ["Dossier Drive", 60, (d) => d.dossier?.lien],
 ];
-async function exporter(colonnes = COLONNES, choix = choisies(), titre = "reservations") {
+async function exporter(colonnes = COLONNES, choix = choisies(), titre = "reservations", feuille = "Réservations") {
   if (!window.writeXlsxFile) await new Promise((ok, non) => {
     document.head.append(Object.assign(document.createElement("script"), { src: new URL("write-excel-file.min.js", import.meta.url), onload: ok, onerror: non }));
   });
@@ -754,13 +758,82 @@ async function exporter(colonnes = COLONNES, choix = choisies(), titre = "reserv
   }));
   const jour = new Intl.DateTimeFormat("sv-SE").format(new Date());
   await window.writeXlsxFile([entete, ...lignes], {
-    sheet: "Réservations", columns: colonnes.map(([, width]) => ({ width })), stickyRowsCount: 1,
+    sheet: feuille, columns: colonnes.map(([, width]) => ({ width })), stickyRowsCount: 1,
     autoFilter: { from: { row: 1, column: 1 }, to: { row: lignes.length + 1, column: colonnes.length } },
   }).toFile(`${titre}-temploux-${filtre("edition")}-au-${jour}.xlsx`);
 }
 
+// ---------- Vue d'ensemble ----------
+const pluriel = (n, un, plusieurs = `${un}s`) => `${n} ${n > 1 ? plusieurs : un}`;
+const SAUVEGARDE_MAX = 48; // heures : au-delà, la page prévient
+/** Une ligne « à faire » : ce qu'il faut faire, le détail, et un clic pour y aller. */
+const aFaire = (n, titre, detail, aller, presse = false) => n ? [el("li", {}, el("button", { type: "button", className: presse ? "presse" : "", onclick: aller },
+  el("strong", {}, String(n)), el("span", {}, el("b", {}, titre), el("small", {}, detail))))] : [];
+function afficherAccueil() {
+  const parEtape = Object.groupBy ? Object.groupBy(deLAnnee(), etape) : deLAnnee().reduce((g, d) => { (g[etape(d)] ??= []).push(d); return g; }, {});
+  const { placer = [], demander = [], attendre = [], confirmer = [] } = parEtape;
+  const ancienne = (liste, date) => [...liste].sort((a, b) => new Date(date(a)) - new Date(date(b)))[0];
+  const depuis = (liste, date) => { const d = ancienne(liste.filter(date), date); return d ? `La plus ancienne : ${nomDe(d)}, ${ilYA(joursDepuis(date(d)))}` : ""; };
+  const relance = (d) => [demandeeLe(d), parti(d.courriers?.rappel)].filter(Boolean).sort().at(-1);
+  const enRetard = attendre.filter((d) => joursDepuis(relance(d)) >= (sheet?.jours_rappel ?? 14));
+  const rembourser = demandes.filter((d) => d.statut === "annule" ? d.recu > 0 : d.reste < 0);
+  const somme = (liste, valeur) => euros(liste.reduce((t, d) => t + valeur(d), 0));
+  const vers = (nom) => () => { afficherVue(nom); scrollTo(0, 0); };
+  const etapeVers = (nom) => () => { $('[name="cherche"]').value = ""; choisirEtape(nom); scrollTo(0, 0); };
+  const manque = equipe.manque(), nouveaux = (benevoles ?? []).filter((b) => b.statut === "nouveau");
+  const lignes = [
+    ...aFaire(placer.length, "Choisir une place", depuis(placer, (d) => d.recue_le), etapeVers("placer")),
+    ...aFaire(demander.length, "Demander le paiement", somme(demander, resteDe), etapeVers("demander")),
+    ...aFaire(enRetard.length, "Envoyer un rappel", `Paiement attendu depuis au moins ${sheet?.jours_rappel ?? 14} jours, ${somme(enRetard, resteDe)}`, etapeVers("attendre"), true),
+    ...aFaire(confirmer.length, "Confirmer la place", "Le paiement est arrivé. L'exposant attend sa confirmation.", etapeVers("confirmer")),
+    ...aFaire(operations.length, "Vérifier un virement", "La page n'a pas trouvé seule la demande qu'il paie.", vers("paiements")),
+    ...aFaire(rembourser.length, "Rembourser un exposant", somme(rembourser, (d) => d.statut === "annule" ? d.recu : -d.reste), vers("paiements")),
+    ...aFaire(nouveaux.length, "Contacter un bénévole", nouveaux.slice(0, 3).map((b) => equipe.nom(b)).join(", "), vers("benevoles")),
+    ...aFaire(manque.postes, "Trouver des bénévoles", `Postes libres dans ${pluriel(manque.taches, "tâche")}`, vers("benevoles")),
+  ];
+  $("[data-a-faire]").replaceChildren(...lignes);
+  $("[data-rien-a-faire]").hidden = lignes.length > 0;
+
+  const reste = Math.round((Date.parse(samedi) - Date.parse(aujourdhui())) / 864e5);
+  const numero = (v) => Number(v.slice(8, 10));
+  $("[data-dates]").textContent = `Brocante des ${numero(samedi)} et ${numero(dimanche)} ${new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(samedi))}${reste > 0 ? `, dans ${pluriel(reste, "jour")}` : ""}`;
+
+  const heures = sheet?.sauvegarde_le ? (Date.now() - Date.parse(sheet.sauvegarde_le)) / 36e5 : Infinity;
+  const alertes = [];
+  if (sheet && !sheet.compte_valable) alertes.push([el("strong", {}, "Les e-mails de paiement sont bloqués."), " Écrivez l'IBAN de la brocante dans l'onglet Paramètres du Google Sheet."]);
+  if (sheet && benevoles && heures > SAUVEGARDE_MAX) alertes.push(heures === Infinity
+    ? [el("strong", {}, "Les sauvegardes ne sont pas activées."), " Dans le Google Sheet, ouvrez le menu Brocante, puis « Dossiers Drive et sauvegardes »."]
+    : [el("strong", {}, `Aucune sauvegarde depuis le ${jour(sheet.sauvegarde_le)}.`), " Dans le Google Sheet, relancez le menu Brocante, puis « Dossiers Drive et sauvegardes »."]);
+  if (sheet && !benevoles) alertes.push([el("strong", {}, "Le script du Google Sheet est ancien."), " Collez la nouvelle version pour avoir les bénévoles et les sauvegardes."]);
+  $("[data-alertes]").replaceChildren(...alertes.map((a) => el("li", {}, ...a)));
+
+  const toutes = vendues(), actifs = emplacements.filter((p) => p.actif !== false), prises = new Set(toutes.flatMap(emplacementsDe));
+  const note = (nom, texte) => { $(`[data-bilan-vente="${nom}"]`).textContent = texte; };
+  note("places", `${prises.size} sur ${actifs.length}`);
+  note("total", somme(toutes, (d) => d.montant ?? 0));
+  note("recu", somme(toutes, recuDe));
+  note("reste", somme(toutes, resteDe));
+  const zones = [...new Set(actifs.map((p) => p.zone))].sort((a, b) => a.localeCompare(b, "fr"));
+  $("[data-zones]").replaceChildren(...zones.map((z) => {
+    const ici = actifs.filter((p) => p.zone === z), n = ici.filter((p) => prises.has(p.code.toUpperCase())).length;
+    const barre = el("span", { className: "comite-part" }, el("i", {}));
+    barre.firstChild.style.width = `${n / ici.length * 100}%`;
+    return ligne(z, barre, `${n} sur ${ici.length}`);
+  }));
+  const dernieres = [...deLAnnee()].sort((a, b) => comparerArrivee(b, a)).slice(0, 5);
+  $("[data-dernieres]").replaceChildren(...dernieres.map((d) => ligne([boutonNom(d), el("small", {}, ETAPES[etape(d)])], d.recue_le ? jourCourt(d.recue_le) : "")));
+  $("[data-dernieres]").parentElement.hidden = !dernieres.length;
+  $("[data-aucune-demande]").hidden = dernieres.length > 0;
+
+  $("[data-sauvegarde]").hidden = heures === Infinity;
+  if (heures !== Infinity) $("[data-sauvegarde-etat]").replaceChildren(`Dernière copie complète : ${quand(sheet.sauvegarde_le)}. Elle se refait chaque nuit. `, el("a", { href: sheet.sauvegarde_dossier, target: "_blank", rel: "noopener", textContent: "Ouvrir les sauvegardes dans Drive" }));
+}
+
+// ---------- Bénévoles ----------
+const equipe = ouvrirBenevoles({ $, $$, el, ligne, agir, serveur, simple, samedi, jour, pluriel, exporter, erreur, donnees: () => ({ benevoles: benevoles ?? [], taches }) });
+
 // ---------- Affichage ----------
-const VUES = ["demandes", "vendu", "places", "paiements"];
+const VUES = ["accueil", "demandes", "vendu", "places", "paiements", "benevoles"];
 let vue = "";
 function marquerMenu() {
   const marquer = (e, oui) => { if (oui) e.setAttribute("aria-current", "page"); else e.removeAttribute("aria-current"); };
@@ -768,7 +841,7 @@ function marquerMenu() {
   for (const b of $$("[data-etape]")) marquer(b, vue === "demandes" && b.dataset.etape === etapeChoisie);
 }
 function afficherVue(nom) {
-  vue = VUES.includes(nom) ? nom : VUES[0];
+  vue = VUES.includes(nom) && (nom !== "benevoles" || benevoles) ? nom : VUES[0];
   contenu.dataset.montre = vue;
   if (vue !== "demandes" && contenu.classList.contains("fiche-ouverte")) {
     contenu.classList.remove("fiche-ouverte");
@@ -788,6 +861,9 @@ function afficher() {
   afficherPlaces();
   afficherVendu();
   afficherPaiements();
+  equipe.afficher();
+  afficherAccueil();
+  $('[data-vue="benevoles"]').hidden = !benevoles;
 }
 async function charger() {
   $("[data-chargement]").hidden = false;
@@ -826,6 +902,7 @@ function deconnecter(message = "") {
   for (const bloc of [$("[data-recu-qui]"), $("[data-courrier-a]"), $("[data-courrier-objet]"), $(".comite-message span"), $("[data-attribution-etat]"), $("[data-bilan]")]) bloc.replaceChildren();
   $(".apercu-mail").srcdoc = "";
   $(".comite-message").hidden = true;
+  equipe.vider();
   envoi = null;
   contenu.hidden = $("[data-reessayer]").hidden = $(".nouveau-mot-de-passe").hidden = true;
   montrer(acces);

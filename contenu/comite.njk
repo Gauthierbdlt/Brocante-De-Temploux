@@ -8,21 +8,22 @@ eleventyExcludeFromCollections: true
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Réservations de stands | {{ site.nom }}</title>
+  <title>Page du comité | {{ site.nom }}</title>
   <link rel="icon" href="style/icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style/site.css">
+  <link rel="stylesheet" href="style/comite.css">
   <script src="style/comite.js" type="module"></script>
-  <script type="application/json" id="reglages">{{ { reservations: reservations, prix: site.prix, pdf: formulaire_pdf, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, message: paiement.message, document: paiement.document, textes: { demande: paiement.page.demande, montant: paiement.page.montant, compte: paiement.page.compte, beneficiaire: paiement.page.beneficiaire, communication: paiement.page.communication, recopier: paiement.message.recopier }, essai: (paiement.compte | compteEssai), association: [site.association, site.rue, site.code_postal + ' ' + site.localite, site.adresse_reservation], pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } }, edition: (edition.samedi | annee) } | json | safe }}</script>
+  <script type="application/json" id="reglages">{{ { reservations: reservations, prix: site.prix, pdf: formulaire_pdf, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, message: paiement.message, document: paiement.document, textes: { demande: paiement.page.demande, montant: paiement.page.montant, compte: paiement.page.compte, beneficiaire: paiement.page.beneficiaire, communication: paiement.page.communication, recopier: paiement.message.recopier }, essai: (paiement.compte | compteEssai), association: [site.association, site.rue, site.code_postal + ' ' + site.localite, site.adresse_reservation], pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } }, edition: (edition.samedi | annee), samedi: (edition.samedi | iso), dimanche: (edition.dimanche | iso) } | json | safe }}</script>
 </head>
-<body>
+<body class="page-comite">
 <main class="cadre comite">
   <header class="comite-tete">
     <img src="images/logo/logo-horizontal.svg" alt="Brocante de Temploux" width="180" height="65">
-    <h1>Réservations de stands</h1>
+    <h1>Page du comité</h1>
   </header>
   <noscript><p class="avis">Activez JavaScript pour ouvrir cette page.</p></noscript>
   {% if not reservations.serveur %}<p class="avis">Ces demandes sont inventées, pour essayer la page. Rien n'est enregistré : tout revient au départ quand vous la rechargez.</p>{% endif %}
-  <p class="en-cours" data-chargement role="status" hidden>Ouverture des réservations…</p>
+  <p class="en-cours" data-chargement role="status" hidden>Ouverture de la page…</p>
   <p class="erreur comite-erreur" role="alert"></p>
   <p class="boutons" data-reessayer hidden><button class="bouton clair petit" type="button" data-actualiser>Réessayer</button></p>
 
@@ -34,25 +35,27 @@ eleventyExcludeFromCollections: true
   <form class="formulaire connexion" data-connexion="entrer" hidden>
     <p>Si <strong data-adresse></strong> est dans la liste du comité, un code vient d'y être envoyé. Regardez aussi dans les courriers indésirables.</p>
     <div class="champ"><label for="code">Code à 6 chiffres</label><input class="code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\s*([0-9]\s*){6}" title="Les 6 chiffres reçus par e-mail" required></div>
-    <p class="boutons"><button class="bouton" type="submit">Ouvrir les réservations</button><button class="lien-efface" type="button" data-autre-adresse>Changer d'adresse ou recevoir un autre code</button></p>
+    <p class="boutons"><button class="bouton" type="submit">Ouvrir</button><button class="lien-efface" type="button" data-autre-adresse>Changer d'adresse ou recevoir un autre code</button></p>
   </form>
   <form class="formulaire connexion" data-connexion="mot_de_passe" hidden>
     <div class="champ"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required></div>
     <div class="champ"><label for="mot_de_passe">Mot de passe</label><input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required></div>
     <p class="aide">Utilisez votre compte Baserow. Mot de passe oublié : demandez-en un nouveau sur <a href="https://baserow.io/login">baserow.io</a>.</p>
-    <button class="bouton" type="submit">Ouvrir les réservations</button>
+    <button class="bouton" type="submit">Ouvrir</button>
   </form>
   <form class="formulaire connexion nouveau-mot-de-passe" hidden>
     <h2>Choisissez votre mot de passe</h2>
     <p>Vous l'utiliserez avec votre adresse e-mail pour ouvrir cette page.</p>
     <div class="champ"><label for="premier">Mot de passe</label><input id="premier" name="premier" type="password" autocomplete="new-password" minlength="10" maxlength="72" aria-describedby="aide-premier" required><p class="aide" id="aide-premier">Au moins 10 caractères.</p></div>
     <div class="champ"><label for="second">Le même, encore une fois</label><input id="second" name="second" type="password" autocomplete="new-password" minlength="10" maxlength="72" required></div>
-    <button class="bouton" type="submit">Enregistrer et ouvrir les réservations</button>
+    <button class="bouton" type="submit">Enregistrer et ouvrir</button>
   </form>
 
   <div class="comite-contenu" hidden>
     <nav class="comite-menu" aria-label="Pages du comité">
       <img src="images/logo/logo-horizontal.svg" alt="Brocante de Temploux" width="150" height="54">
+      <a href="#accueil" data-vue="accueil">Vue d'ensemble</a>
+      <p class="comite-rubrique">Demandes de stand</p>
       <a href="#demandes" data-vue="demandes">Demandes</a>
       <div class="comite-etapes" role="group" aria-label="Demandes à montrer">
         <button type="button" data-etape="placer"><span>Place à choisir</span><strong>0</strong></button>
@@ -62,9 +65,11 @@ eleventyExcludeFromCollections: true
         <button type="button" data-etape="fini"><span>Terminées</span><strong>0</strong></button>
         <button type="button" data-etape=""><span>Toutes</span><strong>0</strong></button>
       </div>
+      <p class="comite-rubrique">Organisation</p>
       <a href="#vendu" data-vue="vendu">Places vendues</a>
       <a href="#places" data-vue="places">Plan des places</a>
       <a href="#paiements" data-vue="paiements">Paiements</a>
+      <a href="#benevoles" data-vue="benevoles" hidden>Bénévoles</a>
       <p class="comite-bas">
         <button type="button" data-ouvre-regles>Règles et prix</button>
         <button type="button" data-actualiser>Actualiser</button>
@@ -72,7 +77,22 @@ eleventyExcludeFromCollections: true
       </p>
     </nav>
 
-    <section class="comite-demandes" data-page="demandes">
+    <section class="comite-page" data-page="accueil">
+      <div class="comite-barre"><h2>Vue d'ensemble</h2><p data-dates></p></div>
+      <ul class="comite-alertes" data-alertes></ul>
+      <h3>À faire</h3>
+      <ul class="comite-taches" data-a-faire></ul>
+      <p class="vide" data-rien-a-faire hidden>Tout est à jour. Il n'y a rien à faire pour l'instant.</p>
+      <h3>Où en est la brocante</h3>
+      <dl class="comite-totaux"><div><dt>Places vendues</dt><dd data-bilan-vente="places"></dd></div><div><dt>Total vendu</dt><dd data-bilan-vente="total"></dd></div><div><dt>Déjà payé</dt><dd data-bilan-vente="recu"></dd></div><div><dt>Reste à payer</dt><dd data-bilan-vente="reste"></dd></div></dl>
+      <div class="comite-deux">
+        <section><h3>Places par zone</h3><table class="comite-table comite-zones"><thead><tr><th>Zone</th><th><span class="cache">Part vendue</span></th><th>Vendues</th></tr></thead><tbody data-zones></tbody></table></section>
+        <section><h3>Dernières demandes</h3><table class="comite-table"><thead><tr><th>Exposant</th><th>Reçue</th></tr></thead><tbody data-dernieres></tbody></table><p class="vide" data-aucune-demande hidden>Aucune demande pour l'instant.</p></section>
+      </div>
+      <section data-sauvegarde hidden><h3>Sauvegardes</h3><p data-sauvegarde-etat></p></section>
+    </section>
+
+    <section class="comite-demandes" data-page="demandes" hidden>
       <div class="comite-liste">
         <h2 data-titre-liste></h2>
         <p class="compte" role="status"></p>
@@ -145,7 +165,7 @@ eleventyExcludeFromCollections: true
       </div>
     </section>
 
-    <section class="comite-paiements" data-page="vendu" hidden>
+    <section class="comite-page" data-page="vendu" hidden>
       <div class="comite-barre"><h2>Places vendues</h2><button class="bouton clair petit" type="button" data-exporter-vendu>Exporter vers Excel</button></div>
       <dl class="comite-totaux"><div><dt>Places vendues</dt><dd data-vendu="places"></dd></div><div><dt>Total vendu</dt><dd data-vendu="total"></dd></div><div><dt>Déjà payé</dt><dd data-vendu="recu"></dd></div><div><dt>Reste à payer</dt><dd data-vendu="reste"></dd></div></dl>
       <p class="aide">Une place compte comme vendue dès qu'elle est donnée à un exposant, même s'il n'a pas encore payé.</p>
@@ -159,7 +179,7 @@ eleventyExcludeFromCollections: true
       <p class="vide" data-rien-vendu hidden></p>
     </section>
 
-    <section class="comite-paiements" data-page="paiements" hidden>
+    <section class="comite-page" data-page="paiements" hidden>
       <h2>Paiements</h2>
       <p class="avis" data-compte-absent hidden><strong>Les e-mails de paiement sont bloqués.</strong> Le compte bancaire de la brocante manque encore : écrivez son IBAN dans l'onglet Paramètres du Google Sheet.</p>
       <dl class="comite-totaux"><div><dt>Reçu</dt><dd data-total="recu"></dd></div><div><dt>Encore à recevoir</dt><dd data-total="reste"></dd></div></dl>
@@ -174,7 +194,53 @@ eleventyExcludeFromCollections: true
         <thead><tr><th>Exposant</th><th>Montant</th></tr></thead><tbody></tbody>
       </table></div>
     </section>
+
+    <section class="comite-page" data-page="benevoles" hidden>
+      <div class="comite-barre"><h2>Bénévoles</h2><p class="boutons"><button class="bouton petit" type="button" data-nouvelle-tache>Ajouter une tâche</button><button class="bouton clair petit" type="button" data-nouveau-benevole>Ajouter une personne</button></p></div>
+      <dl class="comite-totaux"><div><dt>Personnes</dt><dd data-equipe="personnes"></dd></div><div><dt>À contacter</dt><dd data-equipe="contacter"></dd></div><div><dt>Postes occupés</dt><dd data-equipe="postes"></dd></div><div><dt>Postes à pourvoir</dt><dd data-equipe="manque"></dd></div></dl>
+      <h3>Tâches et horaires</h3>
+      <div data-planning></div>
+      <p class="vide" data-aucune-tache hidden>Aucune tâche pour l'instant. Ajoutez par exemple l'accueil des exposants, le bar ou le démontage, avec le jour, les heures et le nombre de personnes.</p>
+      <div class="comite-barre"><h3>Personnes</h3><button class="bouton clair petit" type="button" data-exporter-benevoles>Exporter vers Excel</button></div>
+      <div class="comite-tri"><label>Chercher<input type="search" data-cherche-benevole placeholder="Un nom, une envie…"></label><label>Montrer<select data-tri-benevole><option value="">Tout le monde</option><option value="nouveau">À contacter</option><option value="confirme">Confirmés</option><option value="libre">Confirmés, sans tâche</option><option value="absent">Ne viennent pas</option></select></label></div>
+      <table class="comite-table comite-personnes"><thead><tr><th>Nom</th><th>Coordonnées</th><th>Disponible</th><th>Tâches</th></tr></thead><tbody data-personnes></tbody></table>
+      <p class="vide" data-aucun-benevole hidden></p>
+    </section>
   </div>
+
+  <dialog class="fiche-demande" data-tache aria-labelledby="tache-titre">
+    <form class="formulaire">
+      <header><h2 id="tache-titre"></h2><button class="rond" type="button" data-ferme aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></header>
+      <div class="champ"><label for="t-titre">Tâche</label><input id="t-titre" name="titre" maxlength="100" list="t-idees" autocomplete="off" required><datalist id="t-idees"><option>Montage</option><option>Accueil des exposants</option><option>Parking</option><option>Bar</option><option>Cuisine</option><option>Caisse</option><option>Nettoyage</option><option>Démontage</option></datalist></div>
+      <div class="champ"><label for="t-jour">Jour</label><input id="t-jour" name="jour" type="date"></div>
+      <div class="champ moitie"><label for="t-debut">Début</label><input id="t-debut" name="debut" type="time"></div>
+      <div class="champ moitie"><label for="t-fin">Fin</label><input id="t-fin" name="fin" type="time"></div>
+      <div class="champ moitie"><label for="t-lieu">Lieu</label><input id="t-lieu" name="lieu" maxlength="100"></div>
+      <div class="champ moitie"><label for="t-besoin">Personnes nécessaires</label><input id="t-besoin" name="besoin" type="number" min="1" max="200" inputmode="numeric" required></div>
+      <div class="champ"><label for="t-responsable">Responsable</label><input id="t-responsable" name="responsable" maxlength="100"></div>
+      <div class="champ"><label for="t-detail">Travail à faire</label><textarea id="t-detail" name="detail" rows="3" maxlength="1000"></textarea></div>
+      <fieldset class="champ comite-inscrits"><legend>Bénévoles inscrits <span data-nombre-inscrits></span></legend><ul data-inscrits></ul><label class="cache" for="t-ajouter">Ajouter un bénévole</label><select id="t-ajouter" data-inscrire></select><p class="comite-souci" data-chevauche role="status" hidden></p></fieldset>
+      <p class="erreur" role="alert"></p>
+      <p class="boutons"><button class="bouton" type="submit">Enregistrer</button><button class="lien-efface" type="button" data-effacer>Effacer cette tâche</button></p>
+    </form>
+  </dialog>
+
+  <dialog class="fiche-demande" data-benevole aria-labelledby="benevole-titre">
+    <form class="formulaire">
+      <header><h2 id="benevole-titre"></h2><button class="rond" type="button" data-ferme aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></header>
+      <div class="champ moitie"><label for="b-prenom">Prénom</label><input id="b-prenom" name="prenom" maxlength="80"></div>
+      <div class="champ moitie"><label for="b-nom">Nom</label><input id="b-nom" name="nom" maxlength="80" required></div>
+      <div class="champ moitie"><label for="b-gsm">GSM</label><input id="b-gsm" name="gsm" type="tel" maxlength="30"></div>
+      <div class="champ moitie"><label for="b-email">E-mail</label><input id="b-email" name="email" type="email" maxlength="200"></div>
+      <div class="champ moitie"><label for="b-disponible">Disponible</label><select id="b-disponible" name="disponible"><option value="">À demander</option><option value="week_end">Tout le week-end</option><option value="vendredi">Vendredi</option><option value="samedi">Samedi</option><option value="dimanche">Dimanche</option></select></div>
+      <div class="champ moitie"><label for="b-statut">Où on en est</label><select id="b-statut" name="statut"><option value="nouveau">À contacter</option><option value="confirme">Confirmé</option><option value="absent">Ne vient pas</option></select></div>
+      <div class="champ"><label for="b-souhait">Ce que la personne aimerait faire</label><textarea id="b-souhait" name="souhait" rows="2" maxlength="500"></textarea></div>
+      <div class="champ"><label for="b-note">Note du comité</label><textarea id="b-note" name="note" rows="2" maxlength="1000"></textarea></div>
+      <section class="champ" data-ses-taches><h3>Ses tâches</h3><ul class="comite-documents"></ul><p class="boutons"><a class="bouton clair petit" data-horaire>Lui écrire son horaire</a></p></section>
+      <p class="erreur" role="alert"></p>
+      <p class="boutons"><button class="bouton" type="submit">Enregistrer</button><button class="lien-efface" type="button" data-effacer>Effacer cette personne</button></p>
+    </form>
+  </dialog>
 
   <dialog class="fiche-demande comite-regles" data-regles aria-labelledby="regles-titre">
     <header><h2 id="regles-titre">Règles et prix</h2><button class="rond" type="button" data-ferme aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></header>
