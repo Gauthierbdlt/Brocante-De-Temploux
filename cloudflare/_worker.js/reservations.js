@@ -1,5 +1,6 @@
 // Reçoit les demandes de stand et les donne au comité. Les adresses et les réponses sont décrites dans RESERVATIONS.md.
 import { ouvrirBase } from "./base.js";
+import { ouvrirSheet } from "./base-sheet.js";
 import { ouvrirCourrier } from "./courrier.js";
 import { Refus } from "./refus.js";
 
@@ -78,8 +79,8 @@ async function lireReference(corps) {
 }
 
 function ouvrir(env) {
-  const base = ouvrirBase(env);
-  const courrier = ouvrirCourrier(env);
+  // Baserow, sauf si Cloudflare dit BASE_DONNEES = sheet.
+  const { base, courrier } = /^\s*sheet\s*$/i.test(env.BASE_DONNEES ?? "") ? ouvrirSheet(env) : { base: ouvrirBase(env), courrier: ouvrirCourrier(env) };
 
   // Vérifie les codes, la zone, la capacité réelle de l’inventaire et les conflits avant attribution/paiement.
   async function verifierAttribution(demande) {

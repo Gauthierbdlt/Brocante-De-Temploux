@@ -67,6 +67,8 @@ async function enregistrer(form, demande) {
     const serveur = ouvrirServeur(form.dataset.serveur);
     form.dataset.reference ||= [...crypto.getRandomValues(new Uint8Array(16))].map((o) => o.toString(16).padStart(2, "0")).join("");
     const { numero } = await serveur.deposer({ ...demande, reference: form.dataset.reference });
+    form.dataset.numero = numero;
+    form.dataset.envoyee = JSON.stringify(demande);
     return { numero, envoyer: (fichier) => serveur.envoyerPdf(numero, form.dataset.reference, fichier).catch((e) => (console.error(e), false)) };
   } catch (erreur) {
     console.error(erreur);
@@ -95,8 +97,11 @@ async function preparerPdf(form) {
   const bouton = $("[type=submit]", form);
   const pret = $(".pdf-pret", form);
   const echec = $(".pdf-echec", form);
+  const enCours = $(".en-cours", form);
   bouton.disabled = true;
   pret.hidden = echec.hidden = true;
+  enCours.hidden = false;
+  enCours.scrollIntoView({ block: "center" }); // au-dessus de la barre du téléphone
   try {
     const demande = lireDemande(form);
     const { remplirPdf } = await import("./pdf-stand.js");
@@ -116,10 +121,12 @@ async function preparerPdf(form) {
     $(".numero-demande strong", pret).textContent = depot?.numero ?? "";
     $(".titre-pdf", pret).hidden = $(".etape-mail", pret).hidden = envoye;
     $(".titre-envoye", pret).hidden = !envoye;
+    enCours.hidden = true;
     pret.hidden = false;
     pret.focus();
   } catch (erreur) {
     console.error(erreur);
+    enCours.hidden = true;
     echec.hidden = false;
   }
   bouton.disabled = false;
@@ -147,13 +154,33 @@ $$(".formulaire").forEach((form) => {
   form.addEventListener("input", (e) => $(".erreur", e.target.closest("[data-champ]"))?.textContent && verifier(e.target));
 
   // Une réponse modifiée : le PDF déjà préparé n'est plus à jour.
-  if (form.dataset.pdf) form.addEventListener("input", () => ($(".pdf-pret", form).hidden = true));
+  const deja = $(".deja-envoyee", form);
+  if (form.dataset.pdf) form.addEventListener("input", () => {
+    $(".pdf-pret", form).hidden = true;
+    if (deja) deja.hidden = true;
+  });
+
+  // Une demande est déjà partie de cette page : on n'écrase rien sans le demander.
+  const relancer = (nouvelle) => {
+    deja.hidden = true;
+    if (nouvelle) for (const nom of ["reference", "numero", "envoyee"]) delete form.dataset[nom];
+    preparerPdf(form);
+  };
+  if (deja) {
+    $(".nouvelle", deja).addEventListener("click", () => relancer(true));
+    $(".corriger", deja).addEventListener("click", () => relancer(false));
+  }
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const champs = $$("[data-champ] input, [data-champ] textarea", form);
     const fautes = champs.filter((c) => !verifier(c));
     if (fautes.length) return fautes[0].focus();
+    if (form.dataset.numero && form.dataset.envoyee !== JSON.stringify(lireDemande(form))) {
+      $("strong", deja).textContent = form.dataset.numero;
+      deja.hidden = false;
+      return deja.focus();
+    }
     if (form.dataset.pdf) return preparerPdf(form);
     const mail = composerMail(form);
     const secours = $(".secours", form);

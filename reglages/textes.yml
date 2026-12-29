@@ -95,6 +95,12 @@ demande_test:
   en: "Test form: this request does not book anything. To really book, use the official site:"
   nl: "Testformulier: deze aanvraag reserveert niets. Om echt te reserveren, gebruik de officiële site:"
 demande_envoyee: { fr: Votre demande est envoyée, en: Your request has been sent, nl: Uw aanvraag is verstuurd }
+demande_en_cours: { fr: "Demande en cours d'envoi…", en: "Sending your request…", nl: "Uw aanvraag wordt verstuurd…" }
+pdf_en_cours: { fr: "Formulaire en préparation…", en: "Preparing your form…", nl: "Uw formulier wordt klaargemaakt…" }
+en_cours_aide: { fr: "Cela prend quelques secondes. Gardez cette page ouverte.", en: "This takes a few seconds. Keep this page open.", nl: "Dit duurt enkele seconden. Houd deze pagina open." }
+demande_deja: { fr: "Vous avez déjà envoyé une demande depuis cette page. Que voulez-vous faire ? Demande déjà envoyée :", en: "You have already sent a request from this page. What would you like to do? Request already sent:", nl: "U hebt vanaf deze pagina al een aanvraag verstuurd. Wat wilt u doen? Al verstuurde aanvraag:" }
+demande_nouvelle: { fr: Envoyer une nouvelle demande, en: Send a new request, nl: Een nieuwe aanvraag versturen }
+demande_corriger: { fr: Corriger la demande déjà envoyée, en: Correct the request already sent, nl: De verstuurde aanvraag verbeteren }
 demande_numero: { fr: "Votre numéro de demande :", en: "Your request number:", nl: "Uw aanvraagnummer:" }
 voir_zones: { fr: Voir les zones sur le plan, en: See the zones on the map, nl: De zones op het plan bekijken }
 

@@ -61,6 +61,8 @@ Le petit programme garde la clé de Baserow. Dans une page du site, n'importe qu
 | `cloudflare/_worker.js/index.js` | aiguillage, et adresses en `.html` | non |
 | `cloudflare/_worker.js/reservations.js` | adresses et vérification des réponses | non |
 | `cloudflare/_worker.js/base.js` | seul fichier qui connaît Baserow | oui |
+| `cloudflare/_worker.js/base-sheet.js` | la version Google Sheet, éteinte par défaut | non |
+| `google-sheet/tresorerie-brocante.gs` | le script à coller dans le Google Sheet | non |
 | `cloudflare/_worker.js/courrier.js` | e-mails, par Brevo | selon le service d'envoi |
 | `supabase/` | l'ancienne version, gardée en secours | à supprimer quand Baserow est adopté |
 
@@ -153,6 +155,31 @@ Mettez ensuite `envoi_automatique: true` dans `reglages/reservations.yml` : la p
 
 Le comité reçoit le PDF en pièce jointe. L'exposant reçoit une confirmation avec son numéro, sans pièce jointe : il a déjà téléchargé son PDF, et le site ne peut ainsi pas servir à envoyer un fichier à un inconnu.
 
+## Utiliser un Google Sheet à la place de Baserow
+
+**Éteint par défaut.** Sans le réglage `BASE_DONNEES`, le site écrit dans Baserow et rien ne change. Avec `BASE_DONNEES` à `sheet`, il écrit dans le Google Sheet.
+
+```
+Formulaire du site ── petit programme (Cloudflare) ── script du classeur (Apps Script) ── onglet Demandes
+                      vérifie, garde la clé           donne le numéro, écrit, envoie les e-mails
+```
+
+1. Dans le classeur, **Extensions > Apps Script** : collez `google-sheet/tresorerie-brocante.gs` et enregistrez.
+2. Rechargez le classeur, puis **Brocante > Relier le site** : il donne la clé.
+3. Dans Apps Script, **Déployer > Nouveau déploiement > Application Web**. Exécuter en tant que : **Moi**. Qui a accès : **Tout le monde**. Copiez l'adresse qui finit par `/exec`.
+4. Dans Cloudflare, **Settings > Variables and Secrets**, d'abord pour **Preview** seulement : `BASE_DONNEES` = `sheet`, `SHEET_ADRESSE` = l'adresse, `SHEET_CLE` = la clé, chiffrée. Republiez la branche d'essai.
+5. Faites une demande sur l'adresse d'essai : elle doit arriver dans l'onglet Demandes.
+6. Pour basculer le vrai site : **Brocante > Récupérer les demandes de Baserow** une dernière fois, mettez les trois réglages dans **Production**, republiez, puis récupérez encore une fois pour les demandes arrivées entre-temps. Pour revenir en arrière, retirez `BASE_DONNEES` et republiez.
+
+À savoir :
+
+- « Tout le monde » permet à n'importe qui d'appeler l'adresse du script, mais sans la clé il refuse. Avec la clé, on peut seulement ajouter une demande, corriger une demande « Reçu » et faire partir l'accusé de réception. On ne peut pas lire les coordonnées des exposants.
+- Après chaque changement du script : **Déployer > Gérer les déploiements > modifier > Nouvelle version**. Sinon le site garde l'ancienne. L'adresse reste la même.
+- `comite.html` ne sert plus : le comité travaille dans le classeur. Il perd les propositions automatiques de places et la carte des attributions. Le script refuse seulement de demander le paiement d'une place déjà attribuée le même jour.
+- Les e-mails partent du compte Google qui a déployé le script : 100 destinataires par jour avec Gmail gratuit, 1 500 avec Google Workspace. Quand la limite est atteinte, la demande est enregistrée et le site demande à l'exposant d'envoyer son PDF lui-même. L'accusé part le lendemain si **E-mails automatiques** est activé.
+- Pendant les essais, laissez « Prévenir le comité » à « Non » dans Paramètres, ou mettez votre adresse dans `adresse_reservation`.
+- Pas de colonne à renommer, à déplacer ni à insérer dans l'onglet Demandes.
+
 ## Changer de serveur
 
 Le site ne connaît ni la base ni son type : il appelle les adresses ci-dessous, à la suite de celle de `serveur`. Il suffit qu'un serveur (PHP, Node ou autre, avec MySQL ou autre) réponde de la même façon.
@@ -172,7 +199,7 @@ Le site ne connaît ni la base ni son type : il appelle les adresses ci-dessous,
 - Le jeton voyage dans l'en-tête `Authorization: Bearer …`. Sans jeton valable, répondre 401.
 - Le lien d'une invitation mène à `comite.html#access_token=…&type=invite`, ou `type=recovery` pour un mot de passe oublié. Un autre format se change dans `lireInvitation`, dans `style/reservations-serveur.js`.
 - Une erreur répond avec un code 4xx ou 5xx et `{ "erreur": "message" }`.
-- `reference` est un secret tiré au hasard par la page de l'exposant. Même référence dans les 24 heures et statut encore « reçu » : la demande est corrigée et garde son numéro.
+- `reference` est un secret tiré au hasard par la page de l'exposant. Même référence dans les 24 heures et statut encore « reçu » : la demande est corrigée et garde son numéro. Si les réponses changent après un envoi, la page demande d'abord : « nouvelle demande » (nouvelle référence, nouveau numéro) ou « corriger ».
 - Si le serveur est sur un autre domaine que le site, il doit accepter les appels venus du site (CORS).
 
 Étapes : exporter `demandes` et les numéros du jour, les importer dans la nouvelle base, mettre la nouvelle adresse dans `serveur`, essayer une demande, puis supprimer l'espace Baserow et sa clé.

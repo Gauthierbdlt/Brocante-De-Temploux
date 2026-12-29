@@ -318,10 +318,16 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .formulaire h2:not(:first-child) { margin-top: 14px; }
 .formulaire [type=submit]:disabled { opacity: .6; }
 .pdf-pret { padding: 28px; border-radius: var(--rond); background: #d3ebcb; color: var(--encre); }
-.pdf-pret[hidden], .pdf-echec[hidden] { display: none; }
+.pdf-pret[hidden], .pdf-echec[hidden], .deja-envoyee[hidden] { display: none; }
+.en-cours { display: flex; gap: 14px; align-items: center; }
+.en-cours[hidden] { display: none; }
+.en-cours strong { display: block; }
+.en-cours::before { content: ""; flex: none; width: 28px; height: 28px; border: 4px solid; border-right-color: transparent; border-radius: 50%; animation: tourner 1s linear infinite; }
+@keyframes tourner { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { .en-cours::before { animation-duration: 6s !important; animation-iteration-count: infinite !important; } }
 .pdf-pret ol { display: grid; gap: 20px; margin-top: 18px; padding-left: 1.3em; list-style: decimal; }
 .pdf-pret li::marker { font-weight: 700; }
-.pdf-pret .boutons { margin-top: 10px; }
+.pdf-pret .boutons, .deja-envoyee .boutons { margin-top: 10px; }
 .pdf-pret .clair { background: var(--fond); }
 .pdf-pret [hidden] { display: none; }
 .pdf-pret strong { overflow-wrap: anywhere; }
