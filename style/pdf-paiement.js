@@ -7,12 +7,12 @@ import { chargerPdfLib, lisiblePar } from "./pdf-outils.js";
 const GAUCHE = 56;
 const DROITE = 539; // une page A4 fait 595 points de large
 
-/** L'emplacement en une ligne, dans la langue de l'exposant. Rien si le lien de paiement ne le donne pas. */
+/** L'emplacement en une ligne, dans la langue de l'exposant. Rien si le lien de paiement ne le donne pas. « 2 places » reste en interne : la zone suffit. */
 function decrireStand(d, t, locale) {
   if (!d.facade || !d.profondeur || !t.jours[d.jours]) return "";
   const nombre = (n) => new Intl.NumberFormat(locale).format(n);
   const valeurs = { facade: nombre(d.facade), profondeur: nombre(d.profondeur), jours: t.jours[d.jours] };
-  return t.stand.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] ?? tout) + (d.emplacement ? `, ${d.emplacement}` : d.zone ? `, zone ${d.zone}` : "");
+  return t.stand.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] ?? tout) + (d.emplacement && !/^\d/.test(d.emplacement) ? `, ${d.emplacement}` : d.zone ? `, zone ${d.zone}` : "");
 }
 
 /** `t` contient les textes de reglages/paiement.yml dans la langue de l'exposant. L'adresse de l'exposant peut manquer. */

@@ -2,6 +2,7 @@
 import { ouvrirBase } from "./base.js";
 import { ouvrirSheet } from "./base-sheet.js";
 import { ouvrirCourrier } from "./courrier.js";
+import { empechement, lireZones, placesDe, zoneDe } from "./zones.js";
 import { Refus } from "./refus.js";
 
 const PDF_MAX = 3_000_000; // caractères, soit environ 2 Mo
@@ -95,45 +96,19 @@ function ouvrir(env) {
   // Baserow, sauf si Cloudflare dit BASE_DONNEES = sheet.
   const { base, courrier } = /^\s*sheet\s*$/i.test(env.BASE_DONNEES ?? "") ? ouvrirSheet(env) : { base: ouvrirBase(env), courrier: ouvrirCourrier(env) };
 
-  // Vérifie les codes, la zone, la capacité réelle de l’inventaire et les conflits avant attribution/paiement.
+  // La page fait la même vérification, mais deux membres peuvent prendre la dernière place en même temps.
   async function verifierAttribution(demande) {
-    const codes = String(demande.emplacement ?? "").split(/[,;|]+/).map((v) => v.trim().toUpperCase()).filter(Boolean);
-    if (!codes.length || new Set(codes).size !== codes.length) throw new Refus(409, "Choisissez un ou plusieurs codes d’emplacement distincts");
-    const emplacements = await base.listerEmplacements();
-    const places = codes.map((code) => emplacements.find((p) => p.code.toUpperCase() === code));
-    if (places.some((place) => !place || place.actif === false)) throw new Refus(409, "Un code attribué ne correspond pas à un emplacement actif de l’inventaire");
-    const types = [...new Set(places.map((place) => String(place.type || "Circuit").toLowerCase() === "chapiteau" ? "Chapiteau" : "Circuit"))];
-    if (types.length !== 1) throw new Refus(409, "Une attribution ne peut pas mélanger circuit et chapiteau");
-    const type = types[0];
-    const zonesPlaces = [...new Set(places.map((place) => place.zone.toUpperCase()))].sort();
-    const zonesDemandees = [...new Set(String(demande.zone ?? "").split(/[,;|]+/).map((v) => v.trim().toUpperCase()).filter(Boolean))].sort();
-    if (zonesPlaces.length !== zonesDemandees.length || zonesPlaces.some((zone, i) => zone !== zonesDemandees[i])) {
-      throw new Refus(409, "La zone enregistrée ne correspond pas aux codes attribués");
-    }
-    const largeur = places.reduce((somme, place) => somme + Number(place.largeur || 0), 0);
-    const profondeurInsuffisante = type === "Circuit" && places.some((place) => Number(place.profondeur) < Number(demande.profondeur));
-    if (largeur < Number(demande.facade) || profondeurInsuffisante) {
-      throw new Refus(409, type === "Chapiteau" ? "Les mètres de table attribués ne couvrent pas la longueur demandée" : "Les emplacements attribués ne couvrent pas les dimensions demandées");
-    }
-    if (type === "Chapiteau") {
-      if (!["collections", "les_deux"].includes(demande.genre)) throw new Refus(409, "Le chapiteau est réservé aux collectionneurs");
-      if (demande.jours !== "deux_jours" && demande.jours !== "samedi") {
-        throw new Refus(409, "Le tarif chapiteau d’un jour est publié pour le samedi seulement");
-      }
-    } else if (demande.jours !== "deux_jours" && places.some((place) => place.zone.toUpperCase() !== "J")) {
-      throw new Refus(409, "Une réservation d’un jour en circuit doit être placée uniquement dans J");
-    }
-    if (codes.length > 1 && demande.contiguite_confirmee !== true) {
-      throw new Refus(409, "Confirmez que les emplacements attribués sont côte à côte");
-    }
+    const demandes = [];
+    let zones = null;
     for (let page = 1; page;) {
       const resultat = await base.lister(page);
-      if (resultat.demandes.some((autre) => autre.numero !== demande.numero && autre.statut !== "annule"
-        && String(autre.emplacement ?? "").split(/[,;|]+/).some((code) => codes.includes(code.trim().toUpperCase())))) {
-        throw new Refus(409, "Un emplacement est déjà attribué à une autre demande");
-      }
+      zones ??= resultat.zones;
+      demandes.push(...resultat.demandes);
       page = resultat.suite;
     }
+    zones = lireZones({ zones, emplacements: zones ? [] : await base.listerEmplacements() });
+    const refus = empechement(demande, zoneDe(demande, zones), placesDe(demande), demandes);
+    if (refus) throw new Refus(409, refus);
   }
 
   async function limiter(req, quoi, maximum) {
@@ -249,7 +224,7 @@ function ouvrir(env) {
     if (!demande) throw new Refus(404, "Demande introuvable");
     if (demande.statut !== "a_payer") throw new Refus(409, "Cette demande n'est pas « À payer »");
     if (!String(demande.zone ?? "").trim() || !String(demande.emplacement ?? "").trim()) {
-      throw new Refus(409, "Attribuez une zone et un code emplacement avant de demander le paiement");
+      throw new Refus(409, "Attribuez une zone et un nombre de places avant de demander le paiement");
     }
     if (!Number.isFinite(demande.montant) || demande.montant < 0.01 || demande.montant > 99999.99) {
       throw new Refus(409, "Indiquez un montant valide avant de demander le paiement");
@@ -271,7 +246,7 @@ function ouvrir(env) {
     const finale = { ...demande, ...changements };
     if (finale.statut === "a_payer") {
       if (!String(finale.zone ?? "").trim() || !String(finale.emplacement ?? "").trim()) {
-        throw new Refus(409, "Attribuez une zone et un code emplacement avant le statut « À payer »");
+        throw new Refus(409, "Attribuez une zone et un nombre de places avant le statut « À payer »");
       }
       if (!Number.isFinite(finale.montant) || finale.montant < 0.01 || finale.montant > 99999.99) {
         throw new Refus(409, "Indiquez un montant valide avant le statut « À payer »");

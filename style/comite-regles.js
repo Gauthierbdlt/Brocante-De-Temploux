@@ -1,20 +1,16 @@
 // Les règles du comité : priorités, tarifs et étape de chaque demande. Aucun affichage ici : la page est dans comite.js.
 import { euros as enEuros, montantValable } from "./paiement.js";
+import { estChapiteau, placesDe, zoneDe } from "./zones.js";
 
-/** « emplacements » est une fonction, car la liste des places change pendant que la page est ouverte. */
-export function ouvrirRegles({ reservations: r, prix, edition, emplacements }) {
-  const typePlace = (place) => String(place?.type || "Circuit").toLowerCase() === "chapiteau" ? "Chapiteau" : "Circuit";
-  const placesDeDemande = (d) => emplacementsDe(d).map((code) => emplacements().find((p) => String(p.code).toUpperCase() === code)).filter(Boolean);
+/** « zones » est une fonction, car leur liste change pendant que la page est ouverte. */
+export function ouvrirRegles({ reservations: r, prix, edition, zones }) {
+  const saZone = (d) => zoneDe(d, zones());
   const tarifCircuit = (d) => Number(prix[d.jours === "deux_jours" ? "deux_jours" : "un_jour"]);
-  const estimer = (d, places = []) => {
-    const attribuees = Array.isArray(places) ? places : [places].filter(Boolean);
-    const types = [...new Set(attribuees.map(typePlace))];
-    if (types.length > 1) return null;
-    const type = types[0] || "Circuit";
+  const estimer = (d, zone = saZone(d)) => {
     const facade = Number(d.facade), profondeur = Number(d.profondeur);
     if (!(facade > 0) || !Number.isFinite(facade)) return null;
     let tarif, base;
-    if (type === "Chapiteau") {
+    if (estChapiteau(zone)) {
       tarif = d.jours === "deux_jours" ? Number(prix.chapiteau_deux_jours)
         : d.jours === "samedi" ? Number(prix.chapiteau_un_jour) : NaN;
       base = facade; // Les tarifs chapiteau sont facturés par mètre de table.
@@ -25,13 +21,9 @@ export function ouvrirRegles({ reservations: r, prix, edition, emplacements }) {
     if (!(tarif > 0) || !(base > 0) || !Number.isFinite(base * tarif)) return null;
     return Math.round((base * tarif + Number.EPSILON) * 100) / 100;
   };
-  const detailTarif = (d, places = []) => {
-    const attribuees = places.length ? places : placesDeDemande(d);
-    const types = [...new Set(attribuees.map(typePlace))];
-    if (types.length > 1) return "Tarif impossible à calculer : les emplacements mélangent circuit et chapiteau.";
-    const type = types[0] || "Circuit";
-    const total = estimer(d, attribuees);
-    if (type === "Chapiteau") {
+  const detailTarif = (d, zone = saZone(d)) => {
+    const total = estimer(d, zone);
+    if (estChapiteau(zone)) {
       if (d.jours === "dimanche") return "Chapiteau le dimanche : aucun tarif d’un jour n’est indiqué dans les règles. Montant à arbitrer.";
       const tarif = d.jours === "deux_jours" ? Number(prix.chapiteau_deux_jours) : Number(prix.chapiteau_un_jour);
       if (total == null) return "Estimation chapiteau impossible : vérifiez la durée et les mètres de table.";
@@ -76,11 +68,10 @@ export function ouvrirRegles({ reservations: r, prix, edition, emplacements }) {
   const dateRecue = (d) => { const t = Date.parse(d.recue_le ?? ""); return Number.isFinite(t) ? t : Infinity; };
   const comparerArrivee = (a, b) => dateRecue(a) - dateRecue(b) || String(a.numero).localeCompare(String(b.numero));
   const comparerPriorite = (a, b) => priorite(a) - priorite(b) || comparerArrivee(a, b);
-  const emplacementAttribue = (d) => Boolean(String(d.zone ?? "").trim() && String(d.emplacement ?? "").trim());
   const listeCodes = (texte) => String(texte ?? "").split(/[,;|]+/).map((code) => code.trim().toUpperCase()).filter(Boolean);
-  const emplacementsDe = (d) => listeCodes(d.emplacement);
-  const zonesDemandees = (d) => listeCodes(d.circuits).filter((zone) => /^[A-Z]$/.test(zone));
-  const emplacementsSouhaites = (d) => listeCodes(d.emplacements_souhaites);
+  /** Les zones souhaitées, puis celles d'un endroit écrit comme « A-07 ». */
+  const zonesDemandees = (d) => [...new Set([...listeCodes(d.circuits).filter((zone) => /^[A-Z]$/.test(zone)),
+    ...[...String(d.emplacements_souhaites ?? "").toUpperCase().matchAll(/\b([A-Z])-?\d/g)].map(([, zone]) => zone)])];
   const euros = (n) => n == null || n === "" || !Number.isFinite(Number(n)) ? "À calculer" : enEuros(Number(n), "fr");
   const formatNombre = (n) => new Intl.NumberFormat("fr-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n));
   const metres = (n) => new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 2 }).format(Number(n) || 0);
@@ -89,8 +80,8 @@ export function ouvrirRegles({ reservations: r, prix, edition, emplacements }) {
   const quand = (d) => new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeStyle: "short" }).format(new Date(d));
   const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-  /** Toutes les places notées existent dans l'inventaire, et la zone est connue. */
-  const placee = (d) => emplacementAttribue(d) && placesDeDemande(d).length === emplacementsDe(d).length;
+  /** La zone existe et le nombre de places est noté. */
+  const placee = (d) => Boolean(saZone(d)) && placesDe(d) > 0;
   // Avec le Google Sheet, l'argent reçu vient du Journal. Avec Baserow, le comité change le statut.
   const estPayee = (d) => d.paiement !== undefined ? ["Payé", "Trop payé"].includes(d.paiement) : ["paye", "place"].includes(d.statut) || Boolean(d.paye_le);
   const parti = (mail) => mail && !/Brouillon|Échec/.test(mail.mode) ? mail.le : null;
@@ -103,5 +94,5 @@ export function ouvrirRegles({ reservations: r, prix, edition, emplacements }) {
     return d.statut === "a_payer" && demandeeLe(d) && montantValable(d.montant) ? "attendre" : "demander";
   };
 
-  return { typePlace, placesDeDemande, tarifCircuit, estimer, detailTarif, prioriteInfo, priorite, dateRecue, comparerArrivee, comparerPriorite, emplacementAttribue, listeCodes, emplacementsDe, zonesDemandees, emplacementsSouhaites, euros, formatNombre, metres, jourCourt, dateReceptionAffichee, quand, simple, placee, estPayee, parti, demandeeLe, etape };
+  return { saZone, estimer, detailTarif, prioriteInfo, priorite, comparerArrivee, comparerPriorite, listeCodes, zonesDemandees, euros, metres, quand, simple, placee, estPayee, parti, demandeeLe, etape };
 }

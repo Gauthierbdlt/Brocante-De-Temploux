@@ -44,7 +44,7 @@ export function ouvrirServeur(adresse) {
         demandes.push(...tout.demandes);
         page = tout.suite;
       }
-      return { ...tout, demandes, emplacements: tout.emplacements ?? await appeler("GET", "/emplacements") };
+      return { ...tout, demandes, emplacements: tout.zones ? [] : tout.emplacements ?? await appeler("GET", "/emplacements") };
     },
     // Avec le Google Sheet seulement. Chaque réponse contient « etat » : la liste à jour.
     voirCourrier: (numero, type) => appeler("POST", `${une(numero)}/courrier`, { type, apercu: true }),

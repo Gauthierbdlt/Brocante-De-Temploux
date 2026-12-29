@@ -67,7 +67,7 @@ eleventyExcludeFromCollections: true
       </div>
       <p class="comite-rubrique">Organisation</p>
       <a href="#vendu" data-vue="vendu">Places vendues</a>
-      <a href="#places" data-vue="places">Plan des places</a>
+      <a href="#places" data-vue="places">Plan des zones</a>
       <a href="#paiements" data-vue="paiements">Paiements</a>
       <a href="#benevoles" data-vue="benevoles" hidden>Bénévoles</a>
       <p class="comite-bas">
@@ -140,27 +140,27 @@ eleventyExcludeFromCollections: true
 
     <section class="comite-places" data-page="places" hidden>
       <div class="comite-choix">
-        <h2>Plan des places</h2>
+        <h2>Plan des zones</h2>
         <label for="demande-a-attribuer">Demande à placer<select id="demande-a-attribuer" data-choisir-demande><option value="">Choisir une demande…</option></select></label>
         <p data-attribution-etat role="status"></p>
         <div class="comite-suggestions" data-recommandations></div>
-        <label class="attribution-contiguite" data-contiguite-wrap hidden><input type="checkbox" data-confirmer-contiguite> J'ai vérifié que ces places sont côte à côte.</label>
-        <button class="bouton" type="button" data-valider-attribution disabled>Attribuer cette place</button>
-        <p class="comite-legende"><span class="libre">Libre</span><span class="recommande">Convient</span><span class="selectionne">Choisie</span><span class="occupe">Occupée</span></p>
+        <label data-nombre-wrap hidden>Nombre de places<input type="number" min="1" max="99" step="1" value="1" inputmode="numeric" data-nombre-voulu></label>
+        <button class="bouton" type="button" data-valider-attribution hidden>Donner une place</button>
+        <p class="comite-legende"><span class="libre">Places libres</span><span class="recommande">Convient</span><span class="selectionne">Choisie</span><span class="occupe">Complète</span></p>
+        <p class="aide">Sous chaque lettre, le nombre de places libres.</p>
       </div>
       <div class="comite-carte">
       {% set f = plan_fond %}
-      <div class="plan attribution-plan"><div class="plan-carte"><div class="plan-vue" tabindex="0" role="region" aria-label="Plan interactif des emplacements">
+      <div class="plan attribution-plan"><div class="plan-carte"><div class="plan-vue" tabindex="0" role="region" aria-label="Plan interactif des zones">
           <svg viewBox="{{ f.cadre | join(' ') }}" role="group" aria-label="Plan des zones">
             <path class="batiments" d="{{ f.batiments }}"/>
             {% for genre in ["chemin", "rue", "grande"] %}{% for rue in f.rues %}{% if rue.genre == genre %}<path class="{{ genre }}" d="{{ rue.trace }}"/>{% endif %}{% endfor %}{% endfor %}
             {% for z, c in f.circuits %}<path class="trace teinte-{{ plan.zones[z].couleur }}" d="{{ c.trace }}"/>{% endfor %}
             <g class="noms" aria-hidden="true">{% for rue in f.noms %}<text x="{{ rue.x }}" y="{{ rue.y }}" transform="rotate({{ rue.angle }} {{ rue.x }} {{ rue.y }})">{{ rue.nom }}</text>{% endfor %}</g>
-            {% for z, c in f.circuits %}{% set xy = [c.latitude, c.longitude] | surPlan(f.origine) %}<g class="lettre teinte-{{ plan.zones[z].couleur }}" transform="translate({{ xy[0] }} {{ xy[1] }})"><rect x="-32" y="-32" width="64" height="64" rx="18"/><text dy=".36em">{{ z }}</text></g>{% endfor %}
-            <g class="attribution-emplacements" aria-label="Emplacements"></g>
+            <g class="attribution-emplacements" aria-label="Zones" data-positions='{ {% for z, c in f.circuits %}"{{ z }}": {{ [c.latitude, c.longitude] | surPlan(f.origine) | json | safe }}{% if not loop.last %}, {% endif %}{% endfor %} }'></g>
           </svg></div></div></div>
-      <details class="comite-plus"><summary>Liste des places (<span data-nombre-places></span>)</summary><table class="comite-table">
-        <thead><tr><th>Place</th><th>Adresse</th><th>Occupée par</th></tr></thead><tbody data-inventaire></tbody>
+      <details class="comite-plus"><summary>Liste des zones (<span data-nombre-places></span>)</summary><table class="comite-table">
+        <thead><tr><th>Zone</th><th>Rue</th><th>Exposants</th></tr></thead><tbody data-inventaire></tbody>
       </table></details>
       </div>
     </section>
@@ -257,7 +257,7 @@ eleventyExcludeFromCollections: true
     </tbody></table>
     <p>Dans la rue : façade × profondeur × prix. Le prix est le même dans toutes les zones. Aucun prix n'existe pour le dimanche seul sous chapiteau.</p>
     <h3>Où placer</h3>
-    <ul><li>Un stand d'un seul jour va dans la zone J.</li><li>Le chapiteau est réservé aux collectionneurs. Sa place se calcule en mètres de table, sans la profondeur.</li><li>Dans la rue, la place doit couvrir la largeur et la profondeur demandées.</li><li>Les places et les zones demandées servent à choisir entre plusieurs places qui conviennent.</li><li>La page ne sait pas quelles places se touchent : vérifiez-le sur le plan avant d'en attribuer deux.</li></ul>
+    <ul><li>Un stand d'un seul jour va dans la zone J.</li><li>Le chapiteau est réservé aux collectionneurs. Sa place se calcule en mètres de table, sans la profondeur.</li><li>Chaque zone a un nombre de places, écrit dans l'onglet Paramètres du Google Sheet. Une demande prend une place, ou plusieurs si son stand est grand : c'est vous qui le décidez.</li><li>Une même place peut servir à un exposant le samedi et à un autre le dimanche.</li><li>Les zones demandées passent d'abord, tant qu'il y reste de la place.</li></ul>
     <h3>Installation</h3>
     <ul><li>Accès au circuit à partir du vendredi 18 h, sans vente le vendredi.</li><li>Les exposants du samedi seul libèrent leur place entre 19 h et 20 h, sauf sous chapiteau, où ils restent jusqu'à 22 h.</li><li>Le comité demande de rester au moins jusqu'à 22 h le samedi, et invite à rester jusqu'au dimanche 18 h.</li></ul>
     <h3>Ce que le comité vérifie lui-même</h3>

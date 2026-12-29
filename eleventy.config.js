@@ -19,6 +19,7 @@ export default function (config) {
   }
   config.addPassthroughCopy({ style: "style" });
   config.addPassthroughCopy({ cloudflare: "/" });
+  config.addPassthroughCopy({ "cloudflare/_worker.js/zones.js": "style/zones.js" }); // le même calcul des places pour le serveur et la page
   config.addPassthroughCopy({ "node_modules/pdf-lib/dist/pdf-lib.min.js": "style/pdf-lib.min.js" });
   config.addPassthroughCopy({ "node_modules/write-excel-file/bundle/write-excel-file.min.js": "style/write-excel-file.min.js" });
   // En .js : beaucoup de serveurs ne reconnaissent pas .mjs.
