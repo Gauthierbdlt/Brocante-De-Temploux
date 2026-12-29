@@ -49,10 +49,21 @@ const SUIVI = {
   montant: (v, nom) => v === null || v === "" ? null : nombre(0, 99999)(v, nom),
   paiement_demande_le: date, paye_le: date,
 };
+const disponible = choix("", "week_end", "vendredi", "samedi", "dimanche");
+const BENEVOLE = { prenom: texte(80), nom: texte(80, true), email: (v, nom) => v ? email(v, nom) : "", gsm: texte(30), disponible, souhait: texte(500) };
+const BENEVOLE_COMITE = { ...BENEVOLE, statut: choix("nouveau", "confirme", "absent"), note: texte(1000) };
+const heure = (v, nom) => !v || /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v || "" : refuser(nom);
+const identifiant = (v) => typeof v === "string" && /^[bt][0-9a-f]{8}$/.test(v) ? v : refuser("identifiant");
+const TACHE = {
+  titre: texte(100, true), jour: (v, nom) => date(v, nom) ?? "", debut: heure, fin: heure, lieu: texte(100), besoin: entier(1, 200),
+  responsable: texte(100), detail: texte(1000), inscrits: (v, nom) => Array.isArray(v) && v.length <= 200 ? v.map(identifiant) : refuser(nom),
+};
+const lire = (regles, corps) => Object.fromEntries(Object.entries(regles).map(([nom, regle]) => [nom, regle(corps[nom], nom)]));
 
 // ---------- Outils ----------
 const PDF = /^JVBER[A-Za-z0-9+/]+=*$/; // « %PDF » en base64
-const DANS_LE_SHEET = ["POST demandes/n/courrier", "POST demandes/n/recu", "POST demandes/n/annuler-recu", "POST demandes/n/dossier", "POST releve", "POST classer"];
+const DANS_LE_SHEET = ["POST demandes/n/courrier", "POST demandes/n/recu", "POST demandes/n/annuler-recu", "POST demandes/n/dossier", "POST releve", "POST classer",
+  "POST benevole", "POST benevole-effacer", "POST tache", "POST tache-effacer"];
 const ENTETES = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type",
@@ -135,7 +146,7 @@ function ouvrir(env) {
     await limiter(req, "demande", 20);
     const corps = await lireCorps(req);
     const reference = await lireReference(corps);
-    const demande = Object.fromEntries(Object.entries(DEMANDE).map(([nom, regle]) => [nom, regle(corps[nom], nom)]));
+    const demande = lire(DEMANDE, corps);
 
     // Même page, réponses corrigées : la demande garde son numéro tant que le comité ne l'a pas traitée.
     const deja = await base.trouverParReference(reference);
@@ -165,6 +176,17 @@ function ouvrir(env) {
     }
     await courrier.confirmerExposant(demande).catch(console.error);
     return repondre({ envoye: true });
+  }
+
+  // Google Sheet seulement. Sans lui, la page prépare un e-mail comme avant.
+  async function inscrireBenevole(req) {
+    await limiter(req, "benevole", 10);
+    if (!base.inscrireBenevole) throw new Refus(404, "Adresse inconnue");
+    const corps = await lireCorps(req);
+    const reference = await lireReference(corps), benevole = lire(BENEVOLE, corps);
+    if (!benevole.email) refuser("email");
+    await base.inscrireBenevole(benevole, reference);
+    return repondre({ recu: true }, 201);
   }
 
   // ---------- Comité ----------
@@ -206,6 +228,11 @@ function ouvrir(env) {
     }
     if (action === "annuler-recu") return repondre(await base.annulerRecu(numero));
     if (action === "dossier") return repondre(await base.ranger(numero, corps.pdf === undefined ? undefined : PDF.test(corps.pdf) ? corps.pdf : refuser("PDF")));
+    const id = /^(benevole|tache)$/.test(action) && corps.id ? { id: identifiant(corps.id) } : {};
+    if (action === "benevole") return repondre(await base.benevole({ ...id, ...lire(BENEVOLE_COMITE, corps) }));
+    if (action === "benevole-effacer") return repondre(await base.effacerBenevole(identifiant(corps.id)));
+    if (action === "tache") return repondre(await base.tache({ ...id, ...lire(TACHE, corps) }));
+    if (action === "tache-effacer") return repondre(await base.effacerTache(identifiant(corps.id)));
     if (action === "classer") return repondre(await base.classer(texte(300, true)(corps.id, "opération"), choixNumero(corps.numero)));
     if (typeof corps.texte !== "string" || !corps.texte.trim()) throw new Refus(400, "Relevé vide");
     return repondre(await base.releve(corps.texte, texte(120)(corps.fichier, "fichier")));
@@ -267,6 +294,7 @@ function ouvrir(env) {
 
     if (appel === "POST demandes") return await recevoir(req);
     if (appel === "POST demandes/n/envoi") return await envoyer(req, numero);
+    if (appel === "POST benevoles") return await inscrireBenevole(req);
     if (appel === "GET acces") return repondre({ connexion: base.acces ?? "mot_de_passe" });
     if (appel === "POST code") return await envoyerCode(req);
     if (appel === "POST connexion") return await connecter(req);

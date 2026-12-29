@@ -1,29 +1,29 @@
 {#- L'e-mail qui demande le paiement d'un stand. Même habillage que les newsletters : tableaux et styles dans les balises.
     Le texte se change dans reglages/paiement.yml. style/comite.js remplit les mots entre accolades et « #lien ». -#}
 {%- set base = adresse_apercu or (site.adresse_projet if site.mode_projet else site.adresse_web) -%}
-{%- set titres = "font-family:'Trebuchet MS',Arial,sans-serif;color:#2b1b33;" -%}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f1f8" style="background:#f4f1f8;"><tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.6;color:#51445a;">
-  <tr><td bgcolor="#e3f3f4" style="padding:28px 20px 0;background:#e3f3f4;">
+{%- set titres = "font-family:'Trebuchet MS',Arial,sans-serif;color:#1d1d1b;" -%}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3f4f4" style="background:#f3f4f4;"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.6;color:#4a4a47;">
+  <tr><td bgcolor="#ffffff" style="padding:28px 20px 0;background:#ffffff;">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
       <td><img src="{{ base }}images/logo/logo-horizontal.png" width="144" height="52" alt="{{ site.nom }}" style="display:block;border:0;"></td>
     </tr></table>
-    <h1 style="margin:28px 0 12px;{{ titres | safe }}font-size:32px;line-height:1.1;font-weight:700;">{{ m.titre | tr(langue) }}</h1>
+    <h1 style="margin:28px 0 12px;{{ titres | safe }}font-size:28px;line-height:1.1;font-weight:700;">{{ m.titre | tr(langue) }}</h1>
   </td></tr>
-  <tr><td bgcolor="#e3f3f4" style="background:#e3f3f4;"><img src="{{ base }}images/newsletter/village.jpg" width="600" alt="" style="display:block;width:100%;height:auto;border:0;"></td></tr>
+  <tr><td bgcolor="#ffffff" style="background:#ffffff;"><img src="{{ base }}images/newsletter/village.jpg" width="600" alt="" style="display:block;width:100%;height:auto;border:0;"></td></tr>
   <tr><td bgcolor="#ffffff" style="padding:32px 20px;background:#ffffff;">
     {% if essai %}<p style="margin:0 0 20px;padding:12px 16px;background:#fff1c9;color:#4d3a08;"><strong>{{ p.document.essai | tr(langue) }}</strong></p>{% endif %}
     <p style="margin:0 0 16px;">{{ m.bonjour | tr(langue) }}</p>
     <p style="margin:0 0 24px;">{{ m.intro | tr(langue) }}</p>
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;"><tr><td bgcolor="#cf2a1e" style="border-radius:99px;background:#cf2a1e;"><a href="#lien" style="display:inline-block;padding:15px 28px;border-radius:99px;color:#ffffff;font-weight:700;line-height:1.2;text-decoration:none;">{{ m.bouton | tr(langue) }}</a></td></tr></table>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;"><tr><td bgcolor="#c4261a" style="border-radius:4px;background:#c4261a;"><a href="#lien" style="display:inline-block;padding:15px 28px;border-radius:4px;color:#ffffff;font-weight:700;line-height:1.2;text-decoration:none;">{{ m.bouton | tr(langue) }}</a></td></tr></table>
     <p style="margin:0 0 12px;">{{ m.virement | tr(langue) }}</p>
-    <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f1f8" style="margin:0 0 24px;background:#f4f1f8;font-size:16px;">
-      {% for nom in ["montant", "compte", "beneficiaire", "communication"] %}<tr><td valign="top" style="padding:10px 6px 10px 14px;color:#51445a;">{{ p.page[nom] | tr(langue) }}</td><td valign="top" style="padding:10px 14px 10px 6px;color:#2b1b33;font-weight:700;">{{ "{" + nom + "}" }}</td></tr>
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3f4f4" style="margin:0 0 24px;background:#f3f4f4;font-size:16px;">
+      {% for nom in ["montant", "compte", "beneficiaire", "communication"] %}<tr><td valign="top" style="padding:10px 6px 10px 14px;color:#4a4a47;">{{ p.page[nom] | tr(langue) }}</td><td valign="top" style="padding:10px 14px 10px 6px;color:#1d1d1b;font-weight:700;">{{ "{" + nom + "}" }}</td></tr>
       {% endfor %}
     </table>
     <p style="margin:0 0 16px;">{{ m.recopier | tr(langue) }}</p>
     <p style="margin:0;">{{ m.fin | tr(langue) }}<br>Brocante de Temploux</p>
   </td></tr>
-  <tr><td bgcolor="#2b1b33" style="padding:24px 20px;background:#2b1b33;font-size:14px;line-height:1.6;color:#e2dce9;"><strong style="color:#ffffff;">{{ site.association }}</strong><br>{{ site.rue }}, {{ site.code_postal }} {{ site.localite }}<br><a href="tel:{{ site.telephone_lien }}" style="color:#ffffff;">{{ site.telephone }}</a><br><a href="mailto:{{ site.adresse_reservation }}" style="color:#ffffff;">{{ site.adresse_reservation }}</a></td></tr>
+  <tr><td bgcolor="#1d1d1b" style="padding:24px 20px;background:#1d1d1b;font-size:14px;line-height:1.6;color:#dcdedf;"><strong style="color:#ffffff;">{{ site.association }}</strong><br>{{ site.rue }}, {{ site.code_postal }} {{ site.localite }}<br><a href="tel:{{ site.telephone_lien }}" style="color:#ffffff;">{{ site.telephone }}</a><br><a href="mailto:{{ site.adresse_reservation }}" style="color:#ffffff;">{{ site.adresse_reservation }}</a></td></tr>
 </table>
 </td></tr></table>

@@ -59,13 +59,15 @@ const lireDemande = (form) => {
   return demande;
 };
 
-// Enregistre la demande si un serveur est réglé. En cas de panne, l'exposant envoie son PDF lui-même, sans numéro.
+const nouvelleReference = () => [...crypto.getRandomValues(new Uint8Array(16))].map((o) => o.toString(16).padStart(2, "0")).join("");
+
+// Enregistre la demande si un serveur est réglé, en insistant si Google tarde. En cas de panne, l'exposant envoie son PDF lui-même, sans numéro.
 async function enregistrer(form, demande) {
   if (!form.dataset.serveur) return null;
   try {
     const { ouvrirServeur } = await import("./reservations-serveur.js");
     const serveur = ouvrirServeur(form.dataset.serveur);
-    form.dataset.reference ||= [...crypto.getRandomValues(new Uint8Array(16))].map((o) => o.toString(16).padStart(2, "0")).join("");
+    form.dataset.reference ||= nouvelleReference();
     const { numero } = await serveur.deposer({ ...demande, reference: form.dataset.reference });
     form.dataset.numero = numero;
     form.dataset.envoyee = JSON.stringify(demande);
@@ -74,6 +76,30 @@ async function enregistrer(form, demande) {
     console.error(erreur);
     return null;
   }
+}
+
+// Devenir bénévole : les réponses vont dans la page du comité. En cas de panne, la page prépare un e-mail.
+async function deposerBenevole(form) {
+  const bouton = $("[type=submit]", form), enCours = $(".en-cours", form), fait = $(".depot-fait", form);
+  const { moment, telephone, message, nom, email } = lireDemande(form);
+  bouton.disabled = true;
+  fait.hidden = $(".secours", form).hidden = true;
+  enCours.hidden = false;
+  enCours.scrollIntoView({ block: "center" });
+  form.dataset.reference ||= nouvelleReference();
+  let recu = false;
+  try {
+    const { ouvrirServeur } = await import("./reservations-serveur.js");
+    await ouvrirServeur(form.dataset.serveur).inscrireBenevole({ reference: form.dataset.reference, nom, email, gsm: telephone, disponible: moment ?? "", souhait: message });
+    recu = true;
+    delete form.dataset.reference;
+    form.reset();
+  } catch (erreur) { console.error(erreur); }
+  enCours.hidden = true;
+  bouton.disabled = false;
+  fait.hidden = !recu;
+  if (recu) fait.scrollIntoView({ block: "center" });
+  return recu;
 }
 
 // L'e-mail préparé : un objet qui se trie facilement et un texte aéré. Les mots viennent de reglages/formulaires.yml.
@@ -171,7 +197,7 @@ $$(".formulaire").forEach((form) => {
     $(".corriger", deja).addEventListener("click", () => relancer(false));
   }
 
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const champs = $$("[data-champ] input, [data-champ] textarea", form);
     const fautes = champs.filter((c) => !verifier(c));
@@ -182,6 +208,7 @@ $$(".formulaire").forEach((form) => {
       return deja.focus();
     }
     if (form.dataset.pdf) return preparerPdf(form);
+    if (form.dataset.depot && await deposerBenevole(form)) return;
     const mail = composerMail(form);
     const secours = $(".secours", form);
     secours.hidden = false;

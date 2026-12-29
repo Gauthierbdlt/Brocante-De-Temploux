@@ -12,10 +12,20 @@ export function ouvrirServeur(adresse) {
     if (!reponse.ok) throw Object.assign(new Error(contenu.erreur || `Erreur ${reponse.status}`), { code: reponse.status });
     return contenu;
   };
+  /** Google ne répond pas toujours du premier coup. Refaire le même envoi est sans danger : la référence évite les doublons. */
+  const insister = async (action, essais) => {
+    for (let n = 1; ; n++) {
+      try { return await action(); } catch (e) {
+        if (n >= essais || (e.code && e.code < 500)) throw e; // un refus du serveur reste un refus
+        await new Promise((ok) => setTimeout(ok, n * 2000));
+      }
+    }
+  };
   const une = (numero) => `/demandes/${encodeURIComponent(numero)}`;
   return {
     // Exposants
-    deposer: (demande) => appeler("POST", "/demandes", demande),
+    deposer: (demande) => insister(() => appeler("POST", "/demandes", demande), 3),
+    inscrireBenevole: (benevole) => insister(() => appeler("POST", "/benevoles", benevole), 2),
     envoyerPdf: async (numero, reference, fichier) =>
       (await appeler("POST", `${une(numero)}/envoi`, { reference, pdf: await enBase64(fichier) })).envoye,
     // Comité
@@ -29,7 +39,7 @@ export function ouvrirServeur(adresse) {
       const demandes = [];
       let tout = {};
       for (let page = 1; page;) {
-        const reponse = await appeler("GET", `/demandes?page=${page}`);
+        const reponse = await insister(() => appeler("GET", `/demandes?page=${page}`), 2);
         tout = Array.isArray(reponse) ? { demandes: reponse } : reponse; // Supabase donne tout en une fois
         demandes.push(...tout.demandes);
         page = tout.suite;
@@ -42,6 +52,10 @@ export function ouvrirServeur(adresse) {
     recu: (numero, paiement) => appeler("POST", `${une(numero)}/recu`, paiement),
     annulerRecu: (numero) => appeler("POST", `${une(numero)}/annuler-recu`, {}),
     ranger: async (numero, fichier) => appeler("POST", `${une(numero)}/dossier`, { pdf: await enBase64(fichier) }),
+    benevole: (benevole) => appeler("POST", "/benevole", benevole),
+    effacerBenevole: (id) => appeler("POST", "/benevole-effacer", { id }),
+    tache: (tache) => appeler("POST", "/tache", tache),
+    effacerTache: (id) => appeler("POST", "/tache-effacer", { id }),
     releve: (texte, fichier) => appeler("POST", "/releve", { texte, fichier }),
     classer: (id, numero) => appeler("POST", "/classer", { id, numero }),
     modifier: (numero, changements) => appeler("PATCH", une(numero), changements),
