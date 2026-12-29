@@ -80,7 +80,7 @@ async function lireReference(corps) {
 
 function ouvrir(env) {
   // Baserow, sauf si Cloudflare dit BASE_DONNEES = sheet.
-  const { base, courrier } = env.BASE_DONNEES === "sheet" ? ouvrirSheet(env) : { base: ouvrirBase(env), courrier: ouvrirCourrier(env) };
+  const { base, courrier } = /^\s*sheet\s*$/i.test(env.BASE_DONNEES ?? "") ? ouvrirSheet(env) : { base: ouvrirBase(env), courrier: ouvrirCourrier(env) };
 
   // Vérifie les codes, la zone, la capacité réelle de l’inventaire et les conflits avant attribution/paiement.
   async function verifierAttribution(demande) {

@@ -13,8 +13,11 @@ const ERREURS = {
 const DANS_LE_CLASSEUR = "Le comité travaille directement dans le Google Sheet : ouvrez-le avec votre compte Google.";
 
 export function ouvrirSheet(env) {
-  const { SHEET_ADRESSE: adresse = "", SHEET_CLE: cle } = env;
-  if (!cle || !ADRESSE.test(adresse)) throw new Refus(503, "Les réservations ne sont pas encore reliées au Google Sheet");
+  // Une espace ou un retour à la ligne se glisse facilement dans un copier-coller.
+  const adresse = (env.SHEET_ADRESSE ?? "").trim(), cle = (env.SHEET_CLE ?? "").trim();
+  if (!adresse) throw new Refus(503, "Google Sheet : il manque le réglage SHEET_ADRESSE");
+  if (!ADRESSE.test(adresse)) throw new Refus(503, "Google Sheet : SHEET_ADRESSE doit être l'adresse du déploiement, qui finit par /exec");
+  if (!cle) throw new Refus(503, "Google Sheet : il manque le réglage SHEET_CLE");
 
   async function appeler(action, donnees) {
     // Google redirige vers une autre adresse pour donner sa réponse : fetch suit tout seul.
