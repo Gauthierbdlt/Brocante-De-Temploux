@@ -10,16 +10,17 @@ Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""
 
 - **Le numéro** : `261227-001` est la première demande du 27 décembre 2026. Il figure sur le PDF et dans l'objet de l'e-mail. Un numéro effacé n'est jamais redonné.
 - **Le type** : Riverain, Ancien même place, Ancien autre place, Nouveau. Il est choisi sur le formulaire et peut être corrigé par le comité. La priorité est calculée selon le type et la date de réception : P1/P2 jusqu’au 31 mars ; P3/P4/P5 à partir du 15 avril. Les cas non couverts sont signalés « À arbitrer ».
-- **Le statut** : Reçu, Incomplet, À payer, Payé, Placé, Annulé. Le changer n’envoie aucun e-mail. Avant « À payer », attribuez une zone, au moins un code valide et un montant ; le serveur contrôle le type, les dimensions, les conflits et les règles de jour.
-- **Demander le paiement** : attribuez la place avant « À payer », vérifiez l’estimation puis enregistrez. Tant que Brevo n’est pas réglé, « Préparer l’e-mail » copie le message, télécharge le PDF et ouvre la messagerie ; joignez le PDF puis envoyez. Une fois Brevo réglé, le bouton « Envoyer » effectue l’envoi.
+- **À faire** : la page s'ouvre sur quatre étapes, avec le nombre de demandes à chacune : choisir une place, demander le paiement, attendre le paiement, confirmer la place. Chaque demande montre le bouton de sa prochaine étape. L'étape se déduit toute seule de la place, du statut et du paiement.
+- **Le statut** : Reçu, Incomplet, À payer, Payé, Placé, Annulé. Les boutons le changent. Pour le corriger à la main : ouvrez la demande, puis « Modifier la demande ». Le changer n’envoie aucun e-mail. Avant « À payer », attribuez une zone, au moins un code valide et un montant ; le serveur contrôle le type, les dimensions, les conflits et les règles de jour.
+- **Demander le paiement** : le bouton montre toujours l'e-mail avant l'envoi. Avec le Google Sheet, « Envoyer » le fait partir. Avec Baserow, tant que Brevo n’est pas réglé, « Ouvrir dans ma messagerie » copie le message, télécharge le PDF et ouvre la messagerie : collez, joignez le PDF, envoyez, puis cliquez sur « C'est envoyé ».
 - **Le PDF est une demande de paiement, pas une facture.** Il porte le numéro de la demande de stand. Une vraie facture a son propre numéro et des mentions légales : voyez avec le comptable.
-- **Retrouver un paiement** : copiez la communication du relevé bancaire dans « Chercher », vérifiez le montant, puis cliquez sur « Paiement reçu ». Le site ne voit pas les virements arriver. Au-dessus de la liste, « À recevoir » et « Reçu » additionnent les demandes affichées.
-- **Excel** : le bouton exporte les demandes affichées. Choisissez un statut ou un type pour n'en exporter qu'une partie.
+- **Retrouver un paiement** : copiez la communication du relevé bancaire dans « Chercher », ouvrez la demande, vérifiez le montant, puis cliquez sur « Paiement reçu ». Avec le Google Sheet, l'onglet Paiements lit aussi le relevé de la banque (CSV). Le site ne voit pas les virements arriver tout seul.
+- **Excel** : dans Demandes, le bouton exporte les demandes affichées. Choisissez une étape ou un type pour n'en exporter qu'une partie.
 - Les titres des types, statuts et bornes de priorité se changent dans `reglages/reservations.yml`.
 
 ## Emplacements, priorités et prix
 
-Le comité utilise quatre vues : demandes, propositions, emplacements et paiements. Le calcul classe les demandes par priorité officielle puis par date de réception. Il propose un emplacement individuel disponible qui respecte le type, les dimensions et la règle de jour. Les codes demandés puis les zones souhaitées départagent les places compatibles. Chaque proposition détaille les critères qui correspondent et ceux qui ne correspondent pas.
+La page du comité propose une place à chaque demande de l'étape « Choisir une place ». L'onglet Places montre la carte, pour en choisir une autre. Le calcul classe les demandes par priorité officielle puis par date de réception. Il propose un emplacement individuel disponible qui respecte le type, les dimensions et la règle de jour. Les codes demandés puis les zones souhaitées départagent les places compatibles. Chaque proposition dit si la place ou la zone était demandée.
 
 Une réservation d’un jour en circuit est limitée à la zone J. Le chapiteau est réservé aux collectionneurs ; le tarif d’un jour publié couvre le samedi. Les règles ne donnent pas de tarif chapiteau pour le dimanche : le système le signale sans inventer de montant.
 
@@ -54,6 +55,7 @@ Le petit programme garde la clé de Baserow. Dans une page du site, n'importe qu
 | `style/reservations-serveur.js` | seul fichier du site qui parle au programme | non |
 | `style/pdf-stand.js`, `style/pdf-outils.js` | remplit le PDF officiel | non |
 | `contenu/comite.njk`, `style/comite.js` | page du comité, export Excel | non |
+| `style/comite-regles.js` | priorités, tarifs, étape de chaque demande | non |
 | `reglages/paiement.yml`, `style/paiement.js`, `style/payer.js` | paiement par QR code | non |
 | `style/payer.js` | page de paiement : QR code et PDF à télécharger | non |
 | `style/pdf-paiement.js`, `modeles/mail-paiement.njk` | PDF et e-mail de la demande de paiement | non |
@@ -173,12 +175,21 @@ Formulaire du site ── petit programme (Cloudflare) ── script du classeur
 
 À savoir :
 
-- « Tout le monde » permet à n'importe qui d'appeler l'adresse du script, mais sans la clé il refuse. Avec la clé, on peut seulement ajouter une demande, corriger une demande « Reçu » et faire partir l'accusé de réception. On ne peut pas lire les coordonnées des exposants.
+- « Tout le monde » permet à n'importe qui d'appeler l'adresse du script, mais sans la clé il refuse. La clé ouvre tout ce que la page du comité peut faire : gardez-la seulement dans Cloudflare. Si elle a circulé, refaites-la dans **Brocante > Relier le site** et remplacez `SHEET_CLE`. Tous les membres sont alors déconnectés.
 - Après chaque changement du script : **Déployer > Gérer les déploiements > modifier > Nouvelle version**. Sinon le site garde l'ancienne. L'adresse reste la même.
-- `comite.html` ne sert plus : le comité travaille dans le classeur. Il perd les propositions automatiques de places et la carte des attributions. Le script refuse seulement de demander le paiement d'une place déjà attribuée le même jour.
 - Les e-mails partent du compte Google qui a déployé le script : 100 destinataires par jour avec Gmail gratuit, 1 500 avec Google Workspace. Quand la limite est atteinte, la demande est enregistrée et le site demande à l'exposant d'envoyer son PDF lui-même. L'accusé part le lendemain si **E-mails automatiques** est activé.
 - Pendant les essais, laissez « Prévenir le comité » à « Non » dans Paramètres, ou mettez votre adresse dans `adresse_reservation`.
 - Pas de colonne à renommer, à déplacer ni à insérer dans l'onglet Demandes.
+
+### La page du comité avec le Google Sheet
+
+`comite.html` lit et écrit le classeur. Le comité n'a plus besoin de l'ouvrir pour le travail courant.
+
+- **Qui entre** : le propriétaire du classeur, et les adresses du réglage « Adresses du comité » dans Paramètres. Chacun reçoit un code à 6 chiffres par e-mail, valable 10 minutes, puis reste connecté 12 heures. Retirer une adresse coupe l'accès tout de suite.
+- **Paiement reçu** : ajoute une ligne au Journal. Quand le relevé de la banque arrive, le script retrouve cette ligne au lieu de compter l'argent deux fois. En espèces, la ligne va dans la caisse.
+- **Relevé de la banque** : onglet Paiements. Les virements douteux s'affichent dans la page, qui demande à quelle demande ils correspondent.
+- **E-mails** : demande, rappel et confirmation partent du compte Google du classeur, avec les textes de l'onglet Modèles e-mails, après un aperçu. Demandes et rappels restent bloqués tant que l'IBAN n'est pas valable. Le réglage « Brouillon » ne concerne que le menu du classeur.
+- **Ce qui reste dans le classeur** : les réglages (IBAN, adresses du comité), les textes des e-mails, la liste des places et les dépenses. Les colonnes J à L d'Emplacements donnent la position sur la carte et une remarque ; sans position, la place figure seulement dans la liste.
 
 ## Changer de serveur
 
@@ -188,12 +199,26 @@ Le site ne connaît ni la base ni son type : il appelle les adresses ci-dessous,
 |---|---|---|
 | `POST /demandes` | les réponses et `reference` | `{ "numero": "261227-001" }` |
 | `POST /demandes/{numero}/envoi` | `reference`, `pdf` (base64) | `{ "envoye": true }`, ou `false` si l'exposant doit envoyer son PDF lui-même |
-| `POST /connexion` | `email`, `mot_de_passe` | `{ "jeton": "…" }` |
+| `GET /acces` | rien | `{ "connexion": "mot_de_passe" }`, ou `code` si le membre reçoit un code par e-mail. Sans réponse à cette adresse (404), la page demande un mot de passe |
+| `POST /code` | `email` | `{ "envoye": true }`, même pour une adresse inconnue. Google Sheet seulement |
+| `POST /connexion` | `email`, `mot_de_passe` (ou `code`) | `{ "jeton": "…" }` |
 | `POST /mot-de-passe` | jeton reçu par invitation, `mot_de_passe` | `{ "enregistre": true }`. Seulement avec Supabase |
 | `GET /demandes?page=1` | jeton | `{ "demandes": […], "suite": 2 }` : `suite` est la page suivante, ou `null`. Une simple liste de toutes les demandes est acceptée aussi |
 | `PATCH /demandes/{numero}` | jeton, champs changés parmi `situation`, `statut`, `zone`, `emplacement`, `montant`, `paiement_demande_le`, `paye_le`, `note` | `{ "numero": "…" }` |
 | `POST /demandes/{numero}/paiement` | jeton, `objet`, `html`, `pdf` (base64) | `{ "envoye": true }` : l'e-mail est parti chez l'exposant et `paiement_demande_le` est noté |
 | `DELETE /demandes/{numero}` | jeton | `{ "numero": "…" }` |
+| `GET /emplacements` | jeton | la liste des places. Inutile si `GET /demandes` donne déjà `emplacements` |
+
+Avec le Google Sheet, `GET /demandes` donne aussi `emplacements`, `a_classer` et `reglages`, et chaque demande a `recu`, `reste`, `paiement` et `courriers`. La présence de `reglages` fait apparaître dans la page ce qui suit. Chaque réponse contient `etat`, la liste à jour.
+
+| Appel | Envoie |
+|---|---|
+| `POST /demandes/{numero}/courrier` | `type` (`demande`, `rappel`, `confirmation`), `apercu` pour voir l'e-mail sans l'envoyer |
+| `POST /demandes/{numero}/recu` | `montant`, `date`, `moyen` (`virement`, `especes`) |
+| `POST /demandes/{numero}/annuler-recu` | rien |
+| `POST /releve` | `texte` du fichier CSV, `fichier` (son nom) |
+| `POST /classer` | `id` de l'opération, `numero` de la demande |
+
 
 - Tout est en JSON. Les noms des champs sont ceux des colonnes de la table `demandes`. `edition`, `facade`, `profondeur`, `laissez_passer` et `montant` sont renvoyés comme des nombres, les dates au format ISO (`2027-05-28` pour les deux dates de paiement, ou `null`).
 - Le jeton voyage dans l'en-tête `Authorization: Bearer …`. Sans jeton valable, répondre 401.
@@ -210,6 +235,7 @@ Le dossier `supabase/` contient les tables et la fonction de l'ancienne version.
 
 ## Données personnelles
 
+- Avec le Google Sheet, laissez le partage du classeur sur « Limité » : un lien public montrerait toutes les coordonnées.
 - Le navigateur ne lit jamais Baserow : seul le petit programme a la clé, et seuls les membres de l'espace voient les demandes.
-- Le comité doit décider combien de temps il garde les demandes. « Effacer la demande » la met dans la corbeille de Baserow, qui se vide seule après trois jours. Les e-mails et les fichiers Excel déjà exportés restent.
+- Le comité doit décider combien de temps il garde les demandes. « Effacer pour toujours » la met dans la corbeille de Baserow, qui se vide seule après trois jours ; dans un Google Sheet, elle reste dans l'historique des versions. Les e-mails et les fichiers Excel déjà exportés restent.
 - Un fichier Excel exporté contient des adresses et des numéros de téléphone : ne le publiez pas.
