@@ -2,7 +2,7 @@
 
 Une demande faite sur le site reçoit un numéro, arrive dans un tableau et part au comité avec son PDF. Le comité suit tout dans `comite.html` et l'exporte vers Excel.
 
-**État actuel : un essai.** Les demandes vont dans Baserow, un tableur en ligne. Un avis le dit au-dessus du formulaire tant que `mode_projet` est à `true` dans `reglages/site.yml`.
+**État actuel : un essai.** Depuis le 29 décembre 2026, les demandes du site en ligne vont dans le Google Sheet du comité. Baserow reste en réserve. Un avis le dit au-dessus du formulaire tant que `mode_projet` est à `true` dans `reglages/site.yml`.
 
 Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""`) : rien n'est enregistré, le formulaire marche sans numéro et `comite.html` montre des demandes inventées.
 
@@ -10,17 +10,17 @@ Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""
 
 - **Le numéro** : `261227-001` est la première demande du 27 décembre 2026. Il figure sur le PDF et dans l'objet de l'e-mail. Un numéro effacé n'est jamais redonné.
 - **Le type** : Riverain, Ancien même place, Ancien autre place, Nouveau. Il est choisi sur le formulaire et peut être corrigé par le comité. La priorité est calculée selon le type et la date de réception : P1/P2 jusqu’au 31 mars ; P3/P4/P5 à partir du 15 avril. Les cas non couverts sont signalés « À arbitrer ».
-- **À faire** : la page s'ouvre sur quatre étapes, avec le nombre de demandes à chacune : choisir une place, demander le paiement, attendre le paiement, confirmer la place. Chaque demande montre le bouton de sa prochaine étape. L'étape se déduit toute seule de la place, du statut et du paiement.
+- **La page** : le menu à gauche range les demandes par étape (place à choisir, paiement à demander, paiement attendu, place à confirmer, terminées). La liste est au milieu, la demande ouverte à droite, avec son avancement et le bouton de la prochaine étape. Sur un téléphone, la demande prend tout l'écran. L'étape se déduit toute seule de la place, du statut et du paiement.
 - **Le statut** : Reçu, Incomplet, À payer, Payé, Placé, Annulé. Les boutons le changent. Pour le corriger à la main : ouvrez la demande, puis « Modifier la demande ». Le changer n’envoie aucun e-mail. Avant « À payer », attribuez une zone, au moins un code valide et un montant ; le serveur contrôle le type, les dimensions, les conflits et les règles de jour.
 - **Demander le paiement** : le bouton montre toujours l'e-mail avant l'envoi. Avec le Google Sheet, « Envoyer » le fait partir. Avec Baserow, tant que Brevo n’est pas réglé, « Ouvrir dans ma messagerie » copie le message, télécharge le PDF et ouvre la messagerie : collez, joignez le PDF, envoyez, puis cliquez sur « C'est envoyé ».
 - **Le PDF est une demande de paiement, pas une facture.** Il porte le numéro de la demande de stand. Une vraie facture a son propre numéro et des mentions légales : voyez avec le comptable.
-- **Retrouver un paiement** : copiez la communication du relevé bancaire dans « Chercher », ouvrez la demande, vérifiez le montant, puis cliquez sur « Paiement reçu ». Avec le Google Sheet, l'onglet Paiements lit aussi le relevé de la banque (CSV). Le site ne voit pas les virements arriver tout seul.
-- **Excel** : dans Demandes, le bouton exporte les demandes affichées. Choisissez une étape ou un type pour n'en exporter qu'une partie.
+- **Retrouver un paiement** : copiez la communication du relevé bancaire dans « Chercher », ouvrez la demande, vérifiez le montant, puis cliquez sur « Noter le paiement reçu ». Avec le Google Sheet, l'onglet Paiements lit aussi le relevé de la banque (CSV). Le site ne voit pas les virements arriver tout seul.
+- **Excel** : au-dessus de la liste, « Filtrer, exporter » exporte les demandes affichées. Choisissez une étape ou un type pour n'en exporter qu'une partie.
 - Les titres des types, statuts et bornes de priorité se changent dans `reglages/reservations.yml`.
 
 ## Emplacements, priorités et prix
 
-La page du comité propose une place à chaque demande de l'étape « Choisir une place ». L'onglet Places montre la carte, pour en choisir une autre. Le calcul classe les demandes par priorité officielle puis par date de réception. Il propose un emplacement individuel disponible qui respecte le type, les dimensions et la règle de jour. Les codes demandés puis les zones souhaitées départagent les places compatibles. Chaque proposition dit si la place ou la zone était demandée.
+La page du comité propose une place à chaque demande de l'étape « Place à choisir ». « Plan des places » permet d'en choisir une autre. Le calcul classe les demandes par priorité officielle puis par date de réception. Il propose un emplacement individuel disponible qui respecte le type, les dimensions et la règle de jour. Les codes demandés puis les zones souhaitées départagent les places compatibles. Chaque proposition dit si la place ou la zone était demandée.
 
 Une réservation d’un jour en circuit est limitée à la zone J. Le chapiteau est réservé aux collectionneurs ; le tarif d’un jour publié couvre le samedi. Les règles ne donnent pas de tarif chapiteau pour le dimanche : le système le signale sans inventer de montant.
 
@@ -159,7 +159,7 @@ Le comité reçoit le PDF en pièce jointe. L'exposant reçoit une confirmation 
 
 ## Utiliser un Google Sheet à la place de Baserow
 
-**Éteint par défaut.** Sans le réglage `BASE_DONNEES`, le site écrit dans Baserow et rien ne change. Avec `BASE_DONNEES` à `sheet`, il écrit dans le Google Sheet.
+**Allumé sur le site en ligne depuis le 29 décembre 2026**, par les réglages de Cloudflare. Sans le réglage `BASE_DONNEES`, le site écrit dans Baserow et rien ne change. Avec `BASE_DONNEES` à `sheet`, il écrit dans le Google Sheet.
 
 ```
 Formulaire du site ── petit programme (Cloudflare) ── script du classeur (Apps Script) ── onglet Demandes

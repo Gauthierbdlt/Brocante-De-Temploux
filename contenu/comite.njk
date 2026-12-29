@@ -17,16 +17,14 @@ eleventyExcludeFromCollections: true
 <body>
 <main class="cadre comite">
   <header class="comite-tete">
+    <img src="images/logo/logo-horizontal.svg" alt="Brocante de Temploux" width="180" height="65">
     <h1>Réservations de stands</h1>
-    <p class="boutons" data-outils hidden>
-      <button class="bouton clair petit" type="button" data-actualiser>Actualiser</button>
-      <button class="bouton clair petit" type="button" data-quitter hidden>Se déconnecter</button>
-    </p>
   </header>
   <noscript><p class="avis">Activez JavaScript pour ouvrir cette page.</p></noscript>
   {% if not reservations.serveur %}<p class="avis">Ces demandes sont inventées, pour essayer la page. Rien n'est enregistré : tout revient au départ quand vous la rechargez.</p>{% endif %}
   <p class="en-cours" data-chargement role="status" hidden>Ouverture des réservations…</p>
   <p class="erreur comite-erreur" role="alert"></p>
+  <p class="boutons" data-reessayer hidden><button class="bouton clair petit" type="button" data-actualiser>Réessayer</button></p>
 
   <form class="formulaire connexion" data-connexion="code" hidden>
     <p>Écrivez votre adresse e-mail. Si elle est dans la liste du comité, vous recevez un code à 6 chiffres.</p>
@@ -53,57 +51,83 @@ eleventyExcludeFromCollections: true
   </form>
 
   <div class="comite-contenu" hidden>
-    <nav class="comite-pages" aria-label="Pages du comité">
-      <a href="#a-faire" data-vue="a-faire">À faire</a>
+    <nav class="comite-menu" aria-label="Pages du comité">
+      <img src="images/logo/logo-horizontal.svg" alt="Brocante de Temploux" width="150" height="54">
       <a href="#demandes" data-vue="demandes">Demandes</a>
-      <a href="#places" data-vue="places">Places</a>
+      <div class="comite-etapes" role="group" aria-label="Demandes à montrer">
+        <button type="button" data-etape="placer"><span>Place à choisir</span><strong>0</strong></button>
+        <button type="button" data-etape="demander"><span>Paiement à demander</span><strong>0</strong></button>
+        <button type="button" data-etape="attendre"><span>Paiement attendu</span><strong>0</strong></button>
+        <button type="button" data-etape="confirmer"><span>Place à confirmer</span><strong>0</strong></button>
+        <button type="button" data-etape="fini"><span>Terminées</span><strong>0</strong></button>
+        <button type="button" data-etape=""><span>Toutes</span><strong>0</strong></button>
+      </div>
+      <a href="#places" data-vue="places">Plan des places</a>
       <a href="#paiements" data-vue="paiements">Paiements</a>
+      <p class="comite-bas">
+        <button type="button" data-ouvre-regles>Règles et prix</button>
+        <button type="button" data-actualiser>Actualiser</button>
+        <button type="button" data-quitter hidden>Se déconnecter</button>
+      </p>
     </nav>
-    <p class="avis" data-compte-absent hidden><strong>Les e-mails de paiement sont bloqués.</strong> Le compte bancaire de la brocante manque encore : écrivez son IBAN dans l'onglet Paramètres du Google Sheet.</p>
 
-    <section data-page="a-faire">
-      <h2 class="cache">À faire</h2>
-      <div class="comite-etapes" role="group" aria-label="Étape à afficher">
-        <button type="button" data-etape="placer"><strong>0</strong><span>Choisir une place</span></button>
-        <button type="button" data-etape="demander"><strong>0</strong><span>Demander le paiement</span></button>
-        <button type="button" data-etape="attendre"><strong>0</strong><span>Attendre le paiement</span></button>
-        <button type="button" data-etape="confirmer"><strong>0</strong><span>Confirmer la place</span></button>
+    <section class="comite-demandes" data-page="demandes">
+      <div class="comite-liste">
+        <h2 data-titre-liste></h2>
+        <p class="compte" role="status"></p>
+        <label class="comite-cherche"><span class="cache">Chercher dans toutes les demandes</span><input type="search" name="cherche" placeholder="Chercher un nom, un numéro…"></label>
+        <details class="comite-plus"><summary>Filtrer, exporter</summary><div class="comite-outils">
+          <label>Année<select name="edition"></select></label>
+          <label>Type<select name="situation"><option value="">Tous</option>{% for code, t in reservations.types %}<option value="{{ code }}">{{ t.titre }}</option>{% endfor %}</select></label>
+          <label>Zone demandée<select name="zone_demandee"><option value="">Toutes</option>{% for lettre, z in plan.zones %}<option value="{{ lettre }}">{{ lettre }}, {{ z.rue }}</option>{% endfor %}</select></label>
+          <label>Ordre<select name="ordre"><option value="priorite">Priorité, puis arrivée</option><option value="date">Plus récentes</option><option value="nom">Nom</option></select></label>
+          <button class="bouton clair petit" type="button" data-exporter>Exporter vers Excel</button>
+        </div></details>
+        <ul data-liste></ul>
+        <p class="vide" hidden></p>
+        <button class="bouton clair petit" type="button" data-suite hidden>Voir les suivantes</button>
       </div>
-      <p class="comite-aide" data-aide-etape></p>
-      <ul class="comite-cartes" data-cartes></ul>
-      <button class="bouton clair" type="button" data-suite hidden>Voir les suivantes</button>
-      <details class="comite-regles"><summary>Les règles de priorité, de placement et de prix</summary><ul><li>Priorité : riverains P1 puis anciens qui gardent leur place P2 jusqu’au 31 mars ; à partir du 15 avril, anciens qui changent P3, nouveaux sur deux jours P4, nouveaux sur un jour P5. Les autres cas sont signalés « À arbitrer ».</li><li>Une réservation d’un jour en circuit va dans J. Le chapiteau est réservé aux collectionneurs ; le tarif d’un jour y est publié pour le samedi seulement. Aucun tarif chapiteau d’un jour le dimanche n’a été fourni.</li><li>Une proposition en circuit doit couvrir la largeur et la profondeur demandées. Sous chapiteau, la capacité et le tarif se calculent en mètres de table ; la profondeur n’est pas utilisée.</li><li>Les emplacements précis et les zones demandées servent à départager les emplacements compatibles. Ils ne remplacent pas les règles obligatoires.</li><li>Circuit : samedi 7 h–19 h ou dimanche 7 h–18 h, 5,50 €/m² pour un jour ; samedi 7 h–dimanche 18 h, 9,50 €/m² pour deux jours. Calcul : façade × profondeur × tarif ; arrondi au centime. Le prix est identique dans toutes les zones.</li><li>Chapiteau : réservé aux collectionneurs. Samedi 7 h–22 h, 10 €/mètre de table pour un jour ; samedi 7 h–dimanche 18 h, 18 €/mètre de table pour deux jours.</li><li>Le registre ne décrit pas les voisinages entre adresses : deux places ne sont proposées ensemble qu’après vérification manuelle de leur contiguïté sur la carte.</li></ul><details><summary>Autres règles de fonctionnement</summary><ul><li>La brocante n’est pas une braderie. Pas de marchandise neuve, sauf bande dessinée ; pas d’artisanat, de bijoux fantaisie, de vêtements, de militaria, de fonds de magasin sauf objets de brocante ou de collection. Boissons et nourriture sont réservées à l’organisation.</li><li>Accès au circuit interdit avant le vendredi 18 h. Installation possible à partir de 18 h, sans vente le vendredi. Brocante samedi 7 h–dimanche 18 h. Les exposants du samedi seul libèrent leur place entre 19 h et 20 h, sauf sous chapiteau où le tarif d’un jour couvre jusqu’à 22 h. Le comité demande aux exposants de rester au moins jusqu’à 22 h le samedi et les invite à occuper leur place jusqu’au dimanche 18 h.</li><li>Les exposants respectent les propriétés devant lesquelles leurs places sont attribuées. Les contrôles sont prévus par l’organisation.</li><li>Le formulaire ne contrôle pas automatiquement les marchandises ni l’occupation des propriétés : le comité vérifie ces points.</li></ul></details></details>
+
+      <article class="comite-fiche" data-fiche aria-labelledby="fiche-titre">
+        <button class="comite-retour" type="button" data-retour>Retour à la liste</button>
+        <div data-fiche-vide class="comite-vide"><p>Choisissez une demande dans la liste.</p></div>
+        <div data-fiche-pleine>
+          <header><h2 id="fiche-titre" tabindex="-1"></h2><p data-sous-titre></p></header>
+          <ol class="comite-chemin" data-chemin aria-label="Avancement"></ol>
+          <div class="fiche-suite" data-suite-fiche></div>
+          <p class="erreur" role="alert"></p>
+          <div data-details></div>
+          <details class="comite-modifier"><summary>Modifier la demande</summary>
+        <form class="formulaire" data-suivi>
+          <div class="champ moitie"><label for="f-situation">Type</label><select id="f-situation" name="situation">{% for code, t in reservations.types %}<option value="{{ code }}">{{ t.titre }}</option>{% endfor %}</select></div>
+          <div class="champ moitie"><label for="f-statut">Statut</label><select id="f-statut" name="statut">{% for code, titre in reservations.statuts %}<option value="{{ code }}">{{ titre }}</option>{% endfor %}</select></div>
+          <div class="champ"><label for="f-montant">Montant à payer, en euros</label><input id="f-montant" name="montant" type="number" min="0" max="99999" step="0.01" inputmode="decimal" aria-describedby="estime"><p class="aide" id="estime"></p></div>
+          <div class="champ"><label for="f-note">Note du comité, invisible pour l'exposant</label><textarea id="f-note" name="note" rows="3" maxlength="2000"></textarea></div>
+          <button class="bouton" type="submit">Enregistrer</button>
+        </form>
+        <p class="boutons fiche-autres">
+          <button class="lien-efface" type="button" data-liberer>Retirer la place</button>
+          <button class="lien-efface" type="button" data-annuler-recu>Effacer le paiement noté</button>
+          <button class="lien-efface" type="button" data-pdf>Télécharger le formulaire en PDF</button>
+          <button class="lien-efface" type="button" data-annuler-demande>Annuler la demande</button>
+          <button class="lien-efface" type="button" data-supprimer>Effacer pour toujours</button>
+        </p>
+          </details>
+        </div>
+      </article>
     </section>
 
-    <section data-page="demandes" hidden>
-      <div class="comite-barre"><h2>Toutes les demandes</h2><button class="bouton clair petit" type="button" data-exporter>Exporter vers Excel</button></div>
-      <div class="comite-outils">
-        <label>Chercher<input type="search" name="cherche" placeholder="Nom, numéro, place, communication…"></label>
-        <label>Étape<select name="etape"><option value="">Toutes</option></select></label>
-        <label>Année<select name="edition"></select></label>
-      </div>
-      <details class="comite-plus"><summary>Plus de filtres</summary><div class="comite-outils">
-        <label>Type<select name="situation"><option value="">Tous</option>{% for code, t in reservations.types %}<option value="{{ code }}">{{ t.titre }}</option>{% endfor %}</select></label>
-        <label>Zone demandée<select name="zone_demandee"><option value="">Toutes</option>{% for lettre, z in plan.zones %}<option value="{{ lettre }}">{{ lettre }}, {{ z.rue }}</option>{% endfor %}</select></label>
-        <label>Ordre<select name="ordre"><option value="priorite">Priorité, puis arrivée</option><option value="date">Plus récentes</option><option value="nom">Nom</option></select></label>
-      </div></details>
-      <p class="compte" role="status"></p>
-      <div class="cadre-demandes" tabindex="0" role="region" aria-label="Liste des demandes"><table>
-        <thead><tr><th>Exposant</th><th>Stand</th><th>Place</th><th>Montant</th><th>Étape</th></tr></thead><tbody data-liste></tbody>
-      </table></div>
-      <p class="vide" hidden>Aucune demande ne correspond.</p>
-    </section>
-
-    <section data-page="places" hidden>
-      <h2>Places</h2>
+    <section class="comite-places" data-page="places" hidden>
       <div class="comite-choix">
+        <h2>Plan des places</h2>
         <label for="demande-a-attribuer">Demande à placer<select id="demande-a-attribuer" data-choisir-demande><option value="">Choisir une demande…</option></select></label>
         <p data-attribution-etat role="status"></p>
-        <p class="boutons" data-recommandations></p>
+        <div class="comite-suggestions" data-recommandations></div>
         <label class="attribution-contiguite" data-contiguite-wrap hidden><input type="checkbox" data-confirmer-contiguite> J'ai vérifié que ces places sont côte à côte.</label>
         <button class="bouton" type="button" data-valider-attribution disabled>Attribuer cette place</button>
+        <p class="comite-legende"><span class="libre">Libre</span><span class="recommande">Convient</span><span class="selectionne">Choisie</span><span class="occupe">Occupée</span></p>
       </div>
-      <p class="comite-legende"><span class="libre">Libre</span><span class="recommande">Convient à la demande</span><span class="selectionne">Choisie</span><span class="occupe">Occupée</span></p>
+      <div class="comite-carte">
       {% set f = plan_fond %}
       <div class="plan attribution-plan"><div class="plan-carte"><div class="plan-vue" tabindex="0" role="region" aria-label="Plan interactif des emplacements">
           <svg viewBox="{{ f.cadre | join(' ') }}" role="group" aria-label="Plan des zones">
@@ -114,49 +138,50 @@ eleventyExcludeFromCollections: true
             {% for z, c in f.circuits %}{% set xy = [c.latitude, c.longitude] | surPlan(f.origine) %}<g class="lettre teinte-{{ plan.zones[z].couleur }}" transform="translate({{ xy[0] }} {{ xy[1] }})"><rect x="-32" y="-32" width="64" height="64" rx="18"/><text dy=".36em">{{ z }}</text></g>{% endfor %}
             <g class="attribution-emplacements" aria-label="Emplacements"></g>
           </svg></div></div></div>
-      <details class="comite-plus"><summary>Liste des places (<span data-nombre-places></span>)</summary><div class="cadre-demandes"><table>
-        <thead><tr><th>Place</th><th>Adresse</th><th>Taille</th><th>Occupée par</th></tr></thead><tbody data-inventaire></tbody>
-      </table></div></details>
+      <details class="comite-plus"><summary>Liste des places (<span data-nombre-places></span>)</summary><table class="comite-table">
+        <thead><tr><th>Place</th><th>Adresse</th><th>Occupée par</th></tr></thead><tbody data-inventaire></tbody>
+      </table></details>
+      </div>
     </section>
 
-    <section data-page="paiements" hidden>
+    <section class="comite-paiements" data-page="paiements" hidden>
       <h2>Paiements</h2>
+      <p class="avis" data-compte-absent hidden><strong>Les e-mails de paiement sont bloqués.</strong> Le compte bancaire de la brocante manque encore : écrivez son IBAN dans l'onglet Paramètres du Google Sheet.</p>
       <dl class="comite-totaux"><div><dt>Reçu</dt><dd data-total="recu"></dd></div><div><dt>Encore à recevoir</dt><dd data-total="reste"></dd></div></dl>
       <section data-releve hidden>
         <h3>Relevé de la banque</h3>
         <p>Téléchargez les opérations sur le site de la banque, au format CSV. La page reconnaît les paiements grâce à la communication.</p>
         <p class="boutons"><label class="bouton clair"><input class="cache" type="file" accept=".csv,.txt" data-fichier-releve>Choisir le fichier du relevé</label></p>
         <pre class="comite-bilan" data-bilan role="status" hidden></pre>
-        <div data-a-classer hidden><h3>Opérations à vérifier</h3><p>La page n'est pas sûre de ces virements. Choisissez la demande qu'ils paient. Pour une autre recette, classez-la dans le Journal du Google Sheet.</p><ul class="comite-cartes" data-operations></ul></div>
+        <div data-a-classer hidden><h3>Virements à vérifier</h3><p>La page n'est pas sûre de ces virements. Choisissez la demande qu'ils paient. Pour une autre recette, classez-la dans le Journal du Google Sheet.</p><ul class="comite-operations" data-operations></ul></div>
       </section>
       <h3>Exposants</h3>
-      <div class="cadre-demandes" tabindex="0" role="region" aria-label="Paiements par exposant"><table>
-        <thead><tr><th>Exposant</th><th>Place</th><th>Montant</th><th>État</th></tr></thead><tbody data-paiements></tbody>
-      </table></div>
+      <table class="comite-table">
+        <thead><tr><th>Exposant</th><th>Montant</th><th>Où ça en est</th></tr></thead><tbody data-paiements></tbody>
+      </table>
     </section>
   </div>
 
-  <dialog class="fiche-demande" data-fiche aria-labelledby="fiche-titre">
-    <header><div><h2 id="fiche-titre"></h2><p data-sous-titre></p></div><button class="rond" type="button" data-ferme aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></header>
-    <div class="fiche-suite" data-suite-fiche></div>
-    <dl></dl>
-    <details><summary>Modifier la demande</summary>
-      <form class="formulaire" data-suivi>
-        <div class="champ moitie"><label for="f-situation">Type</label><select id="f-situation" name="situation">{% for code, t in reservations.types %}<option value="{{ code }}">{{ t.titre }}</option>{% endfor %}</select></div>
-        <div class="champ moitie"><label for="f-statut">Statut</label><select id="f-statut" name="statut">{% for code, titre in reservations.statuts %}<option value="{{ code }}">{{ titre }}</option>{% endfor %}</select></div>
-        <div class="champ"><label for="f-montant">Montant à payer, en euros</label><input id="f-montant" name="montant" type="number" min="0" max="99999" step="0.01" inputmode="decimal" aria-describedby="estime"><p class="aide" id="estime"></p></div>
-        <div class="champ"><label for="f-note">Note du comité, invisible pour l'exposant</label><textarea id="f-note" name="note" rows="3" maxlength="2000"></textarea></div>
-        <button class="bouton" type="submit">Enregistrer</button>
-      </form>
-      <p class="boutons fiche-autres">
-        <button class="lien-efface" type="button" data-liberer>Retirer la place</button>
-        <button class="lien-efface" type="button" data-annuler-recu>Effacer le paiement noté</button>
-        <button class="lien-efface" type="button" data-pdf>Télécharger le formulaire en PDF</button>
-        <button class="lien-efface" type="button" data-annuler-demande>Annuler la demande</button>
-        <button class="lien-efface" type="button" data-supprimer>Effacer pour toujours</button>
-      </p>
-    </details>
-    <p class="erreur" role="alert"></p>
+  <dialog class="fiche-demande comite-regles" data-regles aria-labelledby="regles-titre">
+    <header><h2 id="regles-titre">Règles et prix</h2><button class="rond" type="button" data-ferme aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></header>
+    <h3>Qui passe en premier</h3>
+    <table class="comite-table"><thead><tr><th>Priorité</th><th>Exposant</th><th>Demande reçue</th></tr></thead><tbody>
+      <tr><td>1</td><td>Riverain</td><td rowspan="2">Jusqu'au 31 mars</td></tr><tr><td>2</td><td>Ancien qui garde sa place</td></tr>
+      <tr><td>3</td><td>Ancien qui change de place</td><td rowspan="3">À partir du 15 avril</td></tr><tr><td>4</td><td>Nouveau, deux jours</td></tr><tr><td>5</td><td>Nouveau, un jour</td></tr>
+    </tbody></table>
+    <p>Les autres cas sont signalés « À arbitrer ».</p>
+    <h3>Prix</h3>
+    <table class="comite-table"><thead><tr><th>Où</th><th>Un jour</th><th>Deux jours</th></tr></thead><tbody>
+      <tr><td>Dans la rue, par m²</td><td>{{ site.prix.un_jour | nombre("fr") }} €<small>samedi 7 h à 19 h, ou dimanche 7 h à 18 h</small></td><td>{{ site.prix.deux_jours | nombre("fr") }} €<small>samedi 7 h à dimanche 18 h</small></td></tr>
+      <tr><td>Chapiteau, par mètre de table</td><td>{{ site.prix.chapiteau_un_jour | nombre("fr") }} €<small>samedi 7 h à 22 h</small></td><td>{{ site.prix.chapiteau_deux_jours | nombre("fr") }} €<small>samedi 7 h à dimanche 18 h</small></td></tr>
+    </tbody></table>
+    <p>Dans la rue : façade × profondeur × prix. Le prix est le même dans toutes les zones. Aucun prix n'existe pour le dimanche seul sous chapiteau.</p>
+    <h3>Où placer</h3>
+    <ul><li>Un stand d'un seul jour va dans la zone J.</li><li>Le chapiteau est réservé aux collectionneurs. Sa place se calcule en mètres de table, sans la profondeur.</li><li>Dans la rue, la place doit couvrir la largeur et la profondeur demandées.</li><li>Les places et les zones demandées servent à choisir entre plusieurs places qui conviennent.</li><li>La page ne sait pas quelles places se touchent : vérifiez-le sur le plan avant d'en attribuer deux.</li></ul>
+    <h3>Installation</h3>
+    <ul><li>Accès au circuit à partir du vendredi 18 h, sans vente le vendredi.</li><li>Les exposants du samedi seul libèrent leur place entre 19 h et 20 h, sauf sous chapiteau, où ils restent jusqu'à 22 h.</li><li>Le comité demande de rester au moins jusqu'à 22 h le samedi, et invite à rester jusqu'au dimanche 18 h.</li></ul>
+    <h3>Ce que le comité vérifie lui-même</h3>
+    <ul><li>La brocante n'est pas une braderie. Pas de marchandise neuve, sauf la bande dessinée.</li><li>Pas d'artisanat, de bijoux fantaisie, de vêtements ni de militaria. Pas de fonds de magasin, sauf objets de brocante ou de collection.</li><li>Boissons et nourriture sont réservées à l'organisation.</li><li>Les exposants respectent les propriétés devant lesquelles ils s'installent.</li></ul>
   </dialog>
 
   <dialog class="fiche-demande" data-courrier aria-labelledby="courrier-titre">
@@ -182,7 +207,7 @@ eleventyExcludeFromCollections: true
       <p class="erreur" role="alert"></p>
     </form>
   </dialog>
-  <p class="comite-message" role="status" hidden></p>
+  <p class="comite-message" role="status" hidden><span></span> <button type="button" data-voir hidden>Voir</button></p>
 </main>
 {% set m = paiement.message %}{% set p = paiement %}{% set essai = paiement.compte | compteEssai %}
 {% for langue in ["fr", "en", "nl"] %}<template data-mail="{{ langue }}">{% include "mail-paiement.njk" %}</template>
