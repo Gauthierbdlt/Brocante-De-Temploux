@@ -1,0 +1,104 @@
+/* Page administration.html. Se charge après comite.css, dont elle reprend le menu, les boutons et les tableaux. */
+.admin-droite { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.admin-droite > .comite-page { flex: 1; min-height: 0; }
+.admin-droite > .comite-page:focus { outline: 0; }
+.comite-page.large > * { max-width: none; }
+.admin-essai { flex: none; padding: 10px clamp(20px, 4vw, 48px); background: #fff3cd; color: var(--encre); }
+.admin-barre { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px clamp(20px, 4vw, 48px); border-top: 1px solid var(--bord); background: var(--fond); color: var(--encre); font-weight: 600; }
+.admin-barre .boutons { margin: 0; }
+.page-admin .comite-bas { display: grid; gap: 2px; }
+
+.admin-choix button { grid-template-columns: minmax(0, 1fr) auto; padding-left: 0; }
+.admin-suite { margin-top: 28px; }
+.admin-champs { max-width: 640px; gap: 22px; margin-top: 20px; }
+.admin-champs + .admin-champs { margin-top: 36px; }
+.admin-champs .aide { margin-top: 6px; }
+.admin-etiquette, .admin-groupe legend { display: block; color: var(--encre); font-weight: 600; }
+.page-admin .champ :is(input:not([type=checkbox]), select, textarea) { margin-top: 6px; min-height: 46px; padding: 9px 12px; }
+.page-admin .champ textarea, #corps { line-height: 1.5; }
+.admin-langues details { margin-top: 8px; }
+.admin-langues details .champ { margin-top: 14px; }
+.admin-langues summary, .admin-reste > summary { min-height: 36px; padding: 6px 0; color: var(--rouge-fonce); cursor: pointer; }
+.admin-reste { margin-top: 36px; }
+.admin-groupe { min-width: 0; margin: 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--trait); }
+.admin-groupe legend { float: left; width: 100%; margin-bottom: 12px; padding: 0; font-size: 1.125rem; }
+.admin-groupe legend ~ * { clear: both; }
+.admin-groupe > .champ + .champ { margin-top: 16px; }
+.admin-groupe .admin-groupe legend { font-size: 1rem; }
+
+.admin-image img { max-width: 260px; max-height: 260px; margin: 8px 0 12px; border: 1px solid var(--trait); border-radius: var(--rond-petit); object-fit: contain; }
+.admin-apercu { max-height: 240px; margin-inline: auto; }
+.admin-fichier { margin: 16px 0 8px; }
+.admin-fichier label:focus-within, .admin-outils label:focus-within { outline: 3px solid #2264c9; outline-offset: 3px; }
+[data-choix-image] h3 { margin: 28px 0 12px; }
+.admin-vignettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.admin-vignettes button { width: 100%; padding: 0; border: 1px solid var(--trait); border-radius: var(--rond-petit); background: var(--doux); cursor: pointer; overflow: hidden; }
+.admin-vignettes button:hover { border-color: var(--encre); }
+.admin-vignettes img { width: 100%; height: 96px; object-fit: cover; }
+.admin-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 28px 20px; margin-top: 16px; }
+.admin-images li { display: flex; flex-direction: column; align-items: start; gap: 8px; }
+.admin-images img { width: 100%; height: 150px; border: 1px solid var(--trait); border-radius: var(--rond-petit); background: var(--doux); object-fit: contain; }
+.admin-images p { flex: 1; color: var(--encre); line-height: 1.35; }
+
+.admin-liste { margin-top: 16px; border-top: 1px solid var(--trait); }
+.admin-liste > li { border-bottom: 1px solid var(--trait); }
+.admin-liste > li > details > summary { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 8px 28px 8px 0; list-style: none; cursor: pointer; background: linear-gradient(currentColor, currentColor) right 6px center / 12px 2px no-repeat, linear-gradient(currentColor, currentColor) right 11px center / 2px 12px no-repeat; }
+.admin-liste > li > details[open] > summary { background: linear-gradient(currentColor, currentColor) right 6px center / 12px 2px no-repeat; }
+.admin-liste summary::-webkit-details-marker { display: none; }
+.admin-liste summary:hover strong { text-decoration: underline; }
+.admin-liste summary img { flex: none; width: 60px; height: 60px; border-radius: 3px; background: var(--doux); object-fit: cover; }
+.admin-liste summary strong, .admin-liste summary small { display: block; overflow-wrap: anywhere; }
+.admin-liste .formulaire { padding: 4px 0 28px; }
+.admin-dates { max-width: 640px; }
+.admin-dates li { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; padding: 16px 0; border-bottom: 1px solid var(--trait); }
+.admin-dates strong { grid-column: 1 / -1; }
+.admin-dates label { color: var(--encre); }
+
+.admin-colonnes { columns: 3 230px; column-gap: 40px; margin-top: 8px; }
+.admin-colonnes section { break-inside: avoid; padding-bottom: 28px; }
+.comite .admin-colonnes section h3 { margin-top: 0; }
+.admin-points button { width: 100%; min-height: 44px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--trait); background: none; color: var(--encre); font: inherit; text-align: left; cursor: pointer; }
+.admin-points button:hover { text-decoration: underline; }
+.comite-retour.admin-retour { display: block; }
+.admin-onglets { display: flex; gap: 24px; margin: 16px 0 12px; border-bottom: 1px solid var(--trait); }
+.admin-onglets button { min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--texte); font: inherit; font-weight: 600; cursor: pointer; }
+.admin-onglets [aria-current] { border-color: var(--rouge); color: var(--encre); }
+.admin-editeur { margin-top: 36px; }
+.admin-outils { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.admin-outils[hidden] { display: none; }
+#corps { display: block; width: 100%; padding: 16px; border: 1px solid var(--bord); border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; resize: vertical; }
+.admin-page { display: block; width: 100%; height: 560px; margin-top: 12px; border: 1px solid var(--bord); border-radius: var(--rond-petit); background: #fff; }
+.admin-page[hidden], #corps[hidden] { display: none; }
+.admin-soucis { padding-left: 22px; list-style: disc; color: var(--encre); }
+.admin-soucis li + li { margin-top: 8px; }
+
+.admin-plan { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 32px; margin-top: 16px; align-items: start; }
+.admin-panneau { display: grid; gap: 16px; }
+.admin-consigne { padding: 12px 16px; border-left: 3px solid var(--rouge); background: var(--doux); color: var(--encre); font-weight: 600; }
+.admin-carte { position: sticky; top: 0; border-radius: var(--rond); background: #eaf3df; overflow: hidden; }
+.admin-carte svg { display: block; width: 100%; height: auto; max-height: 76vh; cursor: grab; touch-action: none; user-select: none; }
+.admin-carte svg:focus-visible { outline-offset: -4px; }
+.admin-carte svg.pose { cursor: crosshair; }
+.admin-carte .repere { cursor: move; }
+.admin-carte .lettre rect { fill: var(--teinte); stroke: #fff; stroke-width: 5; }
+.admin-carte .lettre text { fill: var(--sur-teinte); font: 750 42px Texte, sans-serif; text-anchor: middle; }
+.admin-carte .choisi :is(rect, circle) { stroke: var(--encre); stroke-width: 9; }
+.admin-carte .ligne { fill: none; stroke: var(--encre); stroke-width: 12; pointer-events: none; }
+.admin-carte .coin { fill: #fff; stroke: var(--encre); stroke-width: 6; pointer-events: none; }
+.admin-carte .plan-outils .rond { font-size: 1.4rem; line-height: 1; }
+
+@media (max-width: 899px) {
+  .page-admin .comite-contenu { padding-bottom: 0; }
+  .page-admin .comite-menu { flex-wrap: nowrap; overflow-x: auto; }
+  .page-admin .comite-menu a { flex: none; }
+  .page-admin .comite-bas { position: static; display: flex; flex: none; gap: 8px; }
+  .page-admin .comite-bas button { flex: none; }
+  .admin-barre { position: sticky; bottom: 0; z-index: 15; }
+  .admin-plan { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .admin-carte { position: relative; grid-row: 1; }
+}
+@media (max-width: 560px) { .admin-dates li { grid-template-columns: 1fr; } }
+.comite-message[hidden] { display: none; }
+.comite-page > .aide { margin-top: 8px; }
+.comite-page > .aide + .comite-taches { margin-top: 20px; }
+[data-question-contenu] p + ul { margin-top: -8px; }

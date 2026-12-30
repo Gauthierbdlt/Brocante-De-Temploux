@@ -14,4 +14,12 @@ SUMMARY:{{ edition.numero }}e {{ site.nom }}
 LOCATION:Temploux\, 5020 Namur\, Belgique
 URL:{{ site.adresse_web }}
 END:VEVENT
-END:VCALENDAR
+{% for e in evenements %}BEGIN:VEVENT
+UID:evenement-{{ loop.index }}-{{ e.date | iso }}@temploux.be
+DTSTAMP:{{ e.date | iso | replace("-", "") }}T000000Z
+{% if e.debut %}DTSTART:{{ e.date | heureUtc(e.debut) }}{% if e.fin %}
+DTEND:{{ e.date | heureUtc(e.fin) }}{% endif %}{% else %}DTSTART;VALUE=DATE:{{ e.date | iso | replace("-", "") }}{% endif %}
+SUMMARY:{{ e.titre.fr | texteIcs | safe }}
+{% if e.lieu %}LOCATION:{{ e.lieu | texteIcs | safe }}
+{% endif %}END:VEVENT
+{% endfor %}END:VCALENDAR

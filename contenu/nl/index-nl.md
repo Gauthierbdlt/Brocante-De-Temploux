@@ -2,7 +2,7 @@
 cle: index
 layout: accueil.njk
 titre: Home
-titre_onglet: "Brocante de Temploux, 21 & 22 augustus 2027: 6 km kramen in een heel dorp"
+titre_onglet: "Brocante de Temploux, {dates}: 6 km kramen in een heel dorp"
 description: De grootste brocante van België, in het derde weekend van augustus in Temploux bij Namen. Een circuit van 6 km, 750 exposanten, 900 vrijwilligers, gratis toegang.
 accroche: Welkom op de grootste zolder van België.
 intro: Zes kilometer kramen in de dorpsstraten, met 750 exposanten en 900 vrijwilligers om u te verwelkomen.
@@ -34,6 +34,7 @@ chine:
   - { image: photos/62.jpg, titre: Verzamelingen }
 chine_lien: Alle foto's bekijken
 programme_titre: Tussen twee kramen door
+humains_photo: village/dscf0093.jpg
 humains_titre: 900 vrijwilligers, en alles keert terug naar het dorp
 humains_texte: Een speelplein, sportvelden, twee sporthallen, steun voor verenigingen van hier en voor wie de zwaksten helpt. Dat is wat er met uw twee dagen in Temploux gebeurt.
 humains_lien: Waar het geld naartoe gaat

@@ -3,7 +3,7 @@
  "origine": {
   "latitude": 50.4835,
   "longitude": 4.749,
-  "mx": 70833.0,
+  "mx": 70833,
   "my": 111200
  },
  "cadre": [
@@ -235,31 +235,31 @@
    "longueur": 560,
    "latitude": 50.486175,
    "longitude": 4.751788
-},
+  },
   "B": {
    "trace": "M-800 -73L-369 -126L-69 -216",
    "longueur": 750,
    "latitude": 50.484567,
    "longitude": 4.742943
-},
+  },
   "C": {
    "trace": "M156 -9L181 -32L229 -82L366 -177L382 -194L467 -385",
    "longueur": 500,
    "latitude": 50.484995,
    "longitude": 4.753949
-},
+  },
   "D": {
    "trace": "M-130 238L-9 146L90 55L105 39",
    "longueur": 310,
    "latitude": 50.4822,
    "longitude": 4.748896
-},
+  },
   "E": {
    "trace": "M-493 418L-479 415L-133 240",
    "longueur": 400,
    "latitude": 50.480526,
    "longitude": 4.74459
-},
+  },
   "F": {
    "trace": "M-69 -216L-47 -161L-41 -142L-30 -120L52 -9L59 -4L74 2",
    "longueur": 270,
@@ -296,7 +296,7 @@
    "latitude": 50.485152,
    "longitude": 4.756484
   },
-   "CH": {
+  "CH": {
    "trace": "M105 39L88 11L94 5L125 4L146 0L156 -9",
    "latitude": 50.483986,
    "longitude": 4.750581

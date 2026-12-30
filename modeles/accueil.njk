@@ -43,6 +43,7 @@
 
 <section class="fond-doux">
   <div class="cadre">
+    {% include "blocs/agenda.njk" %}
     <h2>{{ programme_titre }}</h2>
     {% if not edition.programme_confirme %}<p class="avis">{{ textes.programme_passe | tr(lang) }} {{ edition.programme_affiche }}{% if lang == "fr" %}.{% endif %} {{ textes.programme_attente | tr(lang) }}</p>{% endif %}
     {% set cartes = ("programme" | trouver(lang, pages)).data.cartes %}
@@ -51,7 +52,7 @@
 </section>
 
 <section class="humains">
-  <img src="images/village/dscf0093.jpg" alt="{{ ('buts' | trouver(lang, pages)).data.image_texte }}">
+  <img src="images/{{ humains_photo }}" alt="{{ ('buts' | trouver(lang, pages)).data.image_texte }}">
   <div class="humains-texte">
     <h2>{{ humains_titre }}</h2>
     <p>{{ humains_texte }}</p>

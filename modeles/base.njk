@@ -6,7 +6,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% if cle == "index" %}{{ titre_onglet }}{% else %}{{ titre }} | {{ site.nom }}{% endif %}</title>
+  <title>{% if cle == "index" %}{{ titre_onglet | completer(edition, lang) }}{% else %}{{ titre }} | {{ site.nom }}{% endif %}</title>
   <meta name="description" content="{{ description or intro }}">
   <meta name="theme-color" content="{% if cle == 'index' %}#bfe4f6{% else %}#ffffff{% endif %}">
   {% if site.mode_projet %}<meta name="robots" content="noindex">{% endif %}
@@ -15,7 +15,7 @@
   {% endfor %}<link rel="alternate" hreflang="x-default" href="{{ site.adresse_web }}{{ cle | lien('fr', pages) }}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ site.nom }}">
-  <meta property="og:title" content="{{ titre_onglet or titre }}">
+  <meta property="og:title" content="{{ (titre_onglet or titre) | completer(edition, lang) }}">
   <meta property="og:description" content="{{ description or intro }}">
   <meta property="og:url" content="{{ site.adresse_web }}{{ url_page }}">
   <meta property="og:image" content="{{ site.adresse_web }}images/{{ image if image and '.svg' not in image else 'photos/3.jpg' }}">
@@ -38,6 +38,8 @@
 <body class="page-{{ cle }}">
   <a class="evitement" href="#contenu">{{ t.aller_contenu | tr(lang) }}</a>
   {% if site.mode_projet %}<aside class="bandeau-projet">{{ t.projet | tr(lang) }} <a href="{{ site.site_officiel }}">temploux.be/brocante</a></aside>{% endif %}
+
+  {% if annonce.active and annonce.texte.fr %}<aside class="annonce"{% if annonce.jusqu_au %} data-jusqu="{{ annonce.jusqu_au | iso }}"{% endif %}><p>{{ annonce.texte | tr(lang) }}{% if annonce.lien %} <a href="{{ annonce.lien }}">{{ t.en_savoir_plus | tr(lang) }}</a>{% endif %}</p></aside>{% endif %}
 
   <header class="entete">
     <a class="marque" href="{{ 'index' | lien(lang, pages) }}">

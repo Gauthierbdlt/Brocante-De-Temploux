@@ -8,6 +8,7 @@
   </header>
   {% if image %}<figure class="photo-tete{% if image_entiere %} entiere{% endif %}{% if ".svg" in image %} dessin{% endif %}"><img src="images/{{ image }}" alt="{{ image_texte }}" fetchpriority="high"></figure>{% endif %}
   {% if programme and not edition.programme_confirme %}<p class="avis">{{ textes.programme_passe | tr(lang) }} {{ edition.programme_affiche }}{% if lang == "fr" %}.{% endif %} {{ textes.programme_attente | tr(lang) }}</p>{% endif %}
+  {% if cle == "programme" %}{% include "blocs/agenda.njk" %}{% endif %}
   {% for bloc in blocs_avant %}{% include "blocs/" + bloc + ".njk" %}{% endfor %}
   {% if content | texteBrut %}<div class="texte">{{ content | safe }}</div>{% endif %}
   {% for bloc in blocs %}{% include "blocs/" + bloc + ".njk" %}{% endfor %}

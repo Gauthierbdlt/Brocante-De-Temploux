@@ -35,6 +35,8 @@ programme_attente:
   en: "edition. The next one will be published here as soon as it is known."
   nl: ". Het volgende verschijnt hier zodra het bekend is."
 agenda: { fr: Ajouter à mon agenda, en: Add to my calendar, nl: In mijn agenda zetten }
+evenements: { fr: Agenda, en: "What's on", nl: Agenda }
+en_savoir_plus: { fr: En savoir plus, en: Read more, nl: Meer weten }
 prochaines: { fr: Les prochaines brocantes, en: The next flea markets, nl: De volgende brocantes }
 prochaines_intro:
   fr: "Toujours le troisième week-end d'août. Vous pouvez déjà réserver vos étés."

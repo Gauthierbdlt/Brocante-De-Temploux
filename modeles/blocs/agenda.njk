@@ -1,0 +1,6 @@
+{% if evenements.length %}<section class="agenda">
+  <h2>{{ textes.evenements | tr(lang) }}</h2>
+  <ul>
+    {% for e in evenements | parDate %}<li data-jusqu="{{ e.date | iso }}">{% if e.image %}<img src="images/{{ e.image }}" alt="">{% endif %}<div><p class="moment">{{ e.date | jourLong(lang) }}{% if e.debut %}, {{ e.debut | heure(lang) }}{% if e.fin %} – {{ e.fin | heure(lang) }}{% endif %}{% endif %}</p><h3>{{ e.titre | tr(lang) }}</h3>{% if e.lieu %}<p>{{ e.lieu }}</p>{% endif %}{% if e.texte %}{{ e.texte | tr(lang) | paragraphes | safe }}{% endif %}{% if e.lien %}<p><a href="{{ e.lien }}">{{ textes.en_savoir_plus | tr(lang) }}</a></p>{% endif %}</div></li>{% endfor %}
+  </ul>
+</section>{% endif %}

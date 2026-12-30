@@ -1,12 +1,16 @@
 # Site de la Brocante de Temploux
 
-Le site se modifie en changeant des fichiers texte. Pas besoin de savoir programmer.
+**Le plus simple : la page `administration.html`.** Elle change les dates, évènements, textes, images, affiches et le plan avec des champs et des boutons. Voir [ADMINISTRATION.md](ADMINISTRATION.md).
+
+Le site se modifie aussi en changeant des fichiers texte, comme expliqué ci-dessous. Pas besoin de savoir programmer.
 
 ## Je veux changer…
 
 | Quoi | Quel fichier |
 |---|---|
 | **Les dates et le numéro de l'édition** | `reglages/edition.yml` |
+| Les évènements de l'agenda | `reglages/evenements.yml` |
+| L'annonce en haut des pages | `reglages/annonce.yml` |
 | Le texte d'une page en français | `contenu/fr/` puis le fichier de la page |
 | La même page en anglais ou en néerlandais | `contenu/en/` ou `contenu/nl/` |
 | L'adresse, le téléphone, les e-mails, les prix du calculateur | `reglages/site.yml` |

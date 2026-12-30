@@ -1,0 +1,4 @@
+# LES ÉVÈNEMENTS, affichés sur la page Programme et sur l'accueil. Un évènement passé disparaît tout seul.
+# Exemple : - { date: 2027-05-01, debut: "10:00", fin: "17:00", titre: { fr: "Bourse aux jouets" }, lieu: "Salle des fêtes" }
+# Le plus simple est de passer par administration.html.
+[]
