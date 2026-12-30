@@ -4,8 +4,8 @@ titre: Brick Mania
 intro: An exhibition around the famous Danish brick, as part of the Temploux Flea Market.
 description: Brick Mania in Temploux, over 1,000 m² of LEGO creations with the BeLUG club. Sports centre, free entry.
 programme: true
-image: dessins/briques.svg
-image_texte: "Drawing: Temploux built in bricks, with its church, a red Beetle and a flea market stand"
+image: brick-mania/image1.jpg
+image_texte: "Visitors around the creations at the Temploux sports centre"
 blocs: [galerie]
 galerie_titre: They built it all themselves
 galerie_legendes: true

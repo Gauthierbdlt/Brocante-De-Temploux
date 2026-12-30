@@ -66,7 +66,7 @@ Les pages « Manger et boire », « Coxa Nostra », « Camping » et « Les Avia
     image: photos/65.jpg
 ```
 
-Une vraie photo remplace un dessin sans rien changer d'autre. Les dessins sont dans `contenu/images/dessins`.
+La ligne `image:` est facultative : mieux vaut pas d'image qu'une image inventée. Les quatre Volkswagen de Coxa Nostra sont dessinées (`contenu/images/dessins`), en attendant des photos. Le grand dessin du village se change à la ligne `image_accueil:` des pages d'accueil, et à `image_pied:` dans `reglages/site.yml` pour le bas des pages.
 
 ### Les deux manuels
 
@@ -74,7 +74,7 @@ Une vraie photo remplace un dessin sans rien changer d'autre. Les dessins sont d
 
 ### Ajouter une photo
 
-1. Ouvrez `contenu/images/photos` sur GitHub, puis **Add file**, **Upload files**. Restez sous 500 Ko par photo.
+1. Ouvrez `contenu/images/photos` sur GitHub, puis **Add file**, **Upload files**. Restez sous 2 Mo par photo : le site en fait tout seul des copies plus légères.
 2. Ajoutez une ligne dans `reglages/photos.yml` en copiant la précédente.
 
 Pour un PDF, déposez-le dans `contenu/documents` et faites un lien vers `documents/nom-du-fichier.pdf`.

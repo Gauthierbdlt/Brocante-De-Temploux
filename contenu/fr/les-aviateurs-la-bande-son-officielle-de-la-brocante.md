@@ -14,9 +14,9 @@ envol:
     - { image: aviateurs/pic4816.tmp.jpg, texte: "Les Aviateurs dans la cabine d'un avion" }
 fiches_titre: L'équipage
 fiches:
-  - { titre: Manoé, note: "Le son, dans son studio maison", texte: "Ingénieur du son de formation, il écrit et produit la plupart des chansons.", image: dessins/casque-audio.svg }
-  - { titre: Grégoire, note: "Le bâtisseur", texte: "Il a étudié la construction. Avec les deux autres, il a grandi entre Temploux et Suarlée.", image: dessins/casque-chantier.svg }
-  - { titre: Matéo, note: "Le communicant", texte: "Il étudie la communication. Une blague entre anciens scouts a suffi pour lancer le groupe.", image: dessins/megaphone.svg }
+  - { titre: Manoé, note: "Le son, dans son studio maison", texte: "Ingénieur du son de formation, il écrit et produit la plupart des chansons." }
+  - { titre: Grégoire, note: "Le bâtisseur", texte: "Il a étudié la construction. Avec les deux autres, il a grandi entre Temploux et Suarlée." }
+  - { titre: Matéo, note: "Le communicant", texte: "Il étudie la communication. Une blague entre anciens scouts a suffi pour lancer le groupe." }
 ---
 Les Aviateurs, c'est un groupe de musique local qui fait souffler un vent de bonne humeur sur la Brocante de Temploux ! Composé de trois musiciens complices, deux chanteurs et un chanteur-guitariste, le groupe propose une ambiance chaleureuse, festive et conviviale.
 

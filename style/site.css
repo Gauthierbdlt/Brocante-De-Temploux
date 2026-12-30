@@ -250,6 +250,7 @@ article.cadre > * + * { margin-top: 32px; }
 .fiches:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
 .fiches li { border-radius: var(--rond); background: var(--doux); overflow: hidden; }
 .fiches img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.fiches img[src$=".svg"] { box-sizing: border-box; aspect-ratio: 2; padding: 24px 24px 0; object-fit: contain; }
 .fiches li > div { padding: 22px 24px 26px; }
 .fiches p { margin-top: 8px; overflow-wrap: anywhere; }
 .fiches .note { color: var(--rouge-fonce); font-weight: 600; }

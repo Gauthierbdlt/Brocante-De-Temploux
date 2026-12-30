@@ -4,8 +4,6 @@ titre: Coxa Nostra
 intro: De meeting van luchtgekoelde Volkswagens komt naar de brocante.
 description: Coxa Nostra, meeting van luchtgekoelde VW's in het sportcentrum van Temploux tijdens de brocante. Gratis toegang.
 programme: true
-image: dessins/coxa-nostra.svg
-image_texte: "Tekening: Kevers, busjes, een buggy en een Karmann Ghia in een weide in Temploux"
 blocs: [fiches, galerie]
 fiches_titre: De klassiekers herkennen
 fiches:

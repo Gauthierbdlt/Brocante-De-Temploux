@@ -7,6 +7,7 @@ import path from "node:path";
 import { load as lireYaml } from "js-yaml";
 import { imageSizeFromFile } from "image-size/fromFile";
 import { estTexte } from "./cloudflare/_worker.js/fichiers.js";
+import sharp from "sharp";
 import { COMPTE_ESSAI, compteValable } from "./style/paiement.js";
 
 const LOCALES = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" };
@@ -125,21 +126,21 @@ export default function (config) {
 
   // Newsletters : les messageries ne lisent que les styles écrits dans chaque balise et les adresses complètes.
   config.addFilter("miseEnPageMail", (html, base) => {
-    const titres = "font-family:Titres,'Trebuchet MS',Arial,sans-serif;color:#2b1b33;";
+    const titres = "font-family:Titres,'Trebuchet MS',Arial,sans-serif;color:#1d1d1b;";
     const styles = {
       h2: `margin:36px 0 12px;${titres}font-size:24px;line-height:1.2;font-weight:700;`,
       p: "margin:0 0 16px;", ul: "margin:0 0 16px;padding:0 0 0 22px;", ol: "margin:0 0 16px;padding:0 0 0 22px;",
-      li: "margin:0 0 8px;", strong: "color:#2b1b33;", a: "color:#a51f15;word-break:break-word;overflow-wrap:anywhere;",
+      li: "margin:0 0 8px;", strong: "color:#1d1d1b;", a: "color:#9c1c13;word-break:break-word;overflow-wrap:anywhere;",
     };
     return html
       .replace(/<thead>[\s\S]*?<\/thead>\s*/g, "")
       // Un lien en gras, seul sur sa ligne, devient un bouton.
       .replace(/<p><strong><a href="([^"]+)">([^<]+)<\/a><\/strong><\/p>/g, (_, lien, texte) =>
-        `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td bgcolor="#cf2a1e" style="border-radius:99px;background:#cf2a1e;"><a href="${lien}" style="display:inline-block;padding:15px 28px;border-radius:99px;color:#ffffff;font-weight:700;line-height:1.2;text-decoration:none;">${texte}</a></td></tr></table>`)
+        `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td bgcolor="#c4261a" style="border-radius:4px;background:#c4261a;"><a href="${lien}" style="display:inline-block;padding:15px 28px;border-radius:4px;color:#ffffff;font-weight:700;line-height:1.2;text-decoration:none;">${texte}</a></td></tr></table>`)
       .replace(/<p>(<img [^>]+>)<\/p>/g, (_, image) =>
-        image.replace("<img ", '<img width="536" style="display:block;width:100%;max-width:536px;height:auto;margin:0 0 20px;border:0;border-radius:20px;" '))
-      .replace(/<table>/g, '<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f1f8" style="margin:0 0 20px;border-radius:20px;background:#f4f1f8;">')
-      .replace(/<tr>\s*<td>([\s\S]*?)<\/td>\s*<td>/g, '<tr><td class="quand" width="150" valign="top" style="padding:12px 8px 12px 20px;color:#2b1b33;font-weight:700;">$1</td><td class="quoi" valign="top" style="padding:12px 20px 12px 8px;">')
+        image.replace("<img ", '<img width="536" style="display:block;width:100%;max-width:536px;height:auto;margin:0 0 20px;border:0;border-radius:6px;" '))
+      .replace(/<table>/g, '<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3f4f4" style="margin:0 0 20px;border-radius:6px;background:#f3f4f4;">')
+      .replace(/<tr>\s*<td>([\s\S]*?)<\/td>\s*<td>/g, '<tr><td class="quand" width="150" valign="top" style="padding:12px 8px 12px 20px;color:#1d1d1b;font-weight:700;">$1</td><td class="quoi" valign="top" style="padding:12px 20px 12px 8px;">')
       .replace(/<(h2|p|ul|ol|li|strong|a)(?=[ >])(?![^>]*style=)/g, (_, balise) => `<${balise} style="${styles[balise]}"`)
       .replace(/(href|src)="(?!https?:|mailto:|tel:|#)([^"]+)"/g, `$1="${base}$2"`);
   });
@@ -183,16 +184,40 @@ export default function (config) {
   });
 
   // Images : largeur, hauteur et chargement différé ajoutés tout seuls. Une image absente arrête la construction.
+  // Chaque photo est aussi copiée en WebP, en deux tailles : le navigateur prend la plus légère qui suffit.
+  // Les newsletters gardent les fichiers d'origine, que toutes les messageries savent lire.
+  const legeres = new Map();
+  const alleger = (fichier, largeur) => {
+    const cle = `${fichier} ${fs.statSync(fichier).mtimeMs}`;
+    if (!legeres.has(cle)) {
+      legeres.set(cle, (async () => {
+        const versions = [];
+        for (const l of largeur > 480 ? [480, Math.min(largeur, 1600)] : [largeur]) {
+          const nom = `legeres/${path.relative("contenu/images", fichier).replaceAll(path.sep, "/").replace(/\.(\w+)$/, "-$1")}-${l}.webp`;
+          fs.mkdirSync(path.dirname(path.join("dist", nom)), { recursive: true });
+          await sharp(fichier).rotate().resize(l).webp({ quality: 76 }).toFile(path.join("dist", nom));
+          versions.push(`${encodeURI(nom)} ${l}w`);
+        }
+        return versions.join(", ");
+      })());
+    }
+    return legeres.get(cle);
+  };
   config.addTransform("images", async function (html) {
     if (!this.page.outputPath?.endsWith(".html")) return html;
+    const newsletter = html.includes('name="base-newsletter"');
     const balises = [...new Set(html.match(/<img [^>]*src="(?:images\/)[^>]*>/g) || [])];
     for (const balise of balises) {
       const nom = decodeURI(balise.match(/src="([^"]+)"/)[1]);
       const fichier = path.join("contenu", nom);
       if (!fs.existsSync(fichier)) throw new Error(`Image introuvable : ${fichier} (page ${this.page.inputPath})`);
       const { width, height } = await imageSizeFromFile(fichier);
-      const extra = balise.includes("fetchpriority") || balise.includes("loading=") ? "" : ' loading="lazy"';
-      html = html.replaceAll(balise, balise.replace("<img ", `<img width="${width}" height="${height}"${extra} decoding="async" `));
+      const immediate = balise.includes("fetchpriority") || balise.includes("loading=");
+      const extra = immediate ? "" : ' loading="lazy"';
+      // sizes : la place que prend l'image. « auto » la mesure tout seul pour les images différées.
+      const tailles = immediate ? "(max-width: 760px) 100vw, 1100px" : "auto, (max-width: 760px) 100vw, 480px";
+      const webp = !newsletter && /\.(jpe?g|png)$/i.test(nom) ? ` srcset="${await alleger(fichier, width)}" sizes="${tailles}"` : "";
+      html = html.replaceAll(balise, balise.replace("<img ", `<img width="${width}" height="${height}"${webp}${extra} decoding="async" `));
     }
     return html;
   });
