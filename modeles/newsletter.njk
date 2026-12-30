@@ -12,27 +12,27 @@
   <meta name="base-newsletter" content="{{ base }}">
   <title>{{ objet | completer(edition, lang) }}</title>
   <style>
-    @font-face { font-family: Titres; src: url({{ base }}polices/titres.woff2) format("woff2"); font-weight: 500 800; }
+    @font-face { font-family: Titres; src: url({{ base }}polices/titres.woff2) format("woff2"); font-weight: 200 800; }
     @media (max-width: 600px) { .marge { padding-left: 22px !important; padding-right: 22px !important; } .titre { font-size: 32px !important; } .quand, .quoi { display: block !important; width: auto !important; padding: 14px 20px 0 !important; } .quoi { padding: 0 20px 14px !important; } }
   </style>
 </head>
-<body style="margin:0;padding:0;background:#f3f4f4;">
+<body style="margin:0;padding:0;background:#f4f1f8;">
 <div data-apercu style="display:none;max-height:0;overflow:hidden;">{{ apercu | completer(edition, lang) }}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3f4f4" style="background:#f3f4f4;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f1f8" style="background:#f4f1f8;">
 <tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.6;color:#4a4a47;">
-  <tr><td class="marge" bgcolor="#ffffff" style="padding:28px 32px 0;background:#ffffff;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.6;color:#51445a;">
+  <tr><td class="marge" bgcolor="#e3f3f4" style="padding:28px 32px 0;background:#e3f3f4;">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
       <td><img src="{{ base }}images/logo/logo-horizontal.png" width="144" height="52" alt="{{ site.nom }}" style="display:block;border:0;"></td>
     </tr></table>
-    <h1 class="titre" style="margin:32px 0 12px;font-family:Titres,'Trebuchet MS',Arial,sans-serif;font-size:42px;line-height:1.05;font-weight:700;letter-spacing:0;color:#1d1d1b;">{{ titre | completer(edition, lang) | safe }}</h1>
-    <p style="margin:0 0 8px;font-size:18px;color:#1d1d1b;">{{ intro | completer(edition, lang) | safe }}</p>
+    <h1 class="titre" style="margin:32px 0 12px;font-family:Titres,'Trebuchet MS',Arial,sans-serif;font-size:42px;line-height:1.05;font-weight:700;letter-spacing:-1px;color:#2b1b33;">{{ titre | completer(edition, lang) | safe }}</h1>
+    <p style="margin:0 0 24px;font-size:18px;color:#2b1b33;">{{ intro | completer(edition, lang) | safe }}</p>
   </td></tr>
-  <tr><td bgcolor="#ffffff" style="background:#ffffff;"><img src="{{ base }}images/{{ photo }}" width="600" alt="{{ photo_texte }}" style="display:block;width:100%;height:auto;border:0;"></td></tr>
+  <tr><td bgcolor="#e3f3f4" style="background:#e3f3f4;"><img src="{{ base }}images/{{ photo }}" width="600" alt="{{ photo_texte }}" style="display:block;width:100%;height:auto;border:0;"></td></tr>
   <tr><td class="marge" bgcolor="#ffffff" style="padding:36px 32px 28px;background:#ffffff;">
 {{ content | completer(edition, lang) | miseEnPageMail(base) | safe }}
   </td></tr>
-  <tr><td class="marge" bgcolor="#1d1d1b" style="padding:28px 32px 32px;background:#1d1d1b;font-size:14px;line-height:1.6;color:#dcdedf;">
+  <tr><td class="marge" bgcolor="#2b1b33" style="padding:28px 32px 32px;background:#2b1b33;font-size:14px;line-height:1.6;color:#e2dce9;">
     <p style="margin:0 0 14px;"><strong style="color:#ffffff;">{{ site.association }}</strong><br>{{ site.rue }}, {{ site.code_postal }} {{ site.localite }}<br><a href="tel:{{ site.telephone_lien }}" style="color:#ffffff;">{{ site.telephone }}</a><br><a href="mailto:{{ adresse }}" style="color:#ffffff;">{{ adresse }}</a></p>
     <p style="margin:0;">{{ raison | safe }}<br><a href="mailto:{{ adresse }}?subject={{ '[DÉSINSCRIPTION] Newsletter ' | urlencode }}{{ public }}" style="color:#ffffff;">{{ textes.newsletter_desinscription | tr(lang) }}</a><br><a href="{{ base }}{{ page.url | replace('/', '') }}" style="color:#ffffff;">{{ textes.newsletter_en_ligne | tr(lang) }}</a></p>
   </td></tr>
