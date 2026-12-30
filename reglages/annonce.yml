@@ -1,4 +1,4 @@
 # L'ANNONCE en haut de toutes les pages, par exemple un changement de dernière minute.
 # « jusqu_au » est facultatif : après ce jour, l'annonce disparaît toute seule.
-active: false
-texte: { fr: "" }
+active: true
+texte: { fr: "Coucou", nl: Hallo, en: Hello }
