@@ -29,7 +29,7 @@ async function ouvrirDepot(req, env) {
   async function appeler(methode, chemin, corps) {
     const reponse = await fetch(`${API}/repos/${depot}/${chemin}`, {
       method: methode, body: corps && JSON.stringify(corps), signal: AbortSignal.timeout(20_000),
-      headers: { Authorization: `Bearer ${env.GITHUB_JETON.trim()}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "administration-du-site" },
+      headers: { Authorization: `Bearer ${env.GITHUB_JETON.trim()}`, Accept: "application/vnd.github+json", "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "administration-du-site" },
     });
     const contenu = await reponse.json().catch(() => ({}));
     if (reponse.ok) return contenu;
