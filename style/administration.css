@@ -76,7 +76,7 @@
 .admin-panneau { display: grid; gap: 16px; }
 .admin-consigne { padding: 12px 16px; border-left: 3px solid var(--rouge); background: var(--doux); color: var(--encre); font-weight: 600; }
 .admin-carte { position: sticky; top: 0; border-radius: var(--rond); background: #eaf3df; overflow: hidden; }
-.admin-carte svg { display: block; width: 100%; height: min(72vh, 760px); cursor: grab; touch-action: none; user-select: none; }
+.admin-carte svg { display: block; width: 100%; height: auto; max-height: 76vh; cursor: grab; touch-action: none; user-select: none; }
 .admin-carte svg:focus-visible { outline-offset: -4px; }
 .admin-carte svg.pose { cursor: crosshair; }
 .admin-carte .repere { cursor: move; }
@@ -96,6 +96,9 @@
   .admin-barre { position: sticky; bottom: 0; z-index: 15; }
   .admin-plan { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .admin-carte { position: relative; grid-row: 1; }
-  .admin-carte svg { height: 56vh; }
 }
 @media (max-width: 560px) { .admin-dates li { grid-template-columns: 1fr; } }
+.comite-message[hidden] { display: none; }
+.comite-page > .aide { margin-top: 8px; }
+.comite-page > .aide + .comite-taches { margin-top: 20px; }
+[data-question-contenu] p + ul { margin-top: -8px; }

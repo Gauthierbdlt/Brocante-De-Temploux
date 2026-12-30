@@ -534,3 +534,6 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .agenda img { width: 200px; height: 140px; border-radius: var(--rond-petit); object-fit: cover; }
 .agenda .moment { color: var(--rouge-fonce); font-weight: 650; }
 .agenda .moment::first-letter { text-transform: uppercase; }
+.agenda li > div > * + * { margin-top: 4px; }
+/* Une photo à la place du dessin du village garde la même hauteur. */
+.village img:not([src$=".svg"]) { width: 100%; aspect-ratio: 1600 / 470; object-fit: cover; }

@@ -36,13 +36,14 @@ class Fichier {
     const avant = this.doc.getIn(cle);
     if (!garder && (valeur === "" || valeur == null)) { if (avant !== undefined) this.doc.deleteIn(cle); return; }
     const parent = cle.slice(0, -1);
-    if (parent.length && !isCollection(this.doc.getIn(parent))) this.doc.setIn(parent, this.doc.createNode({}, { flow: true }));
+    if (parent.length && !isCollection(this.doc.getIn(parent))) this.doc.setIn(parent, this.doc.createNode({}, { flow: this.doc.getIn(cle.slice(0, -2))?.flow === true }));
+    if (typeof valeur === "object") return this.doc.setIn(cle, this.doc.createNode(valeur, { flow: isCollection(avant) ? avant.flow === true : true }));
     // Les textes écrits sur plusieurs lignes finissent par un retour à la ligne.
     this.doc.setIn(cle, typeof avant === "string" && avant.endsWith("\n") && !valeur.endsWith("\n") ? `${valeur}\n` : valeur);
   }
   liste(cle) { return cle.length ? this.doc.getIn(cle) : this.doc.contents; }
   ajouter(cle, objet, auDebut = false) {
-    const liste = this.liste(cle), compact = !liste.items.length || liste.items[0].flow === true;
+    const liste = this.liste(cle), compact = liste.items[0]?.flow === true;
     if (!liste.items.length) liste.flow = false;
     const noeud = this.doc.createNode(objet, { flow: compact });
     if (auDebut) liste.items.unshift(noeud); else liste.items.push(noeud);
