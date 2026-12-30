@@ -7,7 +7,7 @@ import { ouvrirRegles } from "./comite-regles.js";
 import { communication, euros as enEuros, lienPaiement, montantValable } from "./paiement.js";
 import { ouvrirBenevoles } from "./comite-benevoles.js";
 import { proposer, zonesPossibles } from "./placer-comite.js";
-import { empechement, enPlaces, estChapiteau, libres, lireZones, placesDe, prises, zoneDe } from "./zones.js";
+import { empechement, enPlaces, estChapiteau, libres, lireZones, placesDe, placesPour, prises, zoneDe } from "./zones.js";
 
 const $ = (s, ou = document) => ou.querySelector(s);
 const $$ = (s, ou = document) => [...ou.querySelectorAll(s)];
@@ -137,10 +137,14 @@ const modifier = (d, changements) => serveur.modifier(d.numero, changements);
 const boutonPour = (texte, action, principal = true) =>
   el("button", { type: "button", className: `bouton petit${principal ? "" : " clair"}`, textContent: texte, onclick: (e) => action(e.currentTarget) });
 
+/** Le nombre de places proposé, d'après la façade du stand. Le comité peut le changer sur le plan. */
+const metresParPlace = () => sheet?.facade_place || 2;
+const combien = (d) => placesPour(d, metresParPlace());
+const raisonDuNombre = (d) => `${metres(d.facade)} m de façade = ${enPlaces(combien(d))} de ${metres(metresParPlace())} m`;
 /** Les zones voulues, en commençant par celle que le comité a déjà notée. */
 const voulues = (d) => [...listeCodes(d.zone), ...zonesDemandees(d)];
-const propositions = () => proposer(demandes, zones, actives().filter((d) => !placee(d)).sort(comparerPriorite), voulues);
-const attribuer = (d, zone, nombre = 1) => {
+const propositions = () => proposer(demandes, zones, actives().filter((d) => !placee(d)).sort(comparerPriorite), voulues, combien);
+const attribuer = (d, zone, nombre) => {
   const montant = estimer(d, zone);
   if (montant == null) throw new Error("Le prix ne peut pas être calculé : vérifiez les jours et la taille du stand.");
   return modifier(d, { zone: zone.zone, emplacement: enPlaces(nombre), montant });
@@ -167,13 +171,15 @@ function suiteDe(d, proposee) {
       chiffre(`Zone ${proposee.zone}`, proposee.rue, el("br"), `${resteEn(proposee, proposee.libres)}, ${euros(estimer(d, proposee))}`);
       if (proposee.zone === notee) dit("C'est la zone déjà notée. Il manque le nombre de places.");
       else if (zonesDemandees(d).length) dit(proposee.souhaitee ? "C'est une zone demandée." : "Il n'y a plus de place dans les zones demandées.");
-      boutons.push(boutonPour(`Donner une place en zone ${proposee.zone}`, (b) => agir(b, () => attribuer(d, proposee), `${nomDe(d)} a une place en zone ${proposee.zone}.`)));
+      const nombre = combien(d), quoi = nombre > 1 ? enPlaces(nombre) : "une place";
+      dit(`${raisonDuNombre(d)}.`);
+      boutons.push(boutonPour(`Donner ${quoi} en zone ${proposee.zone}`, (b) => agir(b, () => attribuer(d, proposee, nombre), `${nomDe(d)} a ${quoi} en zone ${proposee.zone}.`)));
     } else {
       titre("Aucune zone ne convient");
-      dit("Les zones possibles pour ce stand sont complètes. Le plan montre où il reste des places.");
+      dit(`Il faut ${enPlaces(combien(d))}, et aucune zone possible pour ce stand n'en a assez de libres. Le plan montre où il en reste.`);
     }
     if (notee && !zones.some((z) => z.zone === notee)) lignes.push(el("p", { className: "comite-souci" }, `La zone ${notee} n'existe pas dans la liste des zones.`));
-    boutons.push(boutonPour(proposee ? "Autre zone, ou plusieurs places" : "Ouvrir le plan", () => versLaCarte(d), !proposee));
+    boutons.push(boutonPour(proposee ? "Autre zone, ou autre nombre de places" : "Ouvrir le plan", () => versLaCarte(d), !proposee));
   }
   if (ou === "demander") {
     if (!montantValable(d.montant)) {
@@ -318,7 +324,7 @@ function choisirDemande(numero) {
   demandeChoisie = numero;
   const d = parNumero(numero);
   zoneChoisie = (d && placee(d) && saZone(d).zone) || "";
-  nombreVoulu.value = (d && placesDe(d)) || 1;
+  nombreVoulu.value = (d && (placesDe(d) || combien(d))) || 1;
   afficherPlaces();
 }
 /** Amène au milieu du plan la zone choisie, ou la première qui convient. */
@@ -343,7 +349,7 @@ function afficherPlaces() {
   select.replaceChildren(new Option("Choisir une demande…", ""), ...groupe("À placer", vivantes.filter((x) => !placee(x))), ...groupe("Déjà placées", vivantes.filter(placee)));
   select.value = demandeChoisie;
 
-  const possibles = d ? zonesPossibles(d, zones, demandes, voulues(d)) : [];
+  const possibles = d ? zonesPossibles(d, zones, demandes, voulues(d), combien(d)) : [];
   const conseillees = new Set(possibles.map((z) => z.zone));
   // Avec une demande choisie, le reste se compte pour ses jours, sans elle-même.
   const reste = (z) => libres(z, demandes, d?.jours, d?.numero);
@@ -395,7 +401,7 @@ function afficherPlaces() {
     const qui = occupantsDe(z);
     etat.replaceChildren(`Zone ${z.zone}, ${z.rue} : ${resteEn(z, reste(z))}.`, qui.length ? " Avec " : "", ...qui.flatMap((x, i) => [i ? ", " : "", boutonNom(x)]), qui.length ? "." : "");
   } else etat.textContent = !d ? "Choisissez une demande, ou cliquez sur une zone pour voir qui s'y trouve."
-    : !z ? possibles.length ? `${taille(d)}. Prenez une de ces zones, ou cliquez sur le plan.` : "Aucune zone ne convient : celles qui sont possibles pour ce stand sont complètes."
+    : !z ? possibles.length ? `${raisonDuNombre(d)}. Prenez une de ces zones, ou cliquez sur le plan.` : "Aucune zone ne convient : celles qui sont possibles pour ce stand n'ont pas assez de places libres."
     : pareil ? `${nomDe(d)} a déjà ${enPlaces(nombre)} en zone ${z.zone}. Changez le nombre, ou cliquez sur une autre zone.`
     : souci ? `${souci}.` : `Zone ${z.zone}, ${z.rue} : ${resteEn(z, reste(z))}. Prix : ${euros(estimer(d, z))}.`;
 }

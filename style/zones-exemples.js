@@ -8,7 +8,7 @@ export const zonesExemples = [
   { ...rue, zone: "D", rue: "Rue Lieutenant-Colonel Maniette", places: 16 },
   { ...rue, zone: "E", rue: "Rue Lieutenant-Colonel Maniette, fin de la rue", places: 6 },
   { ...rue, zone: "F", rue: "Rue Visart de Bocarmé", places: 8 },
-  { ...rue, zone: "G", rue: "Rue Saint-Antoine", places: 1 },
+  { ...rue, zone: "G", rue: "Rue Saint-Antoine", places: 2 },
   { ...rue, zone: "H", rue: "Rue Sainte-Wivinne", places: 5 },
   { ...rue, zone: "I", rue: "Rue de Geugnet", places: 9 },
   { ...rue, zone: "J", rue: "Route de Spy", places: 7 },
