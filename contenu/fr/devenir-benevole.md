@@ -9,4 +9,4 @@ image_texte: Des bénévoles en t-shirt bleu Brocante Temploux, au travail sous 
 blocs: [formulaire]
 formulaire: benevole
 ---
-Votre temps profite au village et à des associations qui en ont besoin : [voyez où va le bénéfice](ce-qui-nous-motive.html). Laissez-nous vos coordonnées, l'organisation vous recontacte.
+Votre temps profite au village et à des associations qui en ont besoin : [voyez où va le bénéfice](ce-qui-nous-motive.html). Laissez-nous vos coordonnées, l'organisation vous recontacte au plus vite !
