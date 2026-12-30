@@ -8,6 +8,15 @@ image_texte: "Tekening: een rood-witte tent, frietjes, een barbecue en tafels vo
 blocs_avant: [fiches]
 fiches_titre: De kramen, straat per straat
 fiches:
+  - titre: "Bar'Nadette"
+    note: "Bij de kerk"
+    texte: "Een bar met alcoholische dranken, vlak bij de feestzaal."
+  - titre: "De kraam van de tennis"
+    note: "Hoek Route de Spy en Rue Saint-Antoine"
+    texte: "Aan het begin van de Rue Saint-Antoine."
+  - titre: "De kraam van de school"
+    note: "Rue Lieutenant-Colonel Maniette"
+    texte: "Tussen de kerk en de Rue Jean Fontaine."
   - titre: L'Âge de bière
     note: Rue Lieutenant-Colonel Maniette
     texte: De bar met speciaalbieren, bij de Rue de la Vannerie. Vraag raad en neem uw tijd om te proeven.

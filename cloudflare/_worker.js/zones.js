@@ -16,6 +16,8 @@ export function lireZones({ zones, emplacements = [] }) {
   }
   return Object.values(trouvees).sort((a, b) => a.zone.localeCompare(b.zone));
 }
+/** Combien de places prend un stand, d'après sa façade. La façade d'une place se règle dans Paramètres (2 m si elle manque). */
+export const placesPour = (d, metresParPlace) => Math.max(1, Math.ceil((Number(d.facade) || 0) / (Number(metresParPlace) || 2) - 1e-6));
 export const enPlaces = (n) => `${n} place${n > 1 ? "s" : ""}`;
 export const estChapiteau = (zone) => String(zone?.type).toLowerCase() === "chapiteau";
 export const zoneDe = (d, zones) => zones.find((z) => z.zone === codes(d.zone)[0]) ?? null;

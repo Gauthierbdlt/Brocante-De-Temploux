@@ -405,7 +405,7 @@ function noterParam_(cle, valeur) {
 }
 /** Les zones, une ligne chacune dans Paramètres : « Zone A : la rue », et le nombre de places. Le comité peut changer la rue, le nombre, ou ajouter une zone. */
 var RUES = { A: 'Rue Arsène Grosjean', B: 'Route de Spy', C: 'Rue Saint-Fargeau Ponthierry', D: 'Rue Lieutenant-Colonel Maniette', E: 'Rue Lieutenant-Colonel Maniette, fin de la rue',
-  F: 'Rue Visart de Bocarmé', G: 'Rue Saint-Antoine', H: 'Rue Sainte-Wivinne', I: 'Rue de Geugnet', J: 'Route de Spy', M: 'Rue Commandant Materne' };
+  F: 'Rue Visart de Bocarmé', G: 'Rue Saint-Antoine', H: 'Rue Sainte-Wivinne', I: 'Rue de Geugnet', J: 'Route de Spy', M: 'Rue Commandant Materne', CH: 'Chapiteau, place Jacques Madelin' };
 function zones_() {
   var lire = function () {
     var chapiteau = {};
@@ -1269,7 +1269,7 @@ function comiteTout_() {
     a_classer: aClasser,
     benevoles: lireBenevoles_().map(function (b) { return { id: b.id, prenom: b.prenom, nom: b.nom, email: b.email, gsm: b.gsm, disponible: cleDe_(DISPONIBLE, b.disponible), statut: cleDe_(B_STATUTS, b.statut, 'nouveau'), souhait: b.souhait, note: b.note, recu_le: b.recu_le, origine: b.origine }; }),
     taches: lireTaches_().map(function (t) { delete t.ligne; return t; }),
-    reglages: { compte_valable: ibanValable_(P.iban), jours_rappel: P.jours_rappel, envois_restants: MailApp.getRemainingDailyQuota(), automatique: String(P.emails_auto || 'Non'), dossiers: !!racineNotee_(),
+    reglages: { compte_valable: ibanValable_(P.iban), facade_place: Number(String(P.facade_place || '').replace(',', '.')) || 2, jours_rappel: P.jours_rappel, envois_restants: MailApp.getRemainingDailyQuota(), automatique: String(P.emails_auto || 'Non'), dossiers: !!racineNotee_(),
       sauvegarde_le: PropertiesService.getScriptProperties().getProperty('SAUVEGARDE_LE'), sauvegarde_dossier: PropertiesService.getScriptProperties().getProperty('SAUVEGARDE_DOSSIER') }
   };
 }

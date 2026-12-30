@@ -8,6 +8,15 @@ image_texte: "Dessin : un chapiteau rouge et blanc, des frites, un barbecue et d
 blocs_avant: [fiches]
 fiches_titre: Les stands, rue par rue
 fiches:
+  - titre: "Bar'Nadette"
+    note: "Près de l'église"
+    texte: "Un bar à alcool, à deux pas de la salle des fêtes."
+  - titre: "Le stand du tennis"
+    note: "Au coin de la route de Spy et de la rue Saint-Antoine"
+    texte: "À l'entrée de la rue Saint-Antoine."
+  - titre: "Le stand de l'école"
+    note: "Rue Lieutenant-Colonel Maniette"
+    texte: "Entre l'église et la rue Jean Fontaine."
   - titre: L'Âge de bière
     note: Rue Lieutenant-Colonel Maniette
     texte: Le bar à bières précieuses, près de la rue de la Vannerie. Demandez conseil, puis prenez le temps de goûter.

@@ -25,11 +25,11 @@ Pour tout couper, videz `serveur` dans `reglages/reservations.yml` (`serveur: ""
 
 Une place n'est pas une adresse : c'est une place dans une **zone**, et une zone est une rue avec un nombre de places. Avec le Google Sheet, chaque zone a sa ligne dans l'onglet **Paramètres** : « Zone A : la rue » dans la première colonne, le nombre de places dans la deuxième. Pour ajouter une zone, ajoutez une ligne « Zone K : la rue » ; elle n'apparaît sur le plan que si `reglages/plan_fond.json` connaît sa position. Tant qu'un nombre manque, la page le signale et ne limite pas cette zone.
 
-Une demande prend une place, ou plusieurs si son stand est grand : le comité le décide. Une même place peut servir le samedi à un exposant et le dimanche à un autre. Le serveur et le script refusent une zone complète, même si deux membres prennent la dernière place en même temps. Le même calcul sert au serveur et à la page : `cloudflare/_worker.js/zones.js` ; le script a le sien, `complet_`.
+La page propose une place par 2 m de façade, arrondi vers le haut (5 m : 3 places), et le comité peut changer ce nombre. Les 2 m se règlent dans **Paramètres**, ligne « Façade d'une place (m) », clé `facade_place` ; sans cette ligne, c'est 2 m. Une même place peut servir le samedi à un exposant et le dimanche à un autre. Le serveur et le script refusent une zone complète, même si deux membres prennent la dernière place en même temps. Le même calcul sert au serveur et à la page : `cloudflare/_worker.js/zones.js` ; le script a le sien, `complet_`.
 
 La page propose une zone à chaque demande de l'étape « Place à choisir », par priorité officielle puis par date de réception. Les zones souhaitées passent d'abord. « Plan des zones » montre les places libres et permet de choisir une autre zone ou plusieurs places.
 
-Une réservation d’un jour en circuit est limitée à la zone J. Le chapiteau est réservé aux collectionneurs ; le tarif d’un jour publié couvre le samedi. Les règles ne donnent pas de tarif chapiteau pour le dimanche : le système le signale sans inventer de montant.
+Une réservation d’un jour en circuit est limitée à la zone J. Le chapiteau est une zone à part, `CH`, place Jacques Madelin. Il est réservé aux collectionneurs ; le tarif d’un jour publié couvre le samedi. Les règles ne donnent pas de tarif chapiteau pour le dimanche : le système le signale sans inventer de montant.
 
 Le prix circuit est calculé ainsi, puis arrondi au centime : façade × profondeur × 5,50 €/m² pour un jour ; façade × profondeur × 9,50 €/m² pour deux jours. Le prix circuit ne dépend pas de la zone. Le chapiteau est calculé en mètres de table : 10 €/m pour le samedi seul, 18 €/m pour deux jours.
 

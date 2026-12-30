@@ -8,6 +8,15 @@ image_texte: "Drawing: a red and white marquee, chips, a barbecue and tables ful
 blocs_avant: [fiches]
 fiches_titre: The stands, street by street
 fiches:
+  - titre: "Bar'Nadette"
+    note: "Near the church"
+    texte: "A bar serving alcoholic drinks, a few steps from the village hall."
+  - titre: "The tennis stand"
+    note: "Corner of Route de Spy and Rue Saint-Antoine"
+    texte: "At the start of Rue Saint-Antoine."
+  - titre: "The school stand"
+    note: "Rue Lieutenant-Colonel Maniette"
+    texte: "Between the church and Rue Jean Fontaine."
   - titre: L'Âge de bière
     note: Rue Lieutenant-Colonel Maniette
     texte: The speciality beer bar, near Rue de la Vannerie. Ask for advice, then take your time.
