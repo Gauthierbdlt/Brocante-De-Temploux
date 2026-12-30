@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { load as lireYaml } from "js-yaml";
 import { imageSizeFromFile } from "image-size/fromFile";
+import sharp from "sharp";
 import { COMPTE_ESSAI, compteValable } from "./style/paiement.js";
 
 const LOCALES = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" };
@@ -166,16 +167,40 @@ export default function (config) {
   });
 
   // Images : largeur, hauteur et chargement différé ajoutés tout seuls. Une image absente arrête la construction.
+  // Chaque photo est aussi copiée en WebP, en deux tailles : le navigateur prend la plus légère qui suffit.
+  // Les newsletters gardent les fichiers d'origine, que toutes les messageries savent lire.
+  const legeres = new Map();
+  const alleger = (fichier, largeur) => {
+    const cle = `${fichier} ${fs.statSync(fichier).mtimeMs}`;
+    if (!legeres.has(cle)) {
+      legeres.set(cle, (async () => {
+        const versions = [];
+        for (const l of largeur > 480 ? [480, Math.min(largeur, 1600)] : [largeur]) {
+          const nom = `legeres/${path.relative("contenu/images", fichier).replaceAll(path.sep, "/").replace(/\.(\w+)$/, "-$1")}-${l}.webp`;
+          fs.mkdirSync(path.dirname(path.join("dist", nom)), { recursive: true });
+          await sharp(fichier).rotate().resize(l).webp({ quality: 76 }).toFile(path.join("dist", nom));
+          versions.push(`${encodeURI(nom)} ${l}w`);
+        }
+        return versions.join(", ");
+      })());
+    }
+    return legeres.get(cle);
+  };
   config.addTransform("images", async function (html) {
     if (!this.page.outputPath?.endsWith(".html")) return html;
+    const newsletter = html.includes('name="base-newsletter"');
     const balises = [...new Set(html.match(/<img [^>]*src="(?:images\/)[^>]*>/g) || [])];
     for (const balise of balises) {
       const nom = decodeURI(balise.match(/src="([^"]+)"/)[1]);
       const fichier = path.join("contenu", nom);
       if (!fs.existsSync(fichier)) throw new Error(`Image introuvable : ${fichier} (page ${this.page.inputPath})`);
       const { width, height } = await imageSizeFromFile(fichier);
-      const extra = balise.includes("fetchpriority") || balise.includes("loading=") ? "" : ' loading="lazy"';
-      html = html.replaceAll(balise, balise.replace("<img ", `<img width="${width}" height="${height}"${extra} decoding="async" `));
+      const immediate = balise.includes("fetchpriority") || balise.includes("loading=");
+      const extra = immediate ? "" : ' loading="lazy"';
+      // sizes : la place que prend l'image. « auto » la mesure tout seul pour les images différées.
+      const tailles = immediate ? "(max-width: 760px) 100vw, 1100px" : "auto, (max-width: 760px) 100vw, 480px";
+      const webp = !newsletter && /\.(jpe?g|png)$/i.test(nom) ? ` srcset="${await alleger(fichier, width)}" sizes="${tailles}"` : "";
+      html = html.replaceAll(balise, balise.replace("<img ", `<img width="${width}" height="${height}"${webp}${extra} decoding="async" `));
     }
     return html;
   });

@@ -66,7 +66,7 @@ Les pages « Manger et boire », « Coxa Nostra », « Camping » et « Les Avia
     image: photos/65.jpg
 ```
 
-Une vraie photo remplace un dessin sans rien changer d'autre. Les dessins sont dans `contenu/images/dessins`.
+La ligne `image:` est facultative : mieux vaut pas d'image qu'une image inventée. Seules les quatre Volkswagen de Coxa Nostra sont dessinées (`contenu/images/dessins`), en attendant des photos.
 
 ### Les deux manuels
 
@@ -74,7 +74,7 @@ Une vraie photo remplace un dessin sans rien changer d'autre. Les dessins sont d
 
 ### Ajouter une photo
 
-1. Ouvrez `contenu/images/photos` sur GitHub, puis **Add file**, **Upload files**. Restez sous 500 Ko par photo.
+1. Ouvrez `contenu/images/photos` sur GitHub, puis **Add file**, **Upload files**. Restez sous 2 Mo par photo : le site en fait tout seul des copies plus légères.
 2. Ajoutez une ligne dans `reglages/photos.yml` en copiant la précédente.
 
 Pour un PDF, déposez-le dans `contenu/documents` et faites un lien vers `documents/nom-du-fichier.pdf`.
@@ -141,6 +141,6 @@ npm run build    # site complet dans dist/
 - La demande de stand peut aussi être enregistrée par un serveur, avec un numéro et une page de suivi : voir [RESERVATIONS.md](RESERVATIONS.md).
 - La demande de stand remplit le PDF officiel dans le navigateur avec [pdf-lib](https://pdf-lib.js.org/) (licence MIT). Cela demande un serveur : `npm run voir` suffit, un double-clic sur la page non.
 - Le plan est un dessin SVG construit à partir de `reglages/plan_fond.json` (rues et bâtiments OpenStreetMap, licence ODbL : gardez la mention sous le plan). Le tracé des zones y est, en mètres.
-- Polices Bricolage Grotesque et Figtree (licence OFL), hébergées avec le site. Aucun cookie, aucun traceur.
+- Police Archivo (licence OFL), étroite pour les titres (`titres.woff2`) et normale pour le texte (`texte.woff2`), hébergée avec le site. Aucun cookie, aucun traceur.
 
 Les points à faire confirmer par le comité sont dans [A-VERIFIER.md](A-VERIFIER.md).

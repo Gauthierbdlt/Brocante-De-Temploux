@@ -4,8 +4,8 @@ titre: Brick Mania
 intro: L'exposition autour de la célèbre brique danoise, dans le cadre de la Brocante de Temploux.
 description: Brick Mania à Temploux, 1000 m² de créations en briques LEGO avec le club BeLUG. Centre sportif, entrée gratuite.
 programme: true
-image: dessins/briques.svg
-image_texte: "Dessin : Temploux construit en briques, avec son église, une Coccinelle rouge et un stand de brocante"
+image: brick-mania/image1.jpg
+image_texte: "Le public autour des créations au centre sportif de Temploux"
 blocs: [galerie]
 galerie_titre: Ils ont tout construit eux-mêmes
 galerie_legendes: true

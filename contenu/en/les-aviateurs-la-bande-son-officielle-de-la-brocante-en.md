@@ -8,15 +8,15 @@ programme: true
 blocs_avant: [envol, fiches]
 envol:
   banderole: Il nous faut une petite brocante !
-  hublots:
+  photos:
     - { image: aviateurs/pica81b.tmp.jpg, texte: "Les Aviateurs under an aircraft propeller" }
     - { image: aviateurs/pic5d2e.tmp.jpg, texte: "The three Aviateurs in front of a propeller plane" }
     - { image: aviateurs/pic4816.tmp.jpg, texte: "Les Aviateurs in an aircraft cabin" }
 fiches_titre: The crew
 fiches:
-  - { titre: Manoé, note: "Sound, from a home studio", texte: "A trained sound engineer, he writes and produces most of the songs.", image: dessins/casque-audio.svg }
-  - { titre: Grégoire, note: "The builder", texte: "He studied construction. Like the other two, he grew up between Temploux and Suarlée.", image: dessins/casque-chantier.svg }
-  - { titre: Matéo, note: "The communicator", texte: "He is studying communication. A joke between former scouts was enough to start the band.", image: dessins/megaphone.svg }
+  - { titre: Manoé, note: "Sound, from a home studio", texte: "A trained sound engineer, he writes and produces most of the songs." }
+  - { titre: Grégoire, note: "The builder", texte: "He studied construction. Like the other two, he grew up between Temploux and Suarlée." }
+  - { titre: Matéo, note: "The communicator", texte: "He is studying communication. A joke between former scouts was enough to start the band." }
 ---
 Les Aviateurs is a local band that brings a breath of good humour to the Temploux Flea Market! Made up of three close-knit musicians, two singers and a singer-guitarist, the group creates a warm, festive and friendly atmosphere.
 

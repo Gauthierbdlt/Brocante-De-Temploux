@@ -8,15 +8,15 @@ programme: true
 blocs_avant: [envol, fiches]
 envol:
   banderole: Il nous faut une petite brocante !
-  hublots:
+  photos:
     - { image: aviateurs/pica81b.tmp.jpg, texte: "Les Aviateurs onder een vliegtuigpropeller" }
     - { image: aviateurs/pic5d2e.tmp.jpg, texte: "De drie Aviateurs voor een propellervliegtuig" }
     - { image: aviateurs/pic4816.tmp.jpg, texte: "Les Aviateurs in een vliegtuigcabine" }
 fiches_titre: De bemanning
 fiches:
-  - { titre: Manoé, note: "Het geluid, in zijn thuisstudio", texte: "Hij is opgeleid als geluidstechnicus, en schrijft en produceert de meeste nummers.", image: dessins/casque-audio.svg }
-  - { titre: Grégoire, note: "De bouwer", texte: "Hij studeerde bouw. Net als de andere twee groeide hij op tussen Temploux en Suarlée.", image: dessins/casque-chantier.svg }
-  - { titre: Matéo, note: "De communicator", texte: "Hij studeert communicatie. Een grap onder oud-scouts was genoeg om de groep te starten.", image: dessins/megaphone.svg }
+  - { titre: Manoé, note: "Het geluid, in zijn thuisstudio", texte: "Hij is opgeleid als geluidstechnicus, en schrijft en produceert de meeste nummers." }
+  - { titre: Grégoire, note: "De bouwer", texte: "Hij studeerde bouw. Net als de andere twee groeide hij op tussen Temploux en Suarlée." }
+  - { titre: Matéo, note: "De communicator", texte: "Hij studeert communicatie. Een grap onder oud-scouts was genoeg om de groep te starten." }
 ---
 Les Aviateurs is een lokale muziekgroep die een vleugje goed humeur over de Brocante de Temploux laat waaien! Met drie hechte muzikanten, twee zangers en een zanger-gitarist, zorgt de groep voor een warme, feestelijke en gezellige sfeer.
 

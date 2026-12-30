@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% if cle == "index" %}{{ titre_onglet }}{% else %}{{ titre }} | {{ site.nom }}{% endif %}</title>
   <meta name="description" content="{{ description or intro }}">
-  <meta name="theme-color" content="{% if cle == 'index' %}#bfe4f6{% else %}#ffffff{% endif %}">
+  <meta name="theme-color" content="#ffffff">
   {% if site.mode_projet %}<meta name="robots" content="noindex">{% endif %}
   <link rel="canonical" href="{{ site.adresse_web }}{{ url_page }}">
   {% for l in ["fr", "en", "nl"] %}<link rel="alternate" hreflang="{{ l }}" href="{{ site.adresse_web }}{{ cle | lien(l, pages) }}">
@@ -69,7 +69,6 @@
   </main>
 
   <footer class="pied">
-    {% include "village.njk" %}
     <div class="pied-fond">
       <div class="cadre pied-grille">
         <div>

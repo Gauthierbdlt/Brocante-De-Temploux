@@ -4,8 +4,8 @@ titre: Brick Mania
 intro: De tentoonstelling rond het beroemde Deense blokje, in het kader van de Brocante de Temploux.
 description: Brick Mania in Temploux, meer dan 1000 m² LEGO-creaties met de club BeLUG. Sportcentrum, gratis toegang.
 programme: true
-image: dessins/briques.svg
-image_texte: "Tekening: Temploux in blokjes, met zijn kerk, een rode Kever en een kraam"
+image: brick-mania/image1.jpg
+image_texte: "Bezoekers rond de creaties in het sportcentrum van Temploux"
 blocs: [galerie]
 galerie_titre: Alles zelf gebouwd
 galerie_legendes: true
