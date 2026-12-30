@@ -66,7 +66,7 @@ Les pages « Manger et boire », « Coxa Nostra », « Camping » et « Les Avia
     image: photos/65.jpg
 ```
 
-La ligne `image:` est facultative : mieux vaut pas d'image qu'une image inventée. Seules les quatre Volkswagen de Coxa Nostra sont dessinées (`contenu/images/dessins`), en attendant des photos.
+La ligne `image:` est facultative : mieux vaut pas d'image qu'une image inventée. Les quatre Volkswagen de Coxa Nostra sont dessinées (`contenu/images/dessins`), en attendant des photos. Le grand dessin du village se change à la ligne `image_accueil:` des pages d'accueil, et à `image_pied:` dans `reglages/site.yml` pour le bas des pages.
 
 ### Les deux manuels
 
@@ -141,6 +141,6 @@ npm run build    # site complet dans dist/
 - La demande de stand peut aussi être enregistrée par un serveur, avec un numéro et une page de suivi : voir [RESERVATIONS.md](RESERVATIONS.md).
 - La demande de stand remplit le PDF officiel dans le navigateur avec [pdf-lib](https://pdf-lib.js.org/) (licence MIT). Cela demande un serveur : `npm run voir` suffit, un double-clic sur la page non.
 - Le plan est un dessin SVG construit à partir de `reglages/plan_fond.json` (rues et bâtiments OpenStreetMap, licence ODbL : gardez la mention sous le plan). Le tracé des zones y est, en mètres.
-- Police Archivo (licence OFL), étroite pour les titres (`titres.woff2`) et normale pour le texte (`texte.woff2`), hébergée avec le site. Aucun cookie, aucun traceur.
+- Polices Bricolage Grotesque et Figtree (licence OFL), hébergées avec le site. Aucun cookie, aucun traceur.
 
 Les points à faire confirmer par le comité sont dans [A-VERIFIER.md](A-VERIFIER.md).

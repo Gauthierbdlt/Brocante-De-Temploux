@@ -8,7 +8,7 @@ programme: true
 blocs_avant: [envol, fiches]
 envol:
   banderole: Il nous faut une petite brocante !
-  photos:
+  hublots:
     - { image: aviateurs/pica81b.tmp.jpg, texte: "Les Aviateurs onder een vliegtuigpropeller" }
     - { image: aviateurs/pic5d2e.tmp.jpg, texte: "De drie Aviateurs voor een propellervliegtuig" }
     - { image: aviateurs/pic4816.tmp.jpg, texte: "Les Aviateurs in een vliegtuigcabine" }
