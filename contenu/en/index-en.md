@@ -6,7 +6,7 @@ titre_onglet: "Temploux Flea Market, {dates}: 6 km of stalls across a village"
 description: Belgium's largest flea market, on the third weekend of August in Temploux, near Namur. A 6 km circuit, 750 exhibitors, 900 volunteers, free entry.
 accroche: Come and rummage through Belgium's largest attic.
 intro: Six kilometres of stalls along the village streets, with 750 exhibitors and 900 volunteers to welcome you.
-image_accueil: ajouts/1.jpg
+image_accueil: dessins/village.svg
 bouton_visite: Plan my visit
 choix_titre: You're coming to…
 choix:
