@@ -1,0 +1,103 @@
+---
+permalink: administration.html
+eleventyExcludeFromCollections: true
+---
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Modifier le site | {{ site.nom }}</title>
+  <link rel="icon" href="style/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style/site.css">
+  <link rel="stylesheet" href="style/comite.css">
+  <link rel="stylesheet" href="style/administration.css">
+  <script src="style/markdown-it.min.js" defer></script>
+  <script src="style/administration.js" type="module"></script>
+  <script type="application/json" id="reglages">{"serveur": {{ reservations.serveur | json | safe }}, "groupes": {{ navigation | json | safe }}, "pages": [{% for p in collections.pages %}{% if not loop.first %}, {% endif %}{{ { cle: p.data.cle, lang: p.data.lang, chemin: p.inputPath, titre: p.data.menu or p.data.titre, adresse: p.url } | json | safe }}{% endfor %}], "newsletters": [{% for p in collections.newsletters %}{% if not loop.first %}, {% endif %}{{ { lang: p.data.lang, chemin: p.inputPath, titre: p.data.titre, public: p.data.public } | json | safe }}{% endfor %}]}</script>
+</head>
+<body class="page-comite page-admin">
+<main class="cadre comite">
+  <header class="comite-tete">
+    <img src="images/logo/logo-horizontal.svg" alt="Brocante de Temploux" width="180" height="65">
+    <h1>Modifier le site</h1>
+  </header>
+  <noscript><p class="avis">Activez JavaScript pour ouvrir cette page.</p></noscript>
+  <p class="en-cours" data-chargement role="status">Ouverture de la page…</p>
+  <p class="erreur comite-erreur" role="alert"></p>
+
+  <form class="formulaire connexion" data-connexion="code" hidden>
+    <p>Écrivez votre adresse e-mail. Si elle est dans la liste du comité, vous recevez un code à 6 chiffres.</p>
+    <div class="champ"><label for="email-code">E-mail</label><input id="email-code" name="email" type="email" autocomplete="email" required></div>
+    <button class="bouton" type="submit">Recevoir mon code</button>
+  </form>
+  <form class="formulaire connexion" data-connexion="entrer" hidden>
+    <p>Si <strong data-adresse></strong> est dans la liste du comité, un code vient d'y être envoyé. Regardez aussi dans les courriers indésirables.</p>
+    <div class="champ"><label for="code">Code à 6 chiffres</label><input class="code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\s*([0-9]\s*){6}" title="Les 6 chiffres reçus par e-mail" required></div>
+    <p class="boutons"><button class="bouton" type="submit">Ouvrir</button><button class="lien-efface" type="button" data-autre-adresse>Changer d'adresse ou recevoir un autre code</button></p>
+  </form>
+  <form class="formulaire connexion" data-connexion="mot_de_passe" hidden>
+    <div class="champ"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required></div>
+    <div class="champ"><label for="mot_de_passe">Mot de passe</label><input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required></div>
+    <button class="bouton" type="submit">Ouvrir</button>
+  </form>
+
+  <div class="comite-contenu" hidden>
+    <nav class="comite-menu" aria-label="Parties du site à modifier">
+      <img src="images/logo/logo-horizontal.svg" alt="Brocante de Temploux" width="150" height="54">
+      <a href="#accueil" data-vue="accueil">Que changer ?</a>
+      <p class="comite-rubrique">Informations</p>
+      <a href="#dates" data-vue="dates">Dates et éditions</a>
+      <a href="#evenements" data-vue="evenements">Évènements</a>
+      <a href="#annonce" data-vue="annonce">Annonce</a>
+      <a href="#infos" data-vue="infos">Contact et prix</a>
+      <a href="#pages" data-vue="pages">Textes des pages</a>
+      <p class="comite-rubrique">Images</p>
+      <a href="#affiches" data-vue="affiches">Affiches</a>
+      <a href="#images" data-vue="images">Images des pages</a>
+      <a href="#photos" data-vue="photos">Galerie photos</a>
+      <a href="#partenaires" data-vue="partenaires">Partenaires</a>
+      <a href="#dessinateurs" data-vue="dessinateurs">Dessinateurs</a>
+      <a href="#videos" data-vue="videos">Vidéos</a>
+      <p class="comite-rubrique">Plan du village</p>
+      <a href="#lieux" data-vue="lieux">Points de vente et lieux</a>
+      <a href="#zones" data-vue="zones">Zones</a>
+      <p class="comite-bas">
+        <a href="#historique" data-vue="historique">Modifications publiées</a>
+        <a href="comite.html">Page du comité</a>
+        <a href="index.html" target="_blank" rel="noopener">Voir le site</a>
+        <button type="button" data-quitter hidden>Se déconnecter</button>
+      </p>
+    </nav>
+    <div class="admin-droite">
+      <p class="admin-essai" data-essai hidden><strong>Essai.</strong> Changez tout ce que vous voulez : rien n'est enregistré, et tout revient au départ quand vous rechargez la page.</p>
+      <section class="comite-page" data-contenu tabindex="-1"></section>
+      <div class="admin-barre" data-barre hidden>
+        <p role="status" data-barre-texte></p>
+        <p class="boutons"><button class="bouton clair petit" type="button" data-abandonner>Abandonner</button><button class="bouton petit" type="button" data-publier>Publier</button></p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<dialog class="fiche-demande" data-choix-image aria-labelledby="choix-image-titre">
+  <header><h2 id="choix-image-titre">Choisir une image</h2><button class="rond" type="button" data-ferme aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></header>
+  <p class="boutons admin-fichier"><label class="bouton"><input class="cache" type="file" accept="image/*" data-fichier-image>Prendre une photo sur cet appareil</label></p>
+  <p class="aide">La page réduit la photo toute seule. Choisissez une photo que la brocante a le droit de publier.</p>
+  <p class="erreur" role="alert"></p>
+  <h3>Ou une image déjà sur le site</h3>
+  <ul class="admin-vignettes" data-deja></ul>
+</dialog>
+<dialog class="fiche-demande etroite" data-question aria-labelledby="question-titre">
+  <form class="formulaire" method="dialog">
+    <header><h2 id="question-titre"></h2><button class="rond" type="button" data-ferme aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></header>
+    <div class="admin-champs" data-question-contenu></div>
+    <p class="erreur" role="alert"></p>
+    <p class="boutons"><button class="bouton" type="submit" data-question-oui></button><button class="bouton clair" type="button" data-ferme>Annuler</button></p>
+  </form>
+</dialog>
+<p class="comite-message" role="status" hidden><span></span></p>
+{% include "icones.njk" %}
+</body>
+</html>

@@ -92,9 +92,13 @@ async function lireReference(corps) {
   return await empreinte(corps.reference);
 }
 
+// Baserow, sauf si Cloudflare dit BASE_DONNEES = sheet.
+const choisir = (env) => /^\s*sheet\s*$/i.test(env.BASE_DONNEES ?? "") ? ouvrirSheet(env) : { base: ouvrirBase(env), courrier: ouvrirCourrier(env) };
+/** Pour site.js : administration.html a la même connexion que la page du comité. */
+export const ouvrirBaseDuSite = (env) => choisir(env).base;
+
 function ouvrir(env) {
-  // Baserow, sauf si Cloudflare dit BASE_DONNEES = sheet.
-  const { base, courrier } = /^\s*sheet\s*$/i.test(env.BASE_DONNEES ?? "") ? ouvrirSheet(env) : { base: ouvrirBase(env), courrier: ouvrirCourrier(env) };
+  const { base, courrier } = choisir(env);
 
   // La page fait la même vérification, mais deux membres peuvent prendre la dernière place en même temps.
   async function verifierAttribution(demande) {

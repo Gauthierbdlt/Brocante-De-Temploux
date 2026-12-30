@@ -1,9 +1,12 @@
 // Réglages techniques du site. Pour changer un texte, une date ou une photo,
 // il n'y a rien à faire ici : voir le README.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { load as lireYaml } from "js-yaml";
 import { imageSizeFromFile } from "image-size/fromFile";
+import { estTexte } from "./cloudflare/_worker.js/fichiers.js";
 import { COMPTE_ESSAI, compteValable } from "./style/paiement.js";
 
 const LOCALES = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" };
@@ -22,6 +25,9 @@ export default function (config) {
   config.addPassthroughCopy({ "cloudflare/_worker.js/zones.js": "style/zones.js" }); // le même calcul des places pour le serveur et la page
   config.addPassthroughCopy({ "node_modules/pdf-lib/dist/pdf-lib.min.js": "style/pdf-lib.min.js" });
   config.addPassthroughCopy({ "node_modules/write-excel-file/bundle/write-excel-file.min.js": "style/write-excel-file.min.js" });
+  // Pour administration.html : lire les réglages sans perdre leurs commentaires, et montrer un aperçu des textes.
+  config.addPassthroughCopy({ "node_modules/yaml/browser": "style/yaml" });
+  config.addPassthroughCopy({ "node_modules/markdown-it/dist/markdown-it.min.js": "style/markdown-it.min.js" });
   // En .js : beaucoup de serveurs ne reconnaissent pas .mjs.
   config.addPassthroughCopy({ "node_modules/qrcode-generator/dist/qrcode.mjs": "style/qrcode.js" });
   config.addWatchTarget("style");
@@ -61,6 +67,17 @@ export default function (config) {
   // Choisit le texte dans la bonne langue, sinon le français.
   config.addFilter("tr", (valeur, langue) =>
     valeur && typeof valeur === "object" ? valeur[langue] ?? valeur.fr : valeur);
+
+  // Agenda : du plus proche au plus lointain, « samedi 1 mai 2027 », et les heures pour le fichier .ics.
+  config.addFilter("parDate", (liste) => [...(liste || [])].sort((a, b) => jour(a.date) - jour(b.date) || String(a.debut || "").localeCompare(String(b.debut || ""))));
+  config.addFilter("jourLong", (d, langue) => format(d, langue, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+  config.addFilter("heure", (h, langue) => langue === "fr" ? String(h).replace(/^0?(\d+):00$/, "$1 h").replace(/^0?(\d+):(\d\d)$/, "$1 h $2") : String(h));
+  config.addFilter("heureUtc", (d, h) => {
+    const vue = new Date(`${jour(d).toISOString().slice(0, 10)}T${h}:00Z`);
+    const aBruxelles = new Date(`${vue.toLocaleString("sv-SE", { timeZone: "Europe/Brussels" }).replace(" ", "T")}Z`);
+    return new Date(2 * vue - aBruxelles).toISOString().replace(/[-:]|\.\d+/g, "");
+  });
+  config.addFilter("texteIcs", (t) => String(t).replace(/[\\;,]/g, "\\$&").replace(/\s*\n\s*/g, " "));
 
   // Remplace {dates}, {jours}, {annee}, {numero}, {vendredi}, {samedi} et {dimanche} par ceux de reglages/edition.yml.
   // Avec une majuscule, {Vendredi} donne « Vendredi 20 août ».
@@ -190,6 +207,30 @@ export default function (config) {
       if (francais) t = t.replace(/ ([:;!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
       return `>${t}`;
     });
+  });
+
+  // administration.html part de ces deux fichiers : la version en ligne, et les textes tels qu'ils sont publiés.
+  config.on("eleventy.after", ({ dir }) => {
+    const git = (...mots) => { try { return execFileSync("git", mots, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
+    const version = {
+      commit: process.env.CF_PAGES_COMMIT_SHA || git("rev-parse", "HEAD"),
+      branche: process.env.CF_PAGES_BRANCH || git("rev-parse", "--abbrev-ref", "HEAD"),
+      depot: lireYaml(fs.readFileSync("reglages/site.yml", "utf8")).depot,
+    };
+    const fichiers = {}, images = [];
+    for (const dossier of ["reglages", ...["fr", "en", "nl", "newsletters"].map((d) => `contenu/${d}`)]) {
+      for (const nom of fs.readdirSync(dossier)) {
+        const chemin = `${dossier}/${nom}`;
+        if (!estTexte(chemin)) continue;
+        const octets = fs.readFileSync(chemin);
+        fichiers[chemin] = { sha: createHash("sha1").update(`blob ${octets.length}\0`).update(octets).digest("hex"), texte: octets.toString("utf8") };
+      }
+    }
+    for (const nom of fs.readdirSync("contenu/images", { recursive: true })) {
+      if (/\.(jpe?g|png|svg|webp)$/i.test(nom)) images.push(nom.replaceAll(path.sep, "/"));
+    }
+    fs.writeFileSync(path.join(dir.output, "version.json"), JSON.stringify(version));
+    fs.writeFileSync(path.join(dir.output, "administration.json"), JSON.stringify({ ...version, fichiers, images: images.sort(), documents: fs.readdirSync("contenu/documents") }));
   });
 
   // Après la construction : un lien vers une page ou un document absent arrête tout, avec un message clair.

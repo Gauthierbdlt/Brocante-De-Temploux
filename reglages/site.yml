@@ -9,6 +9,9 @@ site_officiel: https://www.temploux.be/brocante/
 # Tant que « mode_projet » est « true », les liens et les photos des newsletters pointent vers cette adresse.
 adresse_projet: https://brocante-de-temploux.pages.dev/
 
+# Le dépôt GitHub où administration.html enregistre les modifications.
+depot: Gauthierbdlt/Brocante-De-Temploux
+
 association: Brocante Temploux A.S.B.L.
 rue: Place du 150ème Anniversaire
 code_postal: "5020"

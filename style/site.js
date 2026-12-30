@@ -304,3 +304,8 @@ if (plan) {
     }, () => dire(plan.dataset.refus), { enableHighAccuracy: true, timeout: 15000 });
   });
 }
+
+// Annonce et agenda : ce qui est passé disparaît, même si le site n'a pas été republié.
+const ceJour = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date());
+$$("[data-jusqu]").forEach((e) => { e.hidden = e.dataset.jusqu < ceJour; });
+$$(".agenda").forEach((a) => { a.hidden = !$("li:not([hidden])", a); });
