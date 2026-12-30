@@ -4,8 +4,8 @@ titre: Dormir au camping
 menu: Camping
 intro: Pour être sur le circuit dès 7 heures, le plus simple est de dormir sur place. Ou pas trop loin.
 description: Camper à Temploux pendant la brocante, ou dans un camping des environs de Namur. Adresses, téléphones et périodes d'ouverture.
-image: dessins/camping.svg
-image_texte: "Dessin : tentes, caravane et Combi autour d'un feu, le clocher de Temploux au loin"
+image: camping.jpg
+image_texte: "Les camping-cars et les tentes sur le terrain de Temploux"
 blocs_avant: [fiches]
 fiches_titre: Choisir où planter la tente
 fiches:
@@ -19,7 +19,6 @@ fiches:
       [leswc@cabinesnamurois.be](mailto:leswc@cabinesnamurois.be)
 
       Ce camping n'est pas géré par l'organisation de la brocante.
-    image: camping.jpg
   - titre: Camping Les Trieux
     note: "Malonne, d'avril à octobre"
     texte: |
@@ -28,7 +27,6 @@ fiches:
       [+32 81 44 55 83](tel:+3281445583)
 
       [Voir le site](https://www.campinglestrieux.be/) ou [l'itinéraire](https://www.google.com/maps/search/?api=1&query=Camping+Les+Trieux+Malonne)
-    image: dessins/tente.svg
   - titre: Le P'tit Cortil
     note: "Floreffe, de mi-avril à mi-septembre"
     texte: |
@@ -37,7 +35,6 @@ fiches:
       [+32 475 39 02 89](tel:+32475390289)
 
       [Voir le site](https://www.campingleptitcortil.be/) ou [l'itinéraire](https://www.google.com/maps/search/?api=1&query=Rue+Elie+Delire+12+Floreffe)
-    image: dessins/caravane.svg
   - titre: Aire pour motorhomes de Namur
     note: "Salzinnes, toute l'année"
     texte: |
@@ -46,7 +43,6 @@ fiches:
       [+32 81 24 64 49](tel:+3281246449)
 
       [Voir la fiche](https://visitwallonia.be/fr-be/content/aire-de-motor-homes-namur-province-de-namur) ou [l'itinéraire](https://www.google.com/maps/search/?api=1&query=Rue+des+Souchets+Namur)
-    image: dessins/camping-car.svg
 ---
 ## Avant de partir
 
