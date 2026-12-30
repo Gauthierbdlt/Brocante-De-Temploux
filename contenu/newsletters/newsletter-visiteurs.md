@@ -5,6 +5,8 @@ objet: "On se retrouve à Temploux les {jours} ?"
 apercu: "Six kilomètres de stands dans tout un village. L'entrée est libre."
 titre: Rendez-vous dans le plus grand grenier de Belgique
 intro: "{Samedi} et {dimanche}, six kilomètres de stands remplissent les rues du village. L'entrée est libre."
+photo: newsletter/visiteurs.jpg
+photo_texte: "L'église de Temploux, les chapiteaux et les stands vus du ciel"
 raison: Vous recevez ce message parce que vous avez demandé des nouvelles de la Brocante de Temploux.
 a_verifier:
   - "Le programme de l'édition n'est pas encore confirmé : relire la partie « Entre deux stands » avant l'envoi."

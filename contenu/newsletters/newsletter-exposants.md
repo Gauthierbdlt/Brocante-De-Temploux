@@ -5,6 +5,8 @@ objet: "Exposants : votre stand vous attend {vendredi} dès 18 h"
 apercu: "Laissez-passer, horaires et liste à emporter pour la {numero}e Brocante de Temploux."
 titre: Préparez votre stand
 intro: "La {numero}e Brocante de Temploux approche. Voici de quoi arriver l'esprit tranquille."
+photo: newsletter/exposants.jpg
+photo_texte: "Un exposant arrive avec une charrette sur sa remorque, un clocher à l'arrière-plan"
 raison: Vous recevez ce message parce que vous avez réservé un stand à la Brocante de Temploux.
 a_verifier:
   - "Envoyer ce message quand les laissez-passer sont partis, environ deux semaines avant."
