@@ -5,6 +5,8 @@ objet: "Zien we elkaar in Temploux op {jours}?"
 apercu: "Zes kilometer kramen in een heel dorp. De toegang is gratis."
 titre: Afspraak op de grootste zolder van België
 intro: "Op {samedi} en {dimanche} vullen zes kilometer kramen de straten van het dorp. De toegang is gratis."
+photo: newsletter/visiteurs.jpg
+photo_texte: "De kerk van Temploux, de tenten en de kramen vanuit de lucht"
 raison: U ontvangt dit bericht omdat u nieuws over de Brocante de Temploux hebt gevraagd.
 ---
 Hallo,

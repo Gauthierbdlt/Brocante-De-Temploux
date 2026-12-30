@@ -91,6 +91,8 @@ Pour un PDF, déposez-le dans `contenu/documents` et faites un lien vers `docume
 
 Sous les réglages du haut de chaque page, `{adresse_reservation}` et `{adresse_general}` donnent les deux adresses e-mail de `reglages/site.yml`. Dans une newsletter, `{dates}`, `{jours}`, `{annee}`, `{numero}`, `{vendredi}`, `{samedi}` et `{dimanche}` sont remplacés par ceux de `reglages/edition.yml`. Un lien en gras, seul sur sa ligne, devient un bouton : `**[Voir le programme](programme.html)**`.
 
+La grande photo se choisit en haut du fichier, à la ligne `photo:`, par exemple `photo: photos/32.jpg`. `photo_texte:` dit ce qu'on y voit. Celle de la demande de paiement est `contenu/images/newsletter/village.jpg`. Prenez de vraies photos de la brocante, en largeur, de 1000 pixels ou plus.
+
 ### Trier les e-mails reçus
 
 L'objet des e-mails préparés par le site commence toujours par une étiquette et l'année :
