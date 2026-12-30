@@ -6,7 +6,7 @@
     {% if intro %}<p class="intro">{{ intro }}</p>{% endif %}
     {% if bouton or imprimer %}<p class="boutons">{% if bouton %}<a class="bouton" href="{{ bouton.lien }}">{{ bouton.texte }}</a>{% endif %}{% if imprimer %}<button type="button" class="bouton clair" data-imprimer hidden>{{ textes.imprimer | tr(lang) }}</button>{% endif %}</p>{% endif %}
   </header>
-  {% if image %}<figure class="photo-tete{% if image_entiere %} entiere{% endif %}"><img src="images/{{ image }}" alt="{{ image_texte }}" fetchpriority="high"></figure>{% endif %}
+  {% if image %}<figure class="photo-tete{% if image_entiere %} entiere{% endif %}{% if ".svg" in image %} dessin{% endif %}"><img src="images/{{ image }}" alt="{{ image_texte }}" fetchpriority="high"></figure>{% endif %}
   {% if programme and not edition.programme_confirme %}<p class="avis">{{ textes.programme_passe | tr(lang) }} {{ edition.programme_affiche }}{% if lang == "fr" %}.{% endif %} {{ textes.programme_attente | tr(lang) }}</p>{% endif %}
   {% for bloc in blocs_avant %}{% include "blocs/" + bloc + ".njk" %}{% endfor %}
   {% if content | texteBrut %}<div class="texte">{{ content | safe }}</div>{% endif %}

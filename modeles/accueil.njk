@@ -2,22 +2,26 @@
 {% block contenu %}
 {% set pages = collections.pages %}
 <section class="ouverture">
-  <div class="ouverture-texte">
+  <div class="cadre ouverture-texte">
     <h1>{{ accroche }}</h1>
-    <p class="quand">{{ edition | weekend(lang) }}<span>{{ edition.numero | ordinal(lang) }} {{ textes.edition | tr(lang) }}, {{ entree }}</span></p>
     <p class="intro">{{ intro }}</p>
     <p class="boutons">
       <a class="bouton" href="{{ 'venir' | lien(lang, pages) }}">{{ bouton_visite }}</a>
       <a class="bouton clair" href="{{ 'reservations' | lien(lang, pages) }}">{{ textes.reserver | tr(lang) }}</a>
     </p>
   </div>
-  <img src="images/{{ photo }}" alt="{{ photo_texte }}" fetchpriority="high">
+  <div class="avion">
+    <svg viewBox="0 0 120 62" aria-hidden="true"><path d="M8 20l-6-16h12l12 15z" fill="#a51f15"/><path d="M4 24c0-6 10-9 40-9h34c16 0 28 6 28 14s-12 13-28 13H50C24 42 4 32 4 24z" fill="#cf2a1e"/><path d="M58 16c2-9 8-12 17-12 8 0 14 5 17 12z" fill="#fff"/><path d="M40 32h44c4 0 4 6 0 6H44c-6 0-8-6-4-6z" fill="#ffc52e"/><path d="M66 42v8M86 40v9" stroke="#2b1b33" stroke-width="3"/><circle cx="66" cy="53" r="6" fill="#2b1b33"/><circle cx="86" cy="52" r="6" fill="#2b1b33"/><path d="M111 12v34" stroke="#2b1b33" stroke-width="4" stroke-linecap="round"/></svg>
+    <span class="corde" aria-hidden="true"></span>
+    <p class="banderole"><strong>{{ edition | weekend(lang) }}</strong><span>{{ edition.numero | ordinal(lang) }} {{ textes.edition | tr(lang) }}</span></p>
+  </div>
+  <div class="village"><img src="images/{{ image_accueil }}" alt="" fetchpriority="high"></div>
 </section>
 
 <section class="cadre choix">
   <h2>{{ choix_titre }}</h2>
   <ul>
-    {% for c in choix %}<li><a href="{{ c.lien }}"><strong>{{ c.titre }} <svg class="ico" aria-hidden="true"><use href="#i-droite"/></svg></strong><small>{{ c.texte }}</small></a></li>{% endfor %}
+    {% for c in choix %}<li><a href="{{ c.lien }}"><span><strong>{{ c.titre }}</strong><small>{{ c.texte }}</small></span><img src="images/{{ c.image }}" alt=""></a></li>{% endfor %}
   </ul>
 </section>
 
@@ -28,8 +32,8 @@
   </div>
   <ul class="defile" tabindex="0" aria-label="{{ chine_titre }}">
     {% for c in chine %}<li><img src="images/{{ c.image }}" alt=""><span>{{ c.titre }}</span></li>{% endfor %}
+    <li class="fin"><a href="{{ 'photos' | lien(lang, pages) }}">{{ chine_lien }} <svg class="ico" aria-hidden="true"><use href="#i-droite"/></svg></a></li>
   </ul>
-  <p class="cadre"><a href="{{ 'photos' | lien(lang, pages) }}">{{ chine_lien }}</a></p>
 </section>
 
 <section class="cadre deux">
@@ -37,7 +41,7 @@
   {% include "blocs/deroule.njk" %}
 </section>
 
-<section class="programme">
+<section class="fond-doux">
   <div class="cadre">
     <h2>{{ programme_titre }}</h2>
     {% if not edition.programme_confirme %}<p class="avis">{{ textes.programme_passe | tr(lang) }} {{ edition.programme_affiche }}{% if lang == "fr" %}.{% endif %} {{ textes.programme_attente | tr(lang) }}</p>{% endif %}
@@ -51,7 +55,7 @@
   <div class="humains-texte">
     <h2>{{ humains_titre }}</h2>
     <p>{{ humains_texte }}</p>
-    <p class="boutons"><a class="bouton blanc" href="{{ 'buts' | lien(lang, pages) }}">{{ humains_lien }}</a> <a class="lien-clair" href="{{ 'nous' | lien(lang, pages) }}">{{ humains_histoire }}</a></p>
+    <p class="boutons"><a class="bouton soleil" href="{{ 'buts' | lien(lang, pages) }}">{{ humains_lien }}</a> <a class="lien-clair" href="{{ 'nous' | lien(lang, pages) }}">{{ humains_histoire }}</a></p>
   </div>
 </section>
 
