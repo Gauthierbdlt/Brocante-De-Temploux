@@ -52,14 +52,17 @@ lieux:
     titre: { fr: Manger et boire, en: Food and drink, nl: Eten en drinken }
     points:
       - { ou: [50.48695, 4.75470], titre: { fr: "Rue Arsène Grosjean, côté chaussée de Nivelles", en: "Rue Arsène Grosjean, Chaussée de Nivelles end", nl: "Rue Arsène Grosjean, kant Chaussée de Nivelles" } }
-      - { ou: [50.48640, 4.75235], titre: { fr: "Rue Arsène Grosjean", en: "Rue Arsène Grosjean", nl: "Rue Arsène Grosjean" } }
-      - { ou: [50.48559, 4.74756], titre: { fr: "Carrefour du cimetière", en: "Cemetery junction", nl: "Kruispunt aan de begraafplaats" } }
-      - { ou: [50.48438, 4.73765], titre: { fr: "Coin route de Spy et rue Saint-Antoine", en: "Corner of Route de Spy and Rue Saint-Antoine", nl: "Hoek Route de Spy en Rue Saint-Antoine" } }
-      - { ou: [50.48083, 4.74059], titre: { fr: "Rue Saint-Antoine", en: "Rue Saint-Antoine", nl: "Rue Saint-Antoine" } }
-      - { ou: [50.48207, 4.74768], titre: { fr: "Rue Lieutenant-Colonel Maniette", en: "Rue Lieutenant-Colonel Maniette", nl: "Rue Lieutenant-Colonel Maniette" } }
-      - { ou: [50.48285, 4.75105], titre: { fr: "Autour de l'église", en: "Around the church", nl: "Rond de kerk" }, texte: { fr: "Plusieurs stands, et un restaurant-brasserie.", en: "Several stands, and a restaurant.", nl: "Verschillende kramen, en een restaurant-brasserie." } }
-      - { ou: [50.48500, 4.75474], titre: { fr: "Coin rue Saint-Fargeau Ponthierry et rue Commandant Materne", en: "Corner of Rue Saint-Fargeau Ponthierry and Rue Commandant Materne", nl: "Hoek Rue Saint-Fargeau Ponthierry en Rue Commandant Materne" } }
-      - { ou: [50.48559, 4.75838], titre: { fr: "Terrain de football", en: "Football pitch", nl: "Voetbalveld" } }
+      - { ou: [50.48618, 4.75090], titre: { fr: "Rue Arsène Grosjean", en: "Rue Arsène Grosjean", nl: "Rue Arsène Grosjean" } }
+      - { ou: [50.48559, 4.74756], titre: { fr: "Le stand du cimetière", en: "The cemetery stand", nl: "De kraam aan de begraafplaats" }, texte: { fr: "Au carrefour avec la rue Visart de Bocarmé.", en: "At the Rue Visart de Bocarmé junction.", nl: "Kruispunt met de Rue Visart de Bocarmé." } }
+      - { ou: [50.48440, 4.73710], titre: { fr: "Le stand du tennis", en: "The tennis stand", nl: "De kraam van de tennis" }, texte: { fr: "Au coin de la route de Spy et de la rue Saint-Antoine.", en: "Corner of Route de Spy and Rue Saint-Antoine.", nl: "Hoek Route de Spy en Rue Saint-Antoine." } }
+      - { ou: [50.48093, 4.74038], titre: { fr: "Le stand des parents d'élèves", en: "The parents' association stand", nl: "De kraam van de oudervereniging" }, texte: { fr: "Rue Saint-Antoine.", en: "Rue Saint-Antoine.", nl: "Rue Saint-Antoine." } }
+      - { ou: [50.48207, 4.74769], titre: { fr: "Le stand de l'école", en: "The school stand", nl: "De kraam van de school" }, texte: { fr: "Rue Lieutenant-Colonel Maniette.", en: "Rue Lieutenant-Colonel Maniette.", nl: "Rue Lieutenant-Colonel Maniette." } }
+      - { ou: [50.48066, 4.74392], titre: { fr: "L'Âge de bière", en: "L'Âge de bière", nl: "L'Âge de bière" }, texte: { fr: "Bières spéciales, rue Lieutenant-Colonel Maniette, près de la rue de la Vannerie.", en: "Speciality beers, Rue Lieutenant-Colonel Maniette, near Rue de la Vannerie.", nl: "Speciaalbieren, Rue Lieutenant-Colonel Maniette, bij de Rue de la Vannerie." } }
+      - { ou: [50.48235, 4.75001], titre: { fr: "Le restaurant de la salle des fêtes", en: "The village hall restaurant", nl: "Het restaurant in de feestzaal" }, texte: { fr: "Menu gastronomique. Mieux vaut réserver.", en: "Gourmet menu. Booking recommended.", nl: "Gastronomisch menu. Reserveren is aangeraden." } }
+      - { ou: [50.48266, 4.74999], titre: { fr: "Bar'Nadette", en: "Bar'Nadette", nl: "Bar'Nadette" }, texte: { fr: "Un bar à alcool, près de l'église.", en: "A bar serving alcoholic drinks, near the church.", nl: "Een bar met alcoholische dranken, bij de kerk." } }
+      - { ou: [50.48326, 4.75082], titre: { fr: "Autour de l'église", en: "Around the church", nl: "Rond de kerk" }, texte: { fr: "Plusieurs stands, et un restaurant-brasserie.", en: "Several stands, and a restaurant.", nl: "Verschillende kramen, en een restaurant-brasserie." } }
+      - { ou: [50.48500, 4.75475], titre: { fr: "Coin rue Saint-Fargeau Ponthierry et rue Commandant Materne", en: "Corner of Rue Saint-Fargeau Ponthierry and Rue Commandant Materne", nl: "Hoek Rue Saint-Fargeau Ponthierry en Rue Commandant Materne" } }
+      - { ou: [50.48559, 4.75837], titre: { fr: "Terrain de football", en: "Football pitch", nl: "Voetbalveld" } }
   - genre: parking
     signe: P
     titre: { fr: Parkings, en: Car parks, nl: Parkings }
