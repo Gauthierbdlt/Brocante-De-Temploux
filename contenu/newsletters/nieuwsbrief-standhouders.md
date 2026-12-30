@@ -5,6 +5,8 @@ objet: "Standhouders: uw plaats is klaar op {vendredi} vanaf 18 uur"
 apercu: "Doorgangsbewijzen, uren en een meeneemlijst voor de {numero}e Brocante de Temploux."
 titre: Bereid uw stand voor
 intro: "De {numero}e Brocante de Temploux komt eraan. Met deze informatie komt u rustig aan."
+photo: newsletter/exposants.jpg
+photo_texte: "Een standhouder komt aan met een kar op de aanhangwagen, met een klokkentoren op de achtergrond"
 raison: U ontvangt dit bericht omdat u een stand hebt gereserveerd op de Brocante de Temploux.
 ---
 Hallo,

@@ -5,6 +5,8 @@ objet: "See you in Temploux on {jours}?"
 apercu: "Six kilometres of stalls across a whole village. Entry is free."
 titre: Come and explore Belgium's largest attic
 intro: "On {samedi} and {dimanche}, six kilometres of stalls fill the village streets. Entry is free."
+photo: newsletter/visiteurs.jpg
+photo_texte: "Temploux church, the marquees and the stalls seen from the air"
 raison: You are receiving this message because you asked for news about the Temploux Flea Market.
 ---
 Hello,

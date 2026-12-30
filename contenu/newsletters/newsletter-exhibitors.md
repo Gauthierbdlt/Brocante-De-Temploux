@@ -5,6 +5,8 @@ objet: "Exhibitors: your stand is ready from 6 p.m. on {vendredi}"
 apercu: "Passes, times and a packing list for the Temploux Flea Market, edition {numero}."
 titre: Get your stand ready
 intro: "The Temploux Flea Market is coming up. Here is what you need to arrive with peace of mind."
+photo: newsletter/exposants.jpg
+photo_texte: "An exhibitor arriving with a cart on a trailer, with a church spire behind"
 raison: You are receiving this message because you booked a stand at the Temploux Flea Market.
 ---
 Hello,
