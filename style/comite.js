@@ -195,13 +195,14 @@ function ouvrirPreparation(etat) {
           Object.entries(ENVOIS).map(([genre, nom]) => caseA(choix.envois, genre, nom, envois[genre])),
           el("p", { className: "aide" }, `L'avis au comité part à ${reglages.site.adresse_reservation}.`),
           anciens.length > 0 && el("p", { className: "aide" }, `${pluriel(anciens.length, "ancien workflow du site s'arrête", "anciens workflows du site s'arrêtent")} en même temps, pour que rien ne parte deux fois.`),
-          attente.length ? el("div", { className: "comite-souci" }, `${pluriel(attente.length, "e-mail attend et partira", "e-mails attendent et partiront")} dès l'activation :`, el("ul", {}, attente.map((m) => el("li", {}, `${ENVOIS[m.genre]?.slice(6) ?? m.genre} : ${m.a}`)))) : el("p", {}, "Aucun e-mail n'attend."))].filter(Boolean));
+          attente.length ? el("div", {}, el("p", { className: "comite-souci" }, `${pluriel(attente.length, "e-mail attend", "e-mails attendent")} :`), el("ul", {}, attente.map((m) => el("li", {}, `${ENVOIS[m.genre]?.slice(6) ?? m.genre} : ${m.a}`))), caseA(choix, "jeter", "Ne pas envoyer ces e-mails en attente", true), el("p", { className: "aide" }, "Décochée, ils partent pour de vrai dès l'activation.")) : el("p", {}, "Aucun e-mail n'attend."))].filter(Boolean));
+      if (choix) choix.attente = attente.map((m) => m.id);
       vu = true;
       bouton.dataset.texte = choix ? "Enregistrer" : fait.length ? "Ajouter ce qui manque" : "Continuer";
       return null;
     }
     for (let tour = 1; tour <= 30; tour++) {
-      const bilan = await serveur.installer(email, secret, choix && { envois: choix.envois, arreter: Object.keys(choix.arreter).filter((id) => choix.arreter[id]).map(Number) });
+      const bilan = await serveur.installer(email, secret, choix && { envois: choix.envois, arreter: Object.keys(choix.arreter).filter((id) => choix.arreter[id]).map(Number), annuler: choix.jeter ? choix.attente : [] });
       etat.textContent = `Étape ${tour}. ${bilan.fait.at(-1) ?? ""}`;
       if (bilan.fini) return bilan;
     }

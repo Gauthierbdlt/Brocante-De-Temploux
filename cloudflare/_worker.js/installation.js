@@ -17,8 +17,9 @@ class PasFini extends Error {}
 
 /**
  * Donne { fini, fait, autres, envois, anciens, attente } : relancez tant que « fini » est faux. « apercu » dit ce qui manque sans rien ajouter.
- * « envois » dit quels e-mails activer ou arrêter, par exemple { paiement: true } ; « arreter » contient les numéros des workflows du comité à mettre en pause. */
-export async function installer(env, { email, motDePasse, envois, arreter = [], apercu }) {
+ * « envois » dit quels e-mails activer ou arrêter, par exemple { paiement: true } ; « arreter » contient les numéros des workflows du comité à mettre en pause ;
+ * « annuler » contient les numéros des e-mails en attente qui ne doivent pas partir. */
+export async function installer(env, { email, motDePasse, envois, arreter = [], annuler = [], apercu }) {
   const appels = ouvrirAppels(env);
   const compte = await connecterCompte(appels, email, motDePasse);
   const espace = Number(env.BASEROW_ESPACE) || ESPACE;
@@ -110,13 +111,13 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
     return { tables, champs };
   }
 
-  /** Les e-mails qui partiraient dès l'activation : { genre, a }. */
+  /** Les e-mails qui partiraient dès l'activation : { id, genre, a }. */
   async function enAttente() {
     const { nom, champs } = TABLEAUX.courriers, table = trouverBase().tables.find((t) => t.name === nom), hier = Date.now() - 864e5;
     if (!table) return [];
     const { results } = await appeler("GET", `/database/rows/table/${table.id}/?user_field_names=true&size=200&order_by=${encodeURIComponent(`-${champs.cree_le[0]}`)}`);
-    return results.map((l) => ({ genre: l[champs.genre[0]], a: l[champs.a[0]], statut: l[champs.statut[0]]?.value, quand: new Date(l[champs.cree_le[0]]).getTime() }))
-      .filter((l) => l.genre === AU_COMITE ? !l.statut && l.quand > hier : l.statut === champs.statut[1].choix.a_envoyer).map(({ genre, a }) => ({ genre, a }));
+    return results.map((l) => ({ id: l.id, genre: l[champs.genre[0]], a: l[champs.a[0]], statut: l[champs.statut[0]]?.value, quand: new Date(l[champs.cree_le[0]]).getTime() }))
+      .filter((l) => l.genre === AU_COMITE ? !l.statut && l.quand > hier : l.statut === champs.statut[1].choix.a_envoyer).map(({ id, genre, a }) => ({ id, genre, a }));
   }
 
   // ---------- Les workflows des e-mails ----------
@@ -150,6 +151,12 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
     }
     // Les anciens workflows du site s'arrêtent avant que les nouveaux partent : chaque e-mail ne part qu'une fois.
     for (const w of anciens.filter(actif)) { await changerEtat(w, "paused"); fait.push(`Workflow « ${w.name} » arrêté, remplacé par les VF`); }
+    // Seulement ceux que la personne a vus dans la liste, et qui attendent encore.
+    const inutiles = annuler.length ? (await enAttente()).filter((m) => annuler.includes(m.id)) : [];
+    if (inutiles.length) {
+      await appeler("PATCH", `/database/rows/table/${tables.courriers}/batch/?user_field_names=true`, { items: inutiles.map(({ id }) => ({ id, [champ.statut.name]: "Annulé" })) });
+      fait.push(`${inutiles.length} e-mail(s) en attente annulé(s)`);
+    }
     // Publier fait partir de vrais e-mails : seulement ceux que la personne a cochés.
     const envoi = {};
     for (const [genre, w] of Object.entries(etat)) {

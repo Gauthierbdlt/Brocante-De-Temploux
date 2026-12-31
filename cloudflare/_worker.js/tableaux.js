@@ -92,7 +92,7 @@ export const TABLEAUX = {
   },
   apres: (r, edition) => ({ ...r, statut: r.statut || (r.emplacements.length ? "confirmee" : "a_placer"), duree: r.duree || "deux_jours", edition: r.edition ?? edition }) },
   courriers: { nom: "E-mails", champs: {
-    objet: ["Objet", texte], a: ["À", texte], genre: ["Type", texte], numero: ["Numéro", texte], statut: ["Statut", liste({ a_envoyer: "À envoyer", en_cours: "Envoi en cours", envoye: "Envoyé" })],
+    objet: ["Objet", texte], a: ["À", texte], genre: ["Type", texte], numero: ["Numéro", texte], statut: ["Statut", { ...liste({ a_envoyer: "À envoyer", en_cours: "Envoi en cours", envoye: "Envoyé", annule: "Annulé" }), completer: true }],
     cree_le: ["Créé le", moment], message: ["Message", long],
   } },
   modeles: { nom: "Modèles d'e-mails", champs: {
