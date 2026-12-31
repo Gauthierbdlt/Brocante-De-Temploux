@@ -30,8 +30,25 @@ export const jourAn = ecrire({ day: "numeric", month: "long", year: "numeric" })
 export const jourCourt = ecrire({ day: "numeric", month: "short" });
 export const moment = ecrire({ day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 export const dans = (jours) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date(Date.now() + jours * 864e5));
-/** Les deux côtés de la rue, dans l'ordre des listes. */
 export const COTES = { impair: "Côté impair", pair: "Côté pair" };
+/**
+ * La rue vue d'en haut : les impairs à gauche, les pairs à droite, chaque place en face de sa voisine (A001 et A002, A003 et A004).
+ * « dessiner » donne le bouton d'une place.
+ */
+export function rue(titre, places, dessiner) {
+  const rangs = new Map();
+  for (const p of [...places].sort(parNumero)) {
+    const rang = Math.ceil(Number(/\d+/.exec(p.numero)?.[0] ?? 0) / 2);
+    if (!rangs.has(rang)) rangs.set(rang, { impair: [], pair: [] });
+    rangs.get(rang)[p.cote].push(p);
+  }
+  return el("div", { className: "comite-rue", role: "group", "aria-label": titre },
+    el("div", { className: "comite-rue-tete" }, el("h4", {}, COTES.impair), el("strong", {}, titre), el("h4", {}, COTES.pair)),
+    el("div", { className: "comite-chaussee" }, [...rangs].sort(([a], [b]) => a - b).map(([, r]) => ["impair", "pair"].map((cote) => el("div", { className: cote }, r[cote].map(dessiner))))));
+}
+export const titreCircuit = (circuit) => circuit.length === 1 ? `Circuit ${circuit}` : circuit || "Sans circuit";
+/** Une réservation « Confirmée » dans Baserow a sa place : la page dit « Attribuée », car personne n'a encore été prévenu. */
+export const nommerStatuts = (choix) => ({ ...choix, proposee: "À placer", confirmee: "Attribuée" });
 export const parNumero = (a, b) => String(a.numero).localeCompare(String(b.numero), "fr", { numeric: true });
 
 // ---------- Formulaires dans une fenêtre ----------

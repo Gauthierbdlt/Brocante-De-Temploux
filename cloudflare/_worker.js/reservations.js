@@ -17,7 +17,7 @@ export const repondreReservations = (req, env, chemin) => repondreAvec(req, asyn
   if (chemin === "/installation" && req.method === "POST") {
     if (!await base.sousLaLimite("installation", 20)) throw new Refus(429, "Trop d'essais, réessayez dans une heure");
     const corps = await lireCorps(req);
-    const bilan = await installer(env, { email: String(corps.email ?? ""), motDePasse: String(corps.mot_de_passe ?? ""), envoyer: corps.envoyer === true, apercu: corps.apercu === true });
+    const bilan = await installer(env, { email: String(corps.email ?? ""), motDePasse: String(corps.mot_de_passe ?? ""), envois: corps.envois ?? undefined, arreter: Array.isArray(corps.arreter) ? corps.arreter : [], apercu: corps.apercu === true });
     base.oublier();
     return repondre(bilan);
   }

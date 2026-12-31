@@ -145,13 +145,40 @@
 .comite-saisie label :is(input, select) { display: block; margin-top: 6px; }
 .fiche-suite details select { max-width: 280px; margin-bottom: 8px; }
 .comite-places-liste { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.fiche-suite .haute { max-height: 380px; overflow-y: auto; }
+.fiche-suite .haute { max-height: 520px; overflow-y: auto; }
 .comite-place { min-width: 84px; min-height: 48px; padding: 5px 10px; border: 1px solid #1f7a4a; border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; font-weight: 650; line-height: 1.25; text-align: left; cursor: pointer; }
 .comite-place small { display: block; color: var(--texte); font-size: .8125rem; font-weight: 400; }
 .comite-place:hover { background: #eef6f1; }
 .comite-place.choisie { background: #1f5636; color: #fff; }
 .comite-place.choisie small { color: #fff; }
 .comite-place.prise { border-color: var(--trait); background: var(--doux); color: var(--texte); font-weight: 500; cursor: default; }
+/* La rue : les places de chaque côté, la chaussée au milieu. */
+.comite-rue { max-width: 720px; }
+.comite-rue-tete { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: 12px; padding: 8px 0; }
+.comite-rue .comite-rue-tete h4 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--texte); }
+.comite-rue-tete h4:first-child { text-align: right; }
+.comite-rue-tete strong { min-width: 72px; color: var(--encre); font-weight: 650; text-align: center; }
+.comite-chaussee { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 88px; padding: 8px 0; background: repeating-linear-gradient(#fff 0 16px, transparent 16px 34px) center / 3px 100% no-repeat, linear-gradient(#5d5f63, #5d5f63) center / 72px 100% no-repeat; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.comite-chaussee > div { display: grid; gap: 6px; align-content: start; }
+.comite-chaussee .comite-place { width: 100%; }
+.comite-chaussee .impair > * { text-align: right; }
+.comite-rues { margin-top: 24px; }
+.comite-rues .comite-rue + .comite-rue { margin-top: 40px; }
+.comite-stand { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-content: center; min-height: 48px; padding: 5px 10px; border: 1px solid var(--trait); border-right: 6px solid var(--ton); border-radius: var(--rond-petit); color: var(--encre); line-height: 1.3; text-decoration: none; }
+.pair .comite-stand { grid-template-columns: auto minmax(0, 1fr); border: 1px solid var(--trait); border-left: 6px solid var(--ton); }
+.impair .comite-stand strong { order: 1; }
+.impair .comite-stand small:last-child { order: 2; }
+.comite-stand strong { font-weight: 650; }
+.comite-stand small { color: var(--texte); font-size: .8125rem; align-self: center; }
+.comite-stand span, .comite-stand span + small { grid-column: 1 / -1; font-size: .9375rem; overflow-wrap: anywhere; }
+.impair .comite-stand span { order: 2; }
+.page-comite .comite-stand.etat-libre { --ton: #b9d8c6; }
+.comite-stand:hover { background: var(--doux); }
+.comite-stand:is(.etat-proposee, .etat-reservee, .etat-a_payer, .etat-payee) { background: color-mix(in srgb, var(--ton) 12%, #fff); }
+.comite-stand:is(.etat-bloquee, .etat-commercial) { background: var(--doux); color: var(--texte); }
+.comite-reglages { margin: 20px 0 0; padding: 0; border: 0; }
+.comite-reglages legend { padding: 0; color: var(--encre); font-weight: 600; }
+.comite-reglages input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--rouge-fonce); }
 .comite-conseil { color: var(--alerte); }
 .comite-etat { white-space: nowrap; }
 .comite-etat::before, .comite-onglets [class^="etat-"]::before { content: ""; display: inline-block; flex: none; width: 10px; height: 10px; margin-right: 8px; border: 2px solid var(--ton, var(--bord)); border-radius: 50%; background: var(--ton, transparent); }
@@ -270,6 +297,7 @@
   .attribution-plan .plan-vue svg { min-width: 760px; }
 }
 @media (max-width: 560px) {
+  .comite-chaussee { column-gap: 52px; background-size: 2px 100%, 40px 100%; }
   .fiche-demande { padding: 20px; }
   .fiche-demande dl { grid-template-columns: 1fr; gap: 0; }
   .fiche-demande dd { margin-bottom: 8px; }
@@ -296,7 +324,6 @@
   .comite-table:not(.comite-zones) td { padding: 0; border: 0; }
   .comite-table:not(.comite-zones) td:first-child { flex: 1 1 60%; }
   .comite-table td:empty { display: none; }
-  .comite-emplacements td { flex: none !important; }
   .comite-tri :is(input, select) { min-width: 0; }
 }
 
@@ -313,8 +340,6 @@
 .comite-manque { margin: 0 0 1rem; padding-left: 1.2rem; list-style: disc; overflow-wrap: anywhere; }
 .comite-manque li { margin-bottom: .4rem; }
 .comite-reference { font-size: .95rem; overflow-wrap: anywhere; }
-.comite-groupe th { padding-top: 24px; color: var(--encre); font-size: 1rem; text-align: left; }
-.fiche-suite .haute h4 { margin: 14px 0 8px; }
 .comite-comparer { display: grid; gap: 14px; }
 .comite-comparer-titres, .comite-comparer fieldset > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .comite-comparer-titres { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--fond); }
