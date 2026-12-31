@@ -1,36 +1,26 @@
-// Le seul fichier qui connaît Baserow. Pour une autre base de données, réécrivez ces fonctions.
-// La clé est dans Cloudflare, sous le nom BASEROW_JETON. Elle ne doit jamais être écrite ici.
+// Le seul fichier qui parle à Baserow. Pour une autre base de données, réécrivez les fonctions renvoyées par ouvrirBase
+// (style/exemples.js en donne une version en mémoire). Les noms des tableaux et des colonnes sont dans tableaux.js.
+// La clé est chez l'hébergeur, sous le nom BASEROW_JETON. Elle ne doit jamais être écrite ici.
 import { Refus } from "./refus.js";
 import { sousLaLimite } from "./limite.js";
+import { TABLEAUX } from "./tableaux.js";
 
-const NOMBRES = ["edition", "facade", "profondeur", "laissez_passer", "montant", "envois"];
-const DATES = ["recue_le", "modifiee_le", "paiement_demande_le", "paye_le"];
-const COLONNES = [
-  "numero", "recue_le", "modifiee_le", "edition", "langue", "situation", "prenom", "nom", "rue", "numero_maison",
-  "code_postal", "localite", "gsm", "telephone", "email", "tva", "genre", "jours", "facade", "profondeur", "circuits",
-  "collections", "emplacements_souhaites", "laissez_passer", "remarque", "statut", "zone", "emplacement", "contiguite_confirmee", "montant", "paiement_demande_le",
-  "paye_le", "note", "reference", "envois",
-];
-const CACHEES = ["reference", "envois"]; // jamais montrées au comité
-const UNIQUES = { demandes: ["numero", "reference"], numeros: ["numero"] };
+export const ADRESSE = "https://baserow-brocante.srv2194779.hstgr.cloud"; // le Baserow du comité, sauf si BASEROW_ADRESSE en donne un autre
 const PAR_PAGE = 200; // le maximum de Baserow
-const DEMANDES_PAR_JOUR = 400; // au-delà, c'est sans doute un robot
+const PAGES_MAX = 40; // 8 000 lignes : un hébergeur limite le nombre d'appels par demande
 const DUREE_SESSION = 4 * 3600 * 1000;
 
-// Gardés en mémoire tant que Cloudflare laisse tourner le programme.
-let tables = null;
-let tablesDe = "";
-let verifiees = false;
+let connus = null; // les numéros des tableaux et leurs colonnes, gardés en mémoire
+let connusDe = "";
+
+const PAS_PRETE = "Les tableaux de la brocante ne sont pas encore prêts dans Baserow";
 
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const octets = (t) => new TextEncoder().encode(t);
 
-export function ouvrirBase(env) {
-  const cle = env.BASEROW_JETON;
-  const adresse = (env.BASEROW_ADRESSE || "https://api.baserow.io").replace(/\/$/, "");
-  if (!cle) throw new Refus(503, "Les réservations ne sont pas encore reliées à Baserow");
-
-  async function appeler(methode, chemin, corps, autorisation = `Token ${cle}`) {
+export function ouvrirAppels(env) {
+  const adresse = (env.BASEROW_ADRESSE || ADRESSE).trim().replace(/\/$/, "");
+  return async function appeler(methode, chemin, corps, autorisation) {
     for (let essai = 0; ; essai++) {
       const reponse = await fetch(`${adresse}/api${chemin}`, {
         method: methode,
@@ -39,183 +29,152 @@ export function ouvrirBase(env) {
       });
       // Baserow n'accepte que quelques appels à la fois : on réessaie un peu plus tard.
       if (reponse.status === 429 && essai < 3) { await pause(300 * 2 ** essai); continue; }
-      const contenu = await reponse.json().catch(() => null);
-      return { ok: reponse.ok, code: reponse.status, contenu };
+      return { ok: reponse.ok, code: reponse.status, contenu: await reponse.json().catch(() => null) };
     }
-  }
+  };
+}
+/** Connecte un compte Baserow. Donne son autorisation, valable quelques minutes. */
+export async function connecterCompte(appeler, email, motDePasse) {
+  const compte = await appeler("POST", "/user/token-auth/", { email, password: motDePasse });
+  if (compte.code >= 500 || compte.code === 429) throw new Error(`Connexion à Baserow : ${compte.code}`);
+  if (!compte.ok) throw new Refus(401, "Baserow n'a pas reconnu cette adresse et ce mot de passe. Ce sont ceux de votre compte Baserow.");
+  if (compte.contenu.two_factor_auth) throw new Refus(403, "Ce compte Baserow demande un second code, que cette page ne sait pas lire. Utilisez un compte sans second code.");
+  return `JWT ${compte.contenu.access_token}`;
+}
+
+export function ouvrirBase(env) {
+  const cle = env.BASEROW_JETON?.trim();
+  if (!cle) throw new Refus(503, "Le site n'est pas encore relié à Baserow : la clé manque chez l'hébergeur");
+  const appels = ouvrirAppels(env);
+  const appeler = (methode, chemin, corps) => appels(methode, chemin, corps, `Token ${cle}`);
   const exiger = (reponse) => {
     if (reponse.ok) return reponse.contenu;
-    if (reponse.code === 404) tables = null;
-    // Le détail d'une erreur peut reprendre ce que l'exposant a écrit : on ne garde que son nom.
+    if (reponse.code === 404) connus = null;
+    if (reponse.code === 401) throw new Refus(503, "Baserow refuse la clé du site");
+    // Le détail d'une erreur peut reprendre ce qu'une personne a écrit : on ne garde que son nom.
     throw new Error(`Baserow : ${reponse.code} ${reponse.contenu?.error ?? ""}`);
   };
 
   // ---------- Les tableaux, retrouvés par leur nom ----------
-  async function table(nom) {
-    if (!tables || tablesDe !== cle) {
+  async function tableau(nom) {
+    if (!connus || connusDe !== cle) {
       const toutes = exiger(await appeler("GET", "/database/tables/all-tables/"));
-      const trouvees = {};
-      for (const voulue of [...Object.keys(UNIQUES), "Emplacements"]) {
-        const memes = toutes.filter((t) => t.name === voulue);
-        if (memes.length !== 1) throw new Error(`Baserow : ${memes.length} tableau(x) « ${voulue} » au lieu d'un seul`);
-        trouvees[voulue] = memes[0].id;
-      }
-      [tables, tablesDe, verifiees] = [trouvees, cle, false];
+      // D'autres bases de l'espace peuvent avoir un tableau du même nom : on prend celle qui les contient tous.
+      const bases = {};
+      for (const t of toutes) (bases[t.database_id] ??= {})[t.name] ??= t.id;
+      const titres = Object.values(TABLEAUX).map((t) => t.nom);
+      const completes = Object.values(bases).filter((b) => titres.every((titre) => b[titre]));
+      if (!completes.length) throw new Refus(503, PAS_PRETE);
+      if (completes.length > 1) throw new Refus(503, "Baserow contient deux bases « Brocante ». Videz la corbeille de Baserow, ou limitez la clé du site à une seule");
+      const trouves = Object.fromEntries(Object.entries(TABLEAUX).map(([code, { nom: titre }]) => [code, completes[0][titre]]));
+      [connus, connusDe] = [trouves, cle];
     }
-    return tables[nom];
+    return connus[nom];
   }
+  const chemin = async (nom, suite = "") => `/database/rows/table/${await tableau(nom)}/${suite}`;
+  const colonne = (nom, champ) => TABLEAUX[nom].champs[champ][0];
 
-  // Baserow ignore sans rien dire une colonne inconnue, et sans contrainte il accepte deux fois le même numéro.
-  async function verifierTableaux() {
-    if (tables && verifiees) return;
-    const manques = [];
-    for (const [nom, uniques] of Object.entries(UNIQUES)) {
-      const champs = exiger(await appeler("GET", `/database/fields/table/${await table(nom)}/`));
-      for (const colonne of nom === "demandes" ? COLONNES : uniques) {
-        const champ = champs.find((c) => c.name === colonne);
-        if (!champ) manques.push(`colonne ${nom}.${colonne}`);
-        else if (uniques.includes(colonne) && !champ.field_constraints?.length) manques.push(`contrainte d'unicité ${nom}.${colonne}`);
-      }
+  // ---------- Traduire une ligne ----------
+  // Baserow donne les nombres en texte, les choix avec leur couleur et les liens avec leur titre.
+  function lire(nom, ligne) {
+    const sortie = { id: ligne.id };
+    for (const [champ, [titre, { type, choix }]] of Object.entries(TABLEAUX[nom].champs)) {
+      const v = ligne[titre];
+      if (type === "number") sortie[champ] = v === null || v === "" || v === undefined ? null : Number(v);
+      else if (type === "boolean") sortie[champ] = Boolean(v);
+      else if (type === "date") sortie[champ] = v || null;
+      else if (type === "single_select") sortie[champ] = v ? Object.keys(choix).find((c) => choix[c] === v.value) ?? v.value : "";
+      else if (type === "link_row") sortie[champ] = (v ?? []).map((l) => l.id);
+      else sortie[champ] = v ?? "";
     }
-    if (manques.length) throw new Error(`Baserow, il manque : ${manques.join(", ")}`);
-    verifiees = true;
+    return sortie;
   }
-
-  // ---------- Les lignes ----------
-  const lignes = async (nom, options = "") => `/database/rows/table/${await table(nom)}/${options}`;
-  const chercher = async (nom, reglages) =>
-    exiger(await appeler("GET", await lignes(nom, `?${new URLSearchParams({ user_field_names: "true", ...reglages })}`)));
-
-  /** Renvoie « faux » si une valeur qui doit rester unique existe déjà. */
-  async function ajouter(nom, valeurs) {
-    const reponse = await appeler("POST", await lignes(nom, "?user_field_names=true"), valeurs);
-    if (reponse.contenu?.error === "ERROR_FIELD_DATA_CONSTRAINT") return false;
-    exiger(reponse);
-    return true;
-  }
-
-  const ranger = (valeurs) => Object.fromEntries(Object.entries(valeurs).map(([nom, v]) =>
-    [nom, NOMBRES.includes(nom) && v !== null ? Math.round(v * 100) / 100 : v]));
-
-  // Baserow donne les nombres en texte et les choix avec leur couleur.
-  function lire(ligne) {
-    return Object.fromEntries(COLONNES.map((nom) => {
-      const v = ligne[nom]?.value ?? ligne[nom] ?? "";
-      if (NOMBRES.includes(nom)) return [nom, v === "" ? null : Number(v)];
-      return [nom, DATES.includes(nom) ? v || null : v];
-    }));
-  }
-  const montrer = (ligne) => {
-    const demande = lire(ligne);
-    for (const nom of CACHEES) delete demande[nom];
-    return demande;
+  const ecrire = (nom, valeurs) => Object.fromEntries(Object.entries(valeurs).map(([champ, v]) => {
+    const [titre, { type, choix }] = TABLEAUX[nom].champs[champ];
+    if (type === "single_select") return [titre, v ? choix[v] ?? v : null];
+    if (type === "number") return [titre, v == null || v === "" ? null : Math.round(v * 100) / 100];
+    if (type === "date") return [titre, v || null];
+    return [titre, v];
+  }));
+  const refuserDouble = (reponse) => {
+    if (reponse.contenu?.error === "ERROR_FIELD_DATA_CONSTRAINT") throw new Refus(409, "Ce numéro existe déjà");
+    return exiger(reponse);
   };
-
-  const ligneDe = async (colonne, valeur) =>
-    (await chercher("demandes", { [`filter__${colonne}__equal`]: valeur, size: 1 })).results[0] ?? null;
-
-  async function trouverParReference(reference) {
-    const ligne = await ligneDe("reference", reference);
-    return ligne && lire(ligne);
-  }
-
-  // ---------- Le numéro : 261227-001, la date de la demande puis l'ordre du jour ----------
-  // Le tableau « numeros » retient les numéros donnés aujourd'hui : un numéro effacé n'est jamais redonné.
-  async function numeroter() {
-    const jour = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date()).slice(2).replaceAll("-", "");
-    const { results } = await chercher("numeros", { filter__numero__contains: `${jour}-`, order_by: "-numero", size: 1 });
-    let ordre = Number(results[0]?.numero.split("-")[1] ?? 0);
-    if (!ordre) await oublierLesJoursPasses(jour).catch(console.error);
-    for (let essai = 0; essai < 10; essai++) {
-      if (++ordre > DEMANDES_PAR_JOUR) throw new Refus(429, "Trop de demandes aujourd'hui, réessayez demain");
-      const numero = `${jour}-${String(ordre).padStart(3, "0")}`;
-      if (await ajouter("numeros", { numero })) return numero; // sinon, une autre demande vient de le prendre
-    }
-    throw new Error("Aucun numéro libre");
-  }
-
-  async function oublierLesJoursPasses(jour) {
-    const { results } = await chercher("numeros", { filter__numero__contains_not: `${jour}-`, size: PAR_PAGE });
-    if (results.length) exiger(await appeler("POST", await lignes("numeros", "batch-delete/"), { items: results.map((l) => l.id) }));
-  }
+  const page = async (nom, reglages) => exiger(await appeler("GET", await chemin(nom, `?${new URLSearchParams({ user_field_names: "true", size: PAR_PAGE, ...reglages })}`)));
 
   // ---------- Le jeton du comité, signé avec la clé de Baserow : changer la clé déconnecte tout le monde ----------
   const cleSession = () => crypto.subtle.importKey("raw", octets(`comite:${cle}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
   const enHexa = (tampon) => [...new Uint8Array(tampon)].map((o) => o.toString(16).padStart(2, "0")).join("");
+  const depuisHexa = (t) => Uint8Array.from(t.match(/../g), (o) => parseInt(o, 16));
 
   return {
     sousLaLimite,
-    trouverParReference,
 
-    async trouver(numero) {
-      const ligne = await ligneDe("numero", numero);
-      return ligne && lire(ligne);
+    /** Toutes les lignes d'un tableau, dans l'ordre de leur création. */
+    async lister(nom) {
+      const premiere = await page(nom, { page: 1 });
+      const pages = Math.ceil(premiere.count / PAR_PAGE);
+      if (pages > PAGES_MAX) throw new Refus(507, `Le tableau « ${TABLEAUX[nom].nom} » est trop long. Archivez les anciennes années dans Baserow`);
+      const suite = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => page(nom, { page: i + 2 })));
+      return [premiere, ...suite].flatMap((p) => p.results).map((l) => lire(nom, l));
+    },
+    async trouver(nom, champ, valeur) {
+      const { results } = await page(nom, { [`filter__${colonne(nom, champ)}__equal`]: valeur, size: 1 });
+      return results[0] ? lire(nom, results[0]) : null;
+    },
+    /** La valeur la plus grande qui commence ainsi, par exemple le dernier numéro du jour. */
+    async derniere(nom, champ, debut) {
+      const { results } = await page(nom, { [`filter__${colonne(nom, champ)}__contains`]: debut, order_by: `-${colonne(nom, champ)}`, size: 1 });
+      return results[0] ? lire(nom, results[0])[champ] : null;
+    },
+    async lire(nom, id) {
+      const reponse = await appeler("GET", await chemin(nom, `${id}/?user_field_names=true`));
+      return reponse.code === 404 ? null : lire(nom, exiger(reponse));
+    },
+    /** Refuse (409) si une valeur qui doit rester unique existe déjà. */
+    async creer(nom, valeurs) {
+      return lire(nom, refuserDouble(await appeler("POST", await chemin(nom, "?user_field_names=true"), ecrire(nom, valeurs))));
+    },
+    async modifier(nom, id, valeurs) {
+      const reponse = await appeler("PATCH", await chemin(nom, `${id}/?user_field_names=true`), ecrire(nom, valeurs));
+      return reponse.code === 404 ? null : lire(nom, refuserDouble(reponse));
+    },
+    /** Beaucoup de lignes à la fois : celles qui ont un « id » sont modifiées, les autres créées. */
+    async enregistrer(nom, lignes) {
+      for (const [methode, choisies] of [["PATCH", lignes.filter((l) => l.id)], ["POST", lignes.filter((l) => !l.id)]]) {
+        for (let i = 0; i < choisies.length; i += PAR_PAGE) {
+          const items = choisies.slice(i, i + PAR_PAGE).map(({ id, ...valeurs }) => ({ ...(id && { id }), ...ecrire(nom, valeurs) }));
+          refuserDouble(await appeler(methode, await chemin(nom, "batch/?user_field_names=true"), { items }));
+        }
+      }
+    },
+    async supprimer(nom, id) {
+      const reponse = await appeler("DELETE", await chemin(nom, `${id}/`));
+      if (reponse.code !== 404) exiger(reponse);
+      return reponse.code !== 404;
     },
 
-    async creer(demande, reference) {
-      await verifierTableaux();
-      const maintenant = new Date().toISOString();
-      const numero = await numeroter();
-      const nouvelle = await ajouter("demandes", {
-        ...ranger(demande), numero, reference, statut: "recu", envois: 0, recue_le: maintenant, modifiee_le: maintenant,
-      });
-      // La même page a envoyé deux fois : la première demande compte.
-      return nouvelle ? numero : (await trouverParReference(reference)).numero;
+    /** Vrai quand tous les tableaux existent. */
+    async prete() {
+      try { await tableau("demandes"); return true; } catch (e) { if (e instanceof Refus && e.message === PAS_PRETE) return false; throw e; }
     },
-
-    /** Renvoie « faux » si la demande n'existe pas. */
-    async modifier(numero, changements) {
-      const ligne = await ligneDe("numero", numero);
-      if (!ligne) return false;
-      exiger(await appeler("PATCH", await lignes("demandes", `${ligne.id}/?user_field_names=true`),
-        { ...ranger(changements), modifiee_le: new Date().toISOString() }));
-      return true;
-    },
-
-    async supprimer(numero) {
-      const ligne = await ligneDe("numero", numero);
-      if (!ligne) return false;
-      exiger(await appeler("DELETE", await lignes("demandes", `${ligne.id}/`)));
-      return true;
-    },
-
-    /** Une page de demandes, et le numéro de la page suivante s'il y en a une. */
-    async lister(page) {
-      const { results, next } = await chercher("demandes", { order_by: "numero", size: PAR_PAGE, page });
-      return { demandes: results.filter((l) => l.numero).map(montrer), suite: next ? page + 1 : null };
-    },
-
-    /** Le comité se connecte avec son compte Baserow, s'il est membre de l'espace. Donne un jeton, ou « null ». */
-    async listerEmplacements() { const { results } = await chercher("Emplacements", { size: PAR_PAGE, page: 1 }); return results.filter((l) => l["Active"] && l["Latitude"] && l["Longitude"]).map((l) => ({ code: String(l.Name || ""), zone: String(l.Zone || ""), rue: String(l.Rue || ""), adresse: String(l.Adresse || ""), description: String(l.Notes || ""), latitude: Number(l.Latitude), longitude: Number(l.Longitude), largeur: Number(l["Largeur (m)"] || 0), profondeur: Number(l["Profondeur (m)"] || 0), type: String(l["Type d’emplacement"]?.value ?? l["Type d’emplacement"] ?? "Circuit"), actif: Boolean(l["Active"]), demo: Boolean(l["Démo"]) })); },
+    /** Le comité se connecte avec son compte Baserow, s'il est membre de l'espace. */
     async connecter(email, motDePasse) {
-      const compte = await appeler("POST", "/user/token-auth/", { email, password: motDePasse }, "");
-      if (compte.code >= 500 || compte.code === 429) throw new Error(`Connexion à Baserow : ${compte.code}`);
-      if (!compte.ok) {
-        if ([400, 401].includes(compte.code)) {
-          throw new Refus(401, "Baserow n’a pas reconnu cette adresse et ce mot de passe. Utilisez le compte Baserow du comité, pas seulement l’adresse publique de réservation. Si ce compte passe par Google ou Microsoft, essayez de définir un mot de passe Baserow depuis « Mot de passe oublié ».");
-        }
-        throw new Refus(403, "Baserow a refusé la connexion. Vérifiez le mode de connexion de ce compte directement sur baserow.io.");
-      }
-      if (compte.contenu.two_factor_auth) {
-        throw new Refus(403, "Ce compte Baserow demande un second code, que cette page ne sait pas lire. Ouvrez les demandes directement dans Baserow.");
-      }
-      const membre = await appeler("GET", `/database/fields/table/${await table("demandes")}/`, undefined, `JWT ${compte.contenu.access_token}`);
+      const autorisation = await connecterCompte(appels, email, motDePasse);
+      const membre = await appels("GET", `/database/fields/table/${await tableau("demandes")}/`, undefined, autorisation);
       if (membre.code >= 500 || membre.code === 429) throw new Error(`Connexion à Baserow : ${membre.code}`);
-      if (!membre.ok) {
-        if ([401, 403, 404].includes(membre.code)) {
-          throw new Refus(403, "Le compte est connecté à Baserow, mais n’a pas accès à la table des demandes. Demandez à l’administrateur d’ajouter ce compte à l’espace Brocante de Temploux et à la base Réservations.");
-        }
-        throw new Error(`Connexion à Baserow : ${membre.code}`);
-      }
-      const fin = String(Date.now() + DUREE_SESSION);
-      return `${fin}.${enHexa(await crypto.subtle.sign("HMAC", await cleSession(), octets(fin)))}`;
+      // N'importe qui peut avoir un compte sur ce serveur : seul l'accès au tableau des demandes ouvre la page.
+      if (!membre.ok) throw new Refus(403, "Ce compte Baserow n'a pas accès à la base de la brocante. Demandez une invitation à l'administrateur.");
+      const contenu = `${Date.now() + DUREE_SESSION}.${enHexa(octets(email.trim().toLowerCase()))}`;
+      return `${contenu}.${enHexa(await crypto.subtle.sign("HMAC", await cleSession(), octets(contenu)))}`;
     },
-
+    /** L'adresse de la personne connectée, ou « faux ». */
     async jetonValable(jeton) {
-      const [, fin, signature] = jeton.match(/^(\d{13})\.([0-9a-f]{64})$/) ?? [];
-      if (!fin || Number(fin) < Date.now()) return false;
-      const recue = Uint8Array.from(signature.match(/../g), (o) => parseInt(o, 16));
-      return crypto.subtle.verify("HMAC", await cleSession(), recue, octets(fin));
+      const [, contenu, fin, qui, signature] = /^((\d{13})\.((?:[0-9a-f]{2}){3,200}))\.([0-9a-f]{64})$/.exec(jeton) ?? [];
+      if (!contenu || Number(fin) < Date.now()) return false;
+      return await crypto.subtle.verify("HMAC", await cleSession(), depuisHexa(signature), octets(contenu)) && new TextDecoder().decode(depuisHexa(qui));
     },
+    /** Après une installation, les tableaux sont à chercher de nouveau. */
+    oublier() { connus = null; },
   };
 }

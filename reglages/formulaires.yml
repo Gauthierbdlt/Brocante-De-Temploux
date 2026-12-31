@@ -5,42 +5,43 @@
 # L'étiquette reste en français dans les trois langues, pour trier les messages reçus.
 # Entre accolades : le « nom » d'un champ dans « objet », {dates} dans « debut ».
 # « dans_mail » est le titre d'une réponse dans l'e-mail, quand la question elle-même ne convient pas.
-# Le formulaire « stand » remplit le PDF officiel. « codes » donne le nom court de chaque choix : il est enregistré
-# avec la demande et désigne la case à cocher dans formulaire_pdf.yml ;
-# les « nom » des champs correspondent aux positions écrites dans formulaire_pdf.yml.
+# « si » montre un champ seulement après certaines réponses : « present=non | meme_place=non » (une des deux suffit).
+# « depot » envoie les réponses au serveur (reglages/reservations.yml) ; sans serveur, la page prépare un e-mail.
+# Les « nom » et les « codes » du formulaire « stand » sont ceux de la base du comité : changez seulement les titres.
 stand:
   vers: reservations
-  pdf: true
+  depot: demande
+  papier: { fr: fr-temploux-reservation-2026.pdf, en: en-temploux-reservation-2026.pdf, nl: nl-temploux-reservation-2026.pdf }
   etiquette: STAND
-  objet: "{prenom} {nom}, {jours}"
-  resume: [jours, facade, profondeur, circuits, emplacements_souhaites, laissez_passer, gsm, email, remarque]
+  objet: "{prenom} {nom}, {duree}"
   debut:
-    fr: "Voici ma demande d'emplacement pour la Brocante de Temploux des {dates}. Le formulaire complété est en pièce jointe."
-    en: "Here is my request for a stand at the Temploux Flea Market on {dates}. The completed form is attached."
-    nl: "Hierbij mijn aanvraag voor een standplaats op de Brocante de Temploux van {dates}. Het ingevulde formulier zit in bijlage."
+    fr: "Voici ma demande d'emplacement pour la Brocante de Temploux des {dates}."
+    en: "Here is my request for a stand at the Temploux Flea Market on {dates}."
+    nl: "Hierbij mijn aanvraag voor een standplaats op de Brocante de Temploux van {dates}."
   champs:
     - { groupe: { fr: Vous, en: You, nl: U } }
-    - { nom: situation, type: choix, obligatoire: true, titre: { fr: Vous êtes, en: You are, nl: U bent }, codes: [riverain, ancien, ancien_change, nouveau], choix: [ { fr: "Habitant de Temploux", en: "A Temploux resident", nl: "Inwoner van Temploux" }, { fr: "Exposant de l'an dernier, je garde ma place", en: "An exhibitor from last year, keeping my place", nl: "Exposant van vorig jaar, ik behoud mijn plaats" }, { fr: "Exposant de l'an dernier, je change de place", en: "An exhibitor from last year, changing place", nl: "Exposant van vorig jaar, ik verander van plaats" }, { fr: "Nouvel exposant", en: "A new exhibitor", nl: "Nieuwe exposant" } ] }
-    - { nom: prenom, type: text, moitie: true, obligatoire: true, auto: given-name, titre: { fr: Prénom, en: First name, nl: Voornaam } }
-    - { nom: nom, type: text, moitie: true, obligatoire: true, auto: family-name, titre: { fr: Nom, en: Last name, nl: Naam } }
-    - { nom: rue, type: text, moitie: true, obligatoire: true, auto: address-line1, titre: { fr: Rue, en: Street, nl: Straat } }
-    - { nom: numero_maison, type: text, moitie: true, obligatoire: true, titre: { fr: Numéro, en: House number, nl: Nummer } }
-    - { nom: code_postal, type: text, moitie: true, obligatoire: true, auto: postal-code, titre: { fr: Code postal, en: Postal code, nl: Postcode } }
-    - { nom: localite, type: text, moitie: true, obligatoire: true, auto: address-level2, titre: { fr: Localité, en: Town, nl: Plaats } }
-    - { nom: gsm, type: tel, moitie: true, obligatoire: true, auto: tel, titre: { fr: GSM, en: Mobile, nl: Gsm } }
-    - { nom: telephone, type: tel, moitie: true, titre: { fr: Téléphone fixe, en: Landline, nl: Vaste telefoon } }
-    - { nom: email, type: email, moitie: true, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
-    - { nom: tva, type: text, moitie: true, titre: { fr: "Numéro de TVA, si vous en avez un", en: "VAT number, if you have one", nl: "Btw-nummer, indien van toepassing" } }
-    - { groupe: { fr: Votre stand, en: Your stand, nl: Uw stand } }
-    - { nom: genre, type: choix, obligatoire: true, titre: { fr: Vous vendez, en: You sell, nl: U verkoopt }, codes: [brocante, collections, les_deux], choix: [ { fr: De la brocante, en: Bric-a-brac, nl: Brocante }, { fr: Des collections, en: Collections, nl: Verzamelingen }, { fr: Les deux, en: Both, nl: Allebei } ] }
-    - { nom: jours, dans_mail: { fr: Jours, en: Days, nl: Dagen }, type: choix, obligatoire: true, titre: { fr: Quand, en: When, nl: Wanneer }, codes: [deux_jours, samedi, dimanche], prix: [deux_jours, un_jour, un_jour], choix: [ { fr: "Les deux jours", en: "Both days", nl: "Beide dagen" }, { fr: "Samedi seulement, en zone J", en: "Saturday only, in zone J", nl: "Enkel zaterdag, in zone J" }, { fr: "Dimanche seulement, en zone J", en: "Sunday only, in zone J", nl: "Enkel zondag, in zone J" } ] }
-    - { nom: facade, type: number, moitie: true, obligatoire: true, min: 1, pas: 0.5, titre: { fr: Façade (m), en: Length (m), nl: Lengte (m) } }
-    - { nom: profondeur, dans_mail: { fr: Profondeur (m), en: Depth (m), nl: Diepte (m) }, type: number, moitie: true, obligatoire: true, min: 1, max: 3, pas: 0.5, titre: { fr: "Profondeur (1 à 3 m)", en: "Depth (1 to 3 m)", nl: "Diepte (1 tot 3 m)" } }
-    - { nom: circuits, dans_mail: { fr: Zones préférées, en: Preferred zones, nl: Voorkeurszones }, type: text, titre: { fr: "Vos trois zones préférées, si vous venez deux jours", en: "Your three preferred zones, if you come both days", nl: "Uw drie voorkeurszones, als u beide dagen komt" }, exemple: { fr: "A, C, D", en: "A, C, D", nl: "A, C, D" }, aide_plan: true }
-    - { nom: emplacements_souhaites, dans_mail: { fr: Endroit souhaité, en: Preferred spot, nl: Gewenste plek }, type: text, titre: { fr: "Un endroit précis souhaité (facultatif)", en: "A particular spot you would like (optional)", nl: "Een bepaalde plek die u wenst (optioneel)" }, exemple: { fr: "Rue Saint-Antoine, comme l'an dernier", en: "Rue Saint-Antoine, same as last year", nl: "Rue Saint-Antoine, zoals vorig jaar" } }
-    - { nom: collections, type: text, titre: { fr: "Vos collections, trois au maximum, séparées par des virgules", en: "Your collections, three at most, separated by commas", nl: "Uw verzamelingen, maximaal drie, gescheiden door komma's" }, exemple: { fr: "Cartes postales, jouets en tôle", en: "Postcards, tin toys", nl: "Postkaarten, blikken speelgoed" } }
-    - { nom: laissez_passer, dans_mail: { fr: Laissez-passer, en: Passes, nl: Doorgangsbewijzen }, type: number, obligatoire: true, min: 0, titre: { fr: "Nombre de laissez-passer, un par véhicule", en: "Number of passes, one per vehicle", nl: "Aantal doorgangsbewijzen, één per voertuig" } }
-    - { nom: remarque, dans_mail: { fr: Remarques, en: Remarks, nl: Opmerkingen }, type: textarea, maximum: 200, titre: { fr: "Remarques (place sous chapiteau, ancien emplacement…)", en: "Remarks (place in a marquee, previous location…)", nl: "Opmerkingen (plaats in een tent, vorige standplaats…)" } }
+    - { nom: nom, type: text, maximum: 80, moitie: true, obligatoire: true, auto: family-name, titre: { fr: Nom, en: Last name, nl: Naam } }
+    - { nom: prenom, type: text, maximum: 80, moitie: true, obligatoire: true, auto: given-name, titre: { fr: Prénom, en: First name, nl: Voornaam } }
+    - { nom: rue, type: text, maximum: 120, moitie: true, obligatoire: true, auto: address-line1, titre: { fr: Rue, en: Street, nl: Straat } }
+    - { nom: numero_maison, type: text, maximum: 20, moitie: true, obligatoire: true, titre: { fr: Numéro, en: House number, nl: Nummer } }
+    - { nom: code_postal, type: text, maximum: 12, moitie: true, obligatoire: true, auto: postal-code, titre: { fr: Code postal, en: Postal code, nl: Postcode } }
+    - { nom: localite, type: text, maximum: 80, moitie: true, obligatoire: true, auto: address-level2, titre: { fr: Localité, en: Town, nl: Plaats } }
+    - { nom: email, type: email, maximum: 200, moitie: true, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }
+    - { nom: telephone, type: tel, maximum: 30, moitie: true, obligatoire: true, auto: tel, titre: { fr: Téléphone, en: Phone, nl: Telefoon } }
+    - { nom: societe, type: text, maximum: 120, moitie: true, auto: organization, titre: { fr: "Société, si vous en avez une", en: "Company, if you have one", nl: "Bedrijf, indien van toepassing" } }
+    - { nom: tva, type: text, maximum: 30, moitie: true, titre: { fr: "Numéro de TVA, si vous en avez un", en: "VAT number, if you have one", nl: "Btw-nummer, indien van toepassing" } }
+    - { nom: marchandises, dans_mail: { fr: Marchandises, en: Goods, nl: Koopwaar }, type: textarea, maximum: 1000, obligatoire: true, titre: { fr: "Marchandises : listez ce que vous souhaitez vendre", en: "Goods: list what you would like to sell", nl: "Koopwaar: som op wat u wilt verkopen" }, exemple: { fr: "Vieux jouets, vaisselle, cartes postales", en: "Old toys, crockery, postcards", nl: "Oud speelgoed, servies, postkaarten" } }
+    - { groupe: { fr: Votre emplacement, en: Your stand, nl: Uw standplaats } }
+    - { nom: present, dans_mail: { fr: "Présent en {precedente}", en: "Here in {precedente}", nl: "Aanwezig in {precedente}" }, type: choix, obligatoire: true, titre: { fr: "Étiez-vous présent à la brocante de {precedente} ?", en: "Were you at the {precedente} flea market?", nl: "Was u aanwezig op de brocante van {precedente}?" }, codes: [oui, non], choix: [ { fr: Oui, en: "Yes", nl: Ja }, { fr: Non, en: "No", nl: Nee } ] }
+    - { nom: meme_place, si: "present=oui", dans_mail: { fr: Garder le même emplacement, en: Keep the same place, nl: Dezelfde plaats behouden }, type: choix, obligatoire: true, titre: { fr: "Souhaitez-vous garder le même emplacement ?", en: "Would you like to keep the same place?", nl: "Wilt u dezelfde plaats behouden?" }, codes: [oui, non], choix: [ { fr: Oui, en: "Yes", nl: Ja }, { fr: Non, en: "No", nl: Nee } ] }
+    - { nom: places_precedentes, si: "meme_place=oui", dans_mail: { fr: Emplacements, en: Places, nl: Standplaatsen }, type: text, maximum: 200, obligatoire: true, titre: { fr: "Numéro de votre ou de vos emplacements", en: "Number of your place or places", nl: "Nummer van uw standplaats of standplaatsen" }, exemple: { fr: "A003, A005", en: "A003, A005", nl: "A003, A005" } }
+    - { nom: changer_taille, si: "meme_place=oui", dans_mail: { fr: Agrandir ou diminuer, en: Larger or smaller, nl: Groter of kleiner }, type: choix, obligatoire: true, titre: { fr: "Souhaitez-vous agrandir ou diminuer votre emplacement ?", en: "Would you like a larger or smaller place?", nl: "Wilt u uw standplaats vergroten of verkleinen?" }, codes: [oui, non], choix: [ { fr: Oui, en: "Yes", nl: Ja }, { fr: Non, en: "No", nl: Nee } ] }
+    - { nom: circuit, si: "present=non | meme_place=non | changer_taille=oui", dans_mail: { fr: Circuit souhaité, en: Preferred circuit, nl: Gewenst circuit }, type: text, maximum: 80, titre: { fr: "Circuit souhaité (facultatif)", en: "Preferred circuit (optional)", nl: "Gewenst circuit (optioneel)" }, exemple: { fr: "A, B, C…", en: "A, B, C…", nl: "A, B, C…" }, aide_plan: true }
+    - { nom: longueur, si: "present=non | meme_place=non | changer_taille=oui", type: number, moitie: true, obligatoire: true, min: 1, max: 200, pas: 0.5, titre: { fr: Longueur désirée (m), en: Length wanted (m), nl: Gewenste lengte (m) } }
+    - { nom: profondeur, si: "present=non | meme_place=non | changer_taille=oui", type: number, moitie: true, obligatoire: true, min: 1, max: 10, pas: 0.5, titre: { fr: Profondeur désirée (m), en: Depth wanted (m), nl: Gewenste diepte (m) } }
+    - { nom: duree, dans_mail: { fr: Jours, en: Days, nl: Dagen }, type: choix, obligatoire: true, titre: { fr: Quand, en: When, nl: Wanneer }, codes: [deux_jours, samedi, dimanche], prix: [deux_jours, un_jour, un_jour], choix: [ { fr: "Les deux jours", en: "Both days", nl: "Beide dagen" }, { fr: "Le samedi uniquement", en: "Saturday only", nl: "Enkel zaterdag" }, { fr: "Le dimanche uniquement", en: "Sunday only", nl: "Enkel zondag" } ] }
+    - { nom: remarques, type: textarea, maximum: 1000, titre: { fr: Remarques, en: Remarks, nl: Opmerkingen } }
+    - { nom: engagement, type: case, obligatoire: true, titre: { fr: "Je m'engage à ne pas vendre de vêtements, militaria, artisanat, produits neufs… et à respecter le règlement de la brocante.", en: "I undertake not to sell clothes, militaria, crafts, new goods… and to follow the rules of the flea market.", nl: "Ik verbind me ertoe geen kleding, militaria, ambachtelijke of nieuwe producten… te verkopen en het reglement van de brocante na te leven." } }
 partenaire:
   vers: contact
   etiquette: PARTENAIRE
@@ -58,7 +59,6 @@ partenaire:
     - { nom: telephone, type: tel, auto: tel, titre: { fr: Téléphone, en: Phone, nl: Telefoon } }
 benevole:
   vers: contact
-  # Les réponses vont dans la page du comité (comite.html), avec le Google Sheet. Sinon, la page prépare un e-mail.
   depot: benevole
   etiquette: BÉNÉVOLE
   objet: "{nom}, {moment}"

@@ -8,7 +8,7 @@ import { load as lireYaml } from "js-yaml";
 import { imageSizeFromFile } from "image-size/fromFile";
 import { estTexte } from "./cloudflare/_worker.js/fichiers.js";
 import sharp from "sharp";
-import { COMPTE_ESSAI, compteValable } from "./style/paiement.js";
+import { COMPTE_ESSAI, compteValable } from "./cloudflare/_worker.js/paiement.js";
 
 const LOCALES = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" };
 const jour = (d) => new Date(d);
@@ -23,7 +23,10 @@ export default function (config) {
   }
   config.addPassthroughCopy({ style: "style" });
   config.addPassthroughCopy({ cloudflare: "/" });
-  config.addPassthroughCopy({ "cloudflare/_worker.js/zones.js": "style/zones.js" }); // le même calcul des places pour le serveur et la page
+  // Les mêmes calculs pour le serveur, la page du comité et sa version d'essai.
+  for (const nom of ["regles", "paiement", "tableaux", "refus", "limite", "courrier", "modeles-courrier", "liste-places", "application"]) {
+    config.addPassthroughCopy({ [`cloudflare/_worker.js/${nom}.js`]: `style/${nom}.js` });
+  }
   config.addPassthroughCopy({ "node_modules/pdf-lib/dist/pdf-lib.min.js": "style/pdf-lib.min.js" });
   config.addPassthroughCopy({ "node_modules/write-excel-file/bundle/write-excel-file.min.js": "style/write-excel-file.min.js" });
   // Pour administration.html : lire les réglages sans perdre leurs commentaires, et montrer un aperçu des textes.
@@ -80,14 +83,14 @@ export default function (config) {
   });
   config.addFilter("texteIcs", (t) => String(t).replace(/[\\;,]/g, "\\$&").replace(/\s*\n\s*/g, " "));
 
-  // Remplace {dates}, {jours}, {annee}, {numero}, {vendredi}, {samedi} et {dimanche} par ceux de reglages/edition.yml.
+  // Remplace {dates}, {jours}, {annee}, {precedente}, {numero}, {vendredi}, {samedi} et {dimanche} par ceux de reglages/edition.yml.
   // Avec une majuscule, {Vendredi} donne « Vendredi 20 août ».
   const completer = (texte = "", edition, langue) => {
     const debut = jour(edition.samedi);
     const long = (d) => format(d, langue, { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
     const valeurs = {
       dates: weekend(edition, langue), jours: weekend(edition, langue, false),
-      annee: String(debut.getUTCFullYear()), numero: String(edition.numero),
+      annee: String(debut.getUTCFullYear()), precedente: String(debut.getUTCFullYear() - 1), numero: String(edition.numero),
       vendredi: long(debut - 864e5), samedi: long(edition.samedi), dimanche: long(edition.dimanche),
     };
     return texte.replace(/\{(\p{L}+)\}/gu, (_, nom) => {
@@ -115,12 +118,12 @@ export default function (config) {
   // Ce qu'il faut à style/site.js pour rédiger l'e-mail d'un formulaire.
   config.addFilter("modeleMail", (f, langue, edition, textes) => {
     const dire = (v) => (v && typeof v === "object" ? v[langue] ?? v.fr : v);
-    const champs = f.champs.filter((c) => c.nom && (!f.resume || f.resume.includes(c.nom)));
+    const champs = f.champs.filter((c) => c.nom && c.type !== "case");
     return {
       etiquette: `${f.etiquette} ${jour(edition.samedi).getUTCFullYear()}`,
       objet: f.objet, langue: langue === "fr" ? "" : ` (${langue.toUpperCase()})`, deuxPoints: langue === "fr" ? " :" : ":",
       bonjour: dire(textes.mail_bonjour), debut: completer(dire(f.debut), edition, langue), fin: dire(textes.mail_fin),
-      champs: champs.map((c) => ({ nom: c.nom, titre: dire(c.dans_mail || c.titre), long: c.type === "textarea" })),
+      champs: champs.map((c) => ({ nom: c.nom, titre: completer(dire(c.dans_mail || c.titre), edition, langue), long: c.type === "textarea" })),
     };
   });
 

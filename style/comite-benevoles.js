@@ -1,4 +1,4 @@
-// Page comite.html : les bénévoles, leurs coordonnées, leurs tâches et leurs horaires. Seulement avec le Google Sheet.
+// Page comite.html : les bénévoles, leurs coordonnées, leurs tâches et leurs horaires.
 export function ouvrirBenevoles({ $, $$, el, ligne, agir, serveur, simple, samedi, jour, pluriel, exporter, erreur, donnees }) {
   const DISPONIBLE = { week_end: "Tout le week-end", vendredi: "Vendredi", samedi: "Samedi", dimanche: "Dimanche" };
   const STATUTS = { nouveau: "À contacter", confirme: "Confirmé", absent: "Ne vient pas" };
@@ -95,7 +95,7 @@ export function ouvrirBenevoles({ $, $$, el, ligne, agir, serveur, simple, samed
     afficherInscrits();
     preparer(fTache, t);
   }
-  $("[data-inscrire]").addEventListener("change", (e) => { if (e.target.value) { inscrits.push(e.target.value); afficherInscrits(); } });
+  $("[data-inscrire]").addEventListener("change", (e) => { if (e.target.value) { inscrits.push(Number(e.target.value)); afficherInscrits(); } });
   for (const cle of ["jour", "debut", "fin", "besoin"]) $("form", fTache).elements[cle].addEventListener("change", afficherInscrits);
 
   // ---------- Une personne ----------

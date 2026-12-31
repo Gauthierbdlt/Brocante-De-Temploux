@@ -99,7 +99,7 @@ L'objet des e-mails préparés par le site commence toujours par une étiquette 
 
 | Étiquette | Vient de |
 |---|---|
-| `[STAND 2027]` | Demander un stand |
+| `[STAND 2027]` | Demander un stand, seulement si l'enregistrement est en panne : recopiez-la dans la page du comité avec « Ajouter » |
 | `[PARTENAIRE 2027]` | Partenaires |
 | `[BÉNÉVOLE 2027]` | Devenir bénévole |
 | `[QUESTION 2027]` | Y aller et contact |
@@ -116,7 +116,7 @@ Les toilettes, parkings, bars et textes des zones sont dans `reglages/plan.yml`.
 
 1. `reglages/edition.yml` : le numéro, les deux dates, et `programme_confirme: true` quand le programme est connu.
 2. `reservations.md`, `booking.md`, `boeking.md` : prix, dates, formulaires PDF.
-3. Le nouveau formulaire PDF : déposez-le dans `contenu/documents`, puis changez son nom dans `reglages/formulaire_pdf.yml`. Si la mise en page du PDF a bougé, les positions des réponses sont dans ce même fichier.
+3. Le nouveau formulaire papier : déposez le PDF dans `contenu/documents`, puis changez son nom à la ligne `papier` de `reglages/formulaires.yml`.
 4. `je-suis-brocanteur.md`, `je-suis-chineur.md` et leurs traductions : les horaires et les accès au circuit. `camping.md` : les périodes d'ouverture.
 5. `reglages/dessinateurs.yml` et les pages du programme.
 6. `reglages/affiches.yml` : la nouvelle affiche.
@@ -141,9 +141,8 @@ npm run build    # site complet dans dist/
 - Toutes les adresses sont à plat (`index.html`, `xxx.html`) et reprennent celles de l'ancien site, y compris en anglais et en néerlandais.
 - `modeles/` contient la mise en page (Nunjucks), `modeles/blocs/` les éléments réutilisables qu'une page appelle avec `blocs: [galerie]`.
 - La construction s'arrête si une image, une page ou un document lié n'existe pas.
-- Les formulaires préparent un e-mail dans la messagerie du visiteur, sans serveur. Pour brancher un service d'envoi, tout se passe dans `style/site.js`, partie « Formulaires ».
-- La demande de stand peut aussi être enregistrée par un serveur, avec un numéro et une page de suivi : voir [RESERVATIONS.md](RESERVATIONS.md).
-- La demande de stand remplit le PDF officiel dans le navigateur avec [pdf-lib](https://pdf-lib.js.org/) (licence MIT). Cela demande un serveur : `npm run voir` suffit, un double-clic sur la page non.
+- Les demandes de stand et les inscriptions de bénévoles vont dans le Baserow du comité, voir [RESERVATIONS.md](RESERVATIONS.md). Les autres formulaires préparent un e-mail dans la messagerie du visiteur. Tout se passe dans `style/site.js`, partie « Formulaires ».
+- La demande de paiement en PDF se fait dans le navigateur avec [pdf-lib](https://pdf-lib.js.org/) (licence MIT).
 - Le plan est un dessin SVG construit à partir de `reglages/plan_fond.json` (rues et bâtiments OpenStreetMap, licence ODbL : gardez la mention sous le plan). Le tracé des zones y est, en mètres.
 - Polices Bricolage Grotesque et Figtree (licence OFL), hébergées avec le site. Aucun cookie, aucun traceur.
 

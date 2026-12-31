@@ -1,0 +1,86 @@
+// La page du comité sans serveur, pour l'essayer : la même application, avec une base dans la mémoire du navigateur.
+// Toutes les personnes sont inventées. Rien n'est enregistré ni envoyé.
+import { ouvrirApplication, repondreAvec } from "./application.js";
+import { Refus } from "./refus.js";
+
+const JOUR = 864e5;
+const unique = { demandes: "numero", reservations: "numero", emplacements: "numero" };
+
+function ouvrirMemoire() {
+  const lignes = {};
+  const table = (nom) => (lignes[nom] ??= []);
+  let suivant = 1;
+  const copie = (l) => l && structuredClone(l);
+  const creer = async (nom, valeurs) => {
+    const cle = unique[nom];
+    if (cle && table(nom).some((l) => l[cle] === valeurs[cle])) throw new Refus(409, "Cette valeur existe déjà");
+    const ligne = { ...VIDES[nom], ...copie(valeurs), id: suivant++ };
+    table(nom).push(ligne);
+    return copie(ligne);
+  };
+  const modifier = async (nom, id, changements) => copie(Object.assign(table(nom).find((l) => l.id === id) ?? {}, copie(changements)));
+  return {
+    prete: async () => true, connecter: async () => "essai", jetonValable: async () => "essai@example.be", sousLaLimite: async () => true,
+    lister: async (nom) => copie(table(nom)), lire: async (nom, id) => copie(table(nom).find((l) => l.id === id)) ?? null,
+    trouver: async (nom, champ, valeur) => copie(table(nom).find((l) => l[champ] === valeur)) ?? null,
+    derniere: async (nom, champ, debut) => table(nom).map((l) => String(l[champ])).filter((v) => v.startsWith(debut)).sort().at(-1),
+    creer, modifier,
+    enregistrer: async (nom, liste) => Promise.all(liste.map(({ id, ...l }) => id ? modifier(nom, id, l) : creer(nom, l))),
+    supprimer: async (nom, id) => { lignes[nom] = table(nom).filter((l) => l.id !== id); },
+  };
+}
+const PERSONNE = { prenom: "", rue: "", numero_maison: "", code_postal: "", localite: "", pays: "Belgique", email: "", telephone: "", societe: "", tva: "", riverain: false, langue: "fr" };
+const VIDES = {
+  emplacements: { adresse: "", statut: "disponible", jours: "tous", cote: "", remarques: "", carte: "" },
+  brocanteurs: { ...PERSONNE, reduction: null, remarques: "", cree_le: null, modifie_le: null },
+  demandes: { ...PERSONNE, marchandises: "", present: false, meme_place: false, places_precedentes: "", changer_taille: false, circuit: "", longueur: null, profondeur: null, duree: "deux_jours", remarques: "", note: "", origine: "site" },
+  reservations: { prix: null, longueur: null, surface: null, proposee_le: null, reponse_avant: null, confirmee_le: null, paiement_demande_le: null, montant_paye: null, paye_le: null, commentaires: "" },
+  benevoles: { prenom: "", email: "", gsm: "", disponible: "", souhait: "", note: "" }, taches: { debut: "", fin: "", lieu: "", responsable: "", detail: "", inscrits: [] }, courriers: {}, historique: {}, modeles: {},
+};
+
+async function remplir(base, edition, samedi) {
+  const il_y_a = (n) => new Date(Date.now() - n * JOUR).toISOString(), jour = (n) => il_y_a(n).slice(0, 10);
+  const places = {};
+  for (const [circuit, combien, longueur, profondeur] of [["A", 24, 4, 3], ["B", 30, 4, 3], ["C", 20, 5, 3], ["D", 14, 4, 2.5], ["E", 18, 5, 2], ["F", 12, 4, 3], ["G", 26, 4, 3], ["H", 8, 6, 3], ["I", 6, 4, 3], ["J", 16, 4, 2], ["M", 12, 4, 3], ["Grand chapiteau", 12, 2, 1], ["Petit chapiteau", 6, 2, 1]]) {
+    for (let n = 1; n <= combien; n++) {
+      const numero = circuit.length === 1 ? `${circuit}${String(n).padStart(3, "0")}` : `${circuit === "Grand chapiteau" ? 10 : 20}${String(n).padStart(2, "0")}`;
+      places[numero] = await base.creer("emplacements", { numero, circuit, longueur, profondeur, cote: n % 2 ? "impair" : "pair", ...(numero === "C004" && { statut: "indisponible" }), ...(numero === "A009" && { statut: "commercial" }), ...(numero === "D002" && { jours: "deux_jours" }) });
+    }
+  }
+  const gens = {};
+  const profil = async (prenom, nom, email, plus = {}) => { gens[nom] = await base.creer("brocanteurs", { nom, prenom, nom_complet: `${nom} ${prenom}`, email, telephone: "0470 00 00 00", rue: "Rue de l'Exemple", numero_maison: "1", code_postal: "5000", localite: "Namur", cree_le: il_y_a(400), modifie_le: il_y_a(400), ...plus }); };
+  await profil("Claire", "Exemplaire", "claire@example.com");
+  await profil("Marc", "Fictif", "marc@example.com", { localite: "Temploux", code_postal: "5020", riverain: true });
+  await profil("Paul", "Inventé", "paul@example.com", { reduction: 10 });
+  await profil("Anne", "Dupond", "anne@example.com");
+  await profil("Anne", "Dupont", "a.dupont@example.com");
+  const reserver = async (nom, numeros, statut, plus = {}, annee = edition) => {
+    const siennes = numeros.map((n) => places[n]), surface = siennes.reduce((t, p) => t + p.longueur * p.profondeur, 0);
+    return base.creer("reservations", { numero: `${String(annee - 1).slice(2)}1201-${String(++rang).padStart(3, "0")}`, edition: annee, statut, brocanteur: [gens[nom].id], demande: [], emplacements: siennes.map((p) => p.id), duree: "deux_jours", longueur: siennes.reduce((t, p) => t + p.longueur, 0), surface, prix: surface * 9.5, creee_le: il_y_a(annee === edition ? 20 : 385), ...plus });
+  };
+  let rang = 0;
+  await reserver("Exemplaire", ["A003", "A005"], "payee", { montant_paye: 228, paye_le: jour(200) }, edition - 1);
+  await reserver("Fictif", ["B010"], "payee", { montant_paye: 114, paye_le: jour(210) }, edition - 1);
+  await reserver("Inventé", ["G007"], "payee", { montant_paye: 102.6, paye_le: jour(190) }, edition - 1);
+  await reserver("Fictif", ["B010"], "confirmee", { confirmee_le: jour(12) });
+  await reserver("Inventé", ["G007", "G009"], "a_payer", { confirmee_le: jour(30), paiement_demande_le: jour(20), reponse_avant: jour(2), prix: 205.2 });
+  await reserver("Dupond", ["C001"], "payee", { confirmee_le: jour(30), paiement_demande_le: jour(20), montant_paye: 142.5, paye_le: jour(4) });
+  const demander = (n, d) => base.creer("demandes", { edition, statut: "nouvelle", numero: `${jour(n).slice(2).replaceAll("-", "")}-001`, recue_le: il_y_a(n), ...d });
+  await demander(9, { nom: "Exemplaire", prenom: "Claire", email: "claire@example.com", telephone: "0470 11 11 11", rue: "Avenue du Modèle", numero_maison: "12", code_postal: "5000", localite: "Namur", marchandises: "Vaisselle, linge ancien", present: true, meme_place: true, places_precedentes: "A003, A005" });
+  await demander(6, { nom: "Essai", prenom: "Sofie", email: "sofie@example.com", telephone: "0032 470 22 22 22", rue: "Voorbeeldstraat", numero_maison: "4", code_postal: "3000", localite: "Leuven", langue: "nl", marchandises: "Jouets anciens", circuit: "J", longueur: 4, profondeur: 2, duree: "samedi" });
+  await demander(3, { nom: "Dupont", prenom: "Anna", email: "anne.dupont@example.com", telephone: "0470 33 33 33", rue: "Rue du Test", numero_maison: "7", code_postal: "5020", localite: "Temploux", riverain: true, marchandises: "Livres, bandes dessinées", circuit: "C", longueur: 5, profondeur: 3, remarques: "Près de l'église si possible" });
+  const b = await base.creer("benevoles", { nom: "Bénévole", prenom: "Lucie", email: "lucie@example.com", gsm: "0470 44 44 44", disponible: "week_end", statut: "confirme", souhait: "Le bar" });
+  await base.creer("benevoles", { nom: "Exemple", prenom: "Tom", gsm: "0470 55 55 55", disponible: "samedi", statut: "nouveau" });
+  await base.creer("taches", { titre: "Bar", jour: samedi, debut: "10:00", fin: "14:00", besoin: 3, inscrits: [b.id], lieu: "Chapiteau" });
+}
+
+/** Répond comme le serveur. « reglages » contient les prix et les coordonnées, comme sur le serveur. */
+export function ouvrirExemples(reglages, edition, samedi) {
+  const base = ouvrirMemoire(), prete = remplir(base, edition, samedi);
+  const router = ouvrirApplication({ base, reglages });
+  return async (chemin, options) => {
+    await prete;
+    const requete = new Request(`https://essai.example${chemin}`, { ...options, headers: { ...options.headers, Authorization: "Bearer essai" } });
+    return repondreAvec(requete, () => router(requete, chemin));
+  };
+}

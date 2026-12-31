@@ -1,9 +1,13 @@
 ---
 cle: reserver
 titre: Demander un stand
-intro: Répondez aux questions, le site complète le formulaire PDF officiel. Il ne reste qu'à l'envoyer.
-description: Complétez en ligne le formulaire PDF de réservation de la Brocante de Temploux et estimez le prix de votre stand.
+intro: Répondez aux questions, le comité reçoit votre demande et vous écrit.
+description: Demandez en ligne un emplacement à la Brocante de Temploux et estimez le prix de votre stand.
 blocs: [formulaire]
 formulaire: stand
 ---
-Avant de commencer, lisez [les règles, les priorités et les prix](reservations.html). Le formulaire est celui de 2026. Cette demande n'est pas encore une réservation : seule la confirmation de l'organisation compte.
+Avant de commencer, lisez [les règles, les priorités et les prix](reservations.html).
+
+- Les demandes sont traitées dans l'ordre d'arrivée, avec priorité aux riverains, puis aux exposants de l'édition précédente qui gardent leur emplacement, puis à ceux qui veulent le changer, puis aux nouveaux.
+- Le comité choisit votre emplacement et vous prévient par e-mail. Votre demande n'est pas encore une réservation : seule cette confirmation compte.
+- Le paiement se demande à la fin du mois de mai, par e-mail.

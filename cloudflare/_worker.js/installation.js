@@ -1,0 +1,138 @@
+// Prépare le Baserow du comité : la base « Brocante », ses tableaux, les modèles d'e-mails et l'automatisation qui les envoie.
+// Se lance depuis comite.html, avec le compte Baserow d'un administrateur de l'espace. Le mot de passe n'est jamais gardé.
+// Rien n'est effacé ni changé : ce qui existe déjà est laissé tel quel, on ajoute seulement ce qui manque.
+import { connecterCompte, ouvrirAppels } from "./base.js";
+import { lignesModeles } from "./modeles-courrier.js";
+import { Refus } from "./refus.js";
+import { TABLEAUX } from "./tableaux.js";
+
+const ESPACE = 161; // l'espace du comité, sauf si BASEROW_ESPACE en donne un autre
+const BASE = "Brocante", AUTOMATISATION = "E-mails de la brocante", ENVOI = "Envoi des e-mails";
+const APPELS_MAX = 40; // un hébergeur limite le nombre d'appels : la page relance jusqu'à ce que tout soit fini
+
+class PasFini extends Error {}
+
+/** Donne { fini, fait } : relancez tant que « fini » est faux. */
+export async function installer(env, { email, motDePasse, envoyer }) {
+  const appels = ouvrirAppels(env);
+  const compte = await connecterCompte(appels, email, motDePasse);
+  const espace = Number(env.BASEROW_ESPACE) || ESPACE;
+  let restants = APPELS_MAX;
+  const fait = [];
+  async function appeler(methode, chemin, corps) {
+    if (restants-- <= 0) throw new PasFini();
+    const r = await appels(methode, chemin, corps, compte);
+    if (r.ok) return r.contenu;
+    if ([401, 403].includes(r.code) || /PERMISSION|NOT_IN_(GROUP|WORKSPACE)|USER_NOT/.test(r.contenu?.error ?? "")) throw new Refus(403, "Ce compte n'a pas le droit de créer des tableaux dans l'espace du comité. Utilisez le compte d'un administrateur de l'espace.");
+    console.error(chemin, JSON.stringify(r.contenu));
+    throw new Refus(502, `Baserow a refusé une étape (${r.code} ${r.contenu?.error ?? ""})`);
+  }
+
+  // ---------- Applications ----------
+  const applications = await appeler("GET", `/applications/workspace/${espace}/`);
+  async function application(type, nom) {
+    const deja = applications.find((a) => a.type === type && a.name === nom);
+    if (deja) return deja;
+    const creee = await appeler("POST", `/applications/workspace/${espace}/`, { type, name: nom });
+    fait.push(nom);
+    return creee;
+  }
+
+  // ---------- Tableaux ----------
+  const options = ({ choix, vers, unique, ...type }, tables) => ({
+    ...type,
+    ...(choix && { select_options: Object.values(choix).map((value, i) => ({ value, color: ["light-blue", "light-green", "light-orange", "light-red", "light-gray", "light-purple"][i % 6] })) }),
+    ...(vers && { link_row_table_id: tables[vers] }),
+    ...(unique && { field_constraints: [{ type_name: "unique_with_empty" }] }),
+  });
+  async function tableaux() {
+    const base = await application("database", BASE);
+    const presents = await appeler("GET", `/database/tables/database/${base.id}/`);
+    const tables = {}, champs = {};
+    for (const [code, { nom, champs: voulus }] of Object.entries(TABLEAUX)) {
+      let table = presents.find((t) => t.name === nom);
+      if (!table) {
+        const [premier] = Object.values(voulus);
+        table = await appeler("POST", `/database/tables/database/${base.id}/`, { name: nom, data: [[premier[0]]], first_row_header: true });
+        fait.push(nom);
+      }
+      tables[code] = table.id;
+    }
+    // Les liens ont besoin que tous les tableaux existent.
+    for (const [code, { nom, champs: voulus }] of Object.entries(TABLEAUX)) {
+      const deja = await appeler("GET", `/database/fields/table/${tables[code]}/`);
+      champs[code] = {};
+      for (const [cle, [titre, type]] of Object.entries(voulus)) {
+        let champ = deja.find((c) => c.name === titre);
+        if (!champ) {
+          champ = await appeler("POST", `/database/fields/table/${tables[code]}/`, { name: titre, ...options(type, tables), ...(type.vers && { has_related_field: true, link_row_has_related_field: true }) });
+          fait.push(`${nom} : ${titre}`);
+        } else if (type.unique && !champ.field_constraints?.length) await appeler("PATCH", `/database/fields/${champ.id}/`, { field_constraints: [{ type_name: "unique_with_empty" }] });
+        champs[code][cle] = champ;
+      }
+    }
+    // Les textes des e-mails : ceux que le comité a changés restent.
+    const modeles = await appeler("GET", `/database/rows/table/${tables.modeles}/?user_field_names=true&size=100`);
+    const manquants = lignesModeles().filter((l) => !modeles.results.some((m) => m[TABLEAUX.modeles.champs.cle[0]] === l.cle));
+    if (manquants.length) {
+      await appeler("POST", `/database/rows/table/${tables.modeles}/batch/?user_field_names=true`, { items: manquants.map((l) => Object.fromEntries(Object.entries(l).map(([c, v]) => [TABLEAUX.modeles.champs[c][0], v]))) });
+      fait.push("Modèles d'e-mails");
+    }
+    return { tables, champs };
+  }
+
+  // ---------- L'envoi des e-mails ----------
+  // Toutes les deux minutes, Baserow prend les vingt plus anciens e-mails « À envoyer » du tableau
+  // « E-mails » et les envoie un par un. Il ne part pas à chaque ligne ajoutée : Baserow s'arrête
+  // à 30 départs par 5 minutes, et les centaines de demandes de paiement de fin mai seraient perdues.
+  // Un e-mail resté « Envoi en cours » a été refusé par la boîte : la page du comité le signale.
+  async function automatisation({ tables, champs }) {
+    const app = await application("automation", AUTOMATISATION);
+    const existants = app.workflows ?? [];
+    let workflow = existants.find((w) => w.name === ENVOI);
+    if (!workflow) { workflow = await appeler("POST", `/automation/${app.id}/workflows/`, { name: ENVOI }); fait.push(ENVOI); }
+    const integrations = await appeler("GET", `/application/${app.id}/integrations/`);
+    const integration = integrations.find((i) => i.type === "local_baserow") ?? await appeler("POST", `/application/${app.id}/integrations/`, { type: "local_baserow", name: "Baserow" });
+    const noeuds = (await appeler("GET", `/automation/workflow/${workflow.id}/nodes/`)).sort((x, y) => x.id - y.id);
+    const reste = [...noeuds];
+    // Les étapes se créent dans l'ordre : une installation interrompue reprend à la première qui manque.
+    const noeud = async (type, avant, service, position = "south") => {
+      const rang = reste.findIndex((n) => n.type === type);
+      const deja = rang < 0 ? null : reste.splice(rang, 1)[0];
+      const n = deja ?? await appeler("POST", `/automation/workflow/${workflow.id}/nodes/`, { type, ...(avant && { reference_node_id: avant.id, position, output: "" }) });
+      // Une étape déjà réglée n'est pas changée : le comité a pu la modifier.
+      const { interval, table_id: tableau, source, to_emails: a } = deja?.service ?? {};
+      if (!(interval || tableau || source?.formula || a?.formula)) await appeler("PATCH", `/automation/node/${n.id}/`, { service: { type: n.service.type, ...service } });
+      return n;
+    };
+    const formule = (texte) => ({ formula: texte, mode: "simple" });
+    const champ = champs.courriers;
+    const base = { table_id: tables.courriers, integration_id: integration.id };
+    const depart = await noeud("periodic", null, { interval: "MINUTE", minute: 2, timezone: "Europe/Brussels" });
+    const liste = await noeud("local_baserow_list_rows", depart, {
+      ...base, default_result_count: 20, filter_type: "AND",
+      filters: [{ field: champ.statut.id, type: "single_select_equal", value: formule(`'${champ.statut.select_options.find((o) => o.value === "À envoyer").id}'`) }],
+    });
+    const boucle = await noeud("iterator", liste, { source: formule(`get('previous_node.${liste.id}')`) });
+    // Dans une boucle, Baserow désigne les colonnes par leur nom : les renommer arrêterait les envois.
+    const valeur = (cle) => formule(`get('current_iteration.${boucle.id}.item.${cle}')`);
+    const statut = (nom) => ({ ...base, row_id: valeur("id"), field_mappings: [{ field_id: champ.statut.id, value: formule(`'${nom}'`), enabled: true }] });
+    const debut = await noeud("local_baserow_update_row", boucle, statut("Envoi en cours"), "child");
+    const envoi = await noeud("smtp_email", debut, { use_instance_smtp_settings: true, to_emails: valeur(champ.a.name), subject: valeur(champ.objet.name), body: valeur(champ.message.name), body_type: "html" });
+    await noeud("local_baserow_update_row", envoi, statut("Envoyé"));
+    // Publier fait partir de vrais e-mails : seulement si la personne l'a demandé.
+    if (envoyer) {
+      await appeler("POST", `/automation/workflows/${workflow.id}/publish/async/`);
+      fait.push("Envoi des e-mails activé");
+    }
+    return Boolean(envoyer || workflow.published_on || workflow.state === "live");
+  }
+
+  try {
+    const structure = await tableaux();
+    return { fini: true, fait, envoi: await automatisation(structure) };
+  } catch (e) {
+    if (e instanceof PasFini) return { fini: false, fait };
+    throw e;
+  }
+}

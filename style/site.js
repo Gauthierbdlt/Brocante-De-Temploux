@@ -45,125 +45,79 @@ if (vues.length && visionneuse) {
   });
 }
 
-// Demande de stand : les réponses, avec le nom court de chaque choix (« codes » dans reglages/formulaires.yml).
-const lireDemande = (form) => {
-  const demande = {
-    edition: Number(form.dataset.annee),
-    langue: document.documentElement.lang,
-    ...Object.fromEntries([...new FormData(form)].map(([nom, valeur]) =>
-      [nom, $(`[name="${nom}"]:checked`, form)?.dataset.code ?? valeur.trim()])),
-  };
-  if (demande.emplacements_souhaites) {
-    demande.remarque = [demande.remarque, `Endroit souhaité : ${demande.emplacements_souhaites}`].filter(Boolean).join("\n");
-  }
-  return demande;
-};
-
+// Les réponses d'un formulaire, avec le nom court de chaque choix (« codes » dans reglages/formulaires.yml).
+// Un champ caché par une autre réponse est désactivé : il ne compte pas.
+const lireReponses = (form) => Object.fromEntries([...new FormData(form)].map(([nom, valeur]) =>
+  [nom, $(`[name="${nom}"]:checked`, form)?.dataset.code ?? valeur.trim()]));
 const nouvelleReference = () => [...crypto.getRandomValues(new Uint8Array(16))].map((o) => o.toString(16).padStart(2, "0")).join("");
 
-// Enregistre la demande si un serveur est réglé, en insistant si Google tarde. En cas de panne, l'exposant envoie son PDF lui-même, sans numéro.
-async function enregistrer(form, demande) {
-  if (!form.dataset.serveur) return null;
-  try {
-    const { ouvrirServeur } = await import("./reservations-serveur.js");
-    const serveur = ouvrirServeur(form.dataset.serveur);
-    form.dataset.reference ||= nouvelleReference();
-    const { numero } = await serveur.deposer({ ...demande, reference: form.dataset.reference });
-    form.dataset.numero = numero;
-    form.dataset.envoyee = JSON.stringify(demande);
-    return { numero, envoyer: (fichier) => serveur.envoyerPdf(numero, form.dataset.reference, fichier).catch((e) => (console.error(e), false)) };
-  } catch (erreur) {
-    console.error(erreur);
-    return null;
-  }
-}
-
-// Devenir bénévole : les réponses vont dans la page du comité. En cas de panne, la page prépare un e-mail.
-async function deposerBenevole(form) {
+// Ce que le serveur attend pour chaque formulaire.
+const DEPOTS = {
+  demande: (r, form) => ["deposer", {
+    circuit: "", longueur: "", profondeur: "", places_precedentes: "", ...r, edition: Number(form.dataset.annee), langue: document.documentElement.lang,
+    ...Object.fromEntries(["present", "meme_place", "changer_taille", "engagement"].map((nom) => [nom, r[nom] === "oui"])),
+  }],
+  benevole: ({ nom, email, telephone, moment, message }) => ["inscrireBenevole", { nom, email, gsm: telephone, disponible: moment ?? "", souhait: message }],
+};
+// Envoie les réponses au comité. En cas de panne, répond « false » et la page prépare un e-mail.
+async function deposer(form) {
   const bouton = $("[type=submit]", form), enCours = $(".en-cours", form), fait = $(".depot-fait", form);
-  const { moment, telephone, message, nom, email } = lireDemande(form);
+  const reponses = lireReponses(form), [action, corps] = DEPOTS[form.dataset.depot](reponses, form);
   bouton.disabled = true;
   fait.hidden = $(".secours", form).hidden = true;
   enCours.hidden = false;
-  enCours.scrollIntoView({ block: "center" });
+  enCours.scrollIntoView({ block: "center" }); // au-dessus de la barre du téléphone
   form.dataset.reference ||= nouvelleReference();
   let recu = false;
   try {
     const { ouvrirServeur } = await import("./reservations-serveur.js");
-    await ouvrirServeur(form.dataset.serveur).inscrireBenevole({ reference: form.dataset.reference, nom, email, gsm: telephone, disponible: moment ?? "", souhait: message });
+    const { numero } = await ouvrirServeur(form.dataset.serveur)[action]({ ...corps, reference: form.dataset.reference });
     recu = true;
-    delete form.dataset.reference;
-    form.reset();
+    if (numero) {
+      // La demande peut encore être corrigée depuis cette page : les réponses restent.
+      form.dataset.numero = $(".numero-demande strong", form).textContent = numero;
+      form.dataset.envoyee = JSON.stringify(reponses);
+    } else { delete form.dataset.reference; form.reset(); }
   } catch (erreur) { console.error(erreur); }
   enCours.hidden = true;
   bouton.disabled = false;
   fait.hidden = !recu;
-  if (recu) fait.scrollIntoView({ block: "center" });
+  if (recu) { fait.focus({ preventScroll: true }); fait.scrollIntoView({ block: "center" }); }
   return recu;
 }
 
 // L'e-mail préparé : un objet qui se trie facilement et un texte aéré. Les mots viennent de reglages/formulaires.yml.
-function composerMail(form, numero = "") {
+function composerMail(form) {
   const m = JSON.parse(form.dataset.mail);
-  const valeur = (nom) => form.elements[nom].value.trim();
+  const reponses = new FormData(form), valeur = (nom) => (reponses.get(nom) ?? "").trim();
   const objet = m.objet.replace(/\{(\w+)\}/g, (_, nom) => valeur(nom)).replace(/^[\s,]+|[\s,]+$/g, "");
   const remplis = m.champs.filter((c) => valeur(c.nom));
   const courts = remplis.filter((c) => !c.long).map((c) => `- ${c.titre}${m.deuxPoints} ${valeur(c.nom)}`);
   const longs = remplis.filter((c) => c.long).map((c) => `${c.titre}${m.deuxPoints}\n${valeur(c.nom)}`);
-  const signature = [form.elements.prenom && valeur("prenom"), valeur("nom")].filter(Boolean).join(" ");
+  const signature = [valeur("prenom"), valeur("nom")].filter(Boolean).join(" ");
   return {
-    sujet: `[${m.etiquette}] ${numero && `${numero} `}${objet}${m.langue}`,
+    sujet: `[${m.etiquette}] ${objet}${m.langue}`,
     corps: [m.bonjour, m.debut, courts.join("\n"), ...longs, `${m.fin}\n${signature}`].filter(Boolean).join("\n\n"),
   };
 }
 const lienMail = (form, { sujet, corps }) =>
   `mailto:${form.dataset.email}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps.replace(/\r?\n/g, "\r\n"))}`;
 
-async function preparerPdf(form) {
-  const bouton = $("[type=submit]", form);
-  const pret = $(".pdf-pret", form);
-  const echec = $(".pdf-echec", form);
-  const enCours = $(".en-cours", form);
-  bouton.disabled = true;
-  pret.hidden = echec.hidden = true;
-  enCours.hidden = false;
-  enCours.scrollIntoView({ block: "center" }); // au-dessus de la barre du téléphone
-  try {
-    const demande = lireDemande(form);
-    const { remplirPdf } = await import("./pdf-stand.js");
-    const depot = await enregistrer(form, demande);
-    const fichier = await remplirPdf({ ...demande, numero: depot?.numero }, JSON.parse(form.dataset.pdf));
-    const envoye = Boolean(depot && await depot.envoyer(fichier));
-    const lien = $(".telecharger", pret);
-    if (lien.href) URL.revokeObjectURL(lien.href);
-    lien.href = URL.createObjectURL(fichier);
-    lien.download = fichier.name;
-    const mail = composerMail(form, depot?.numero);
-    $(".ecrire", pret).href = lienMail(form, mail);
-    const partager = $(".partager", pret);
-    partager.hidden = !navigator.canShare?.({ files: [fichier] });
-    partager.onclick = () => navigator.share({ files: [fichier], title: mail.sujet }).catch(() => {});
-    $(".numero-demande", pret).hidden = !depot;
-    $(".numero-demande strong", pret).textContent = depot?.numero ?? "";
-    $(".titre-pdf", pret).hidden = $(".etape-mail", pret).hidden = envoye;
-    $(".titre-envoye", pret).hidden = !envoye;
-    enCours.hidden = true;
-    pret.hidden = false;
-    pret.focus();
-  } catch (erreur) {
-    console.error(erreur);
-    enCours.hidden = true;
-    echec.hidden = false;
-  }
-  bouton.disabled = false;
+// Formulaires : envoient les réponses au comité, ou préparent un e-mail dans la messagerie du visiteur.
+function preparerMail(form) {
+  const mail = composerMail(form), secours = $(".secours", form);
+  secours.hidden = false;
+  $(".objet", secours).textContent = mail.sujet;
+  $("textarea", secours).value = mail.corps;
+  $(".ecrire", secours).href = lienMail(form, mail);
+  return mail;
 }
-
-// Formulaires : préparent un e-mail dans la messagerie du visiteur.
 $$(".formulaire").forEach((form) => {
   const estimation = $(".estimation", form);
   const calculer = () => {
     const prix = Number($("[data-prix]:checked", form)?.dataset.prix);
-    const surface = Number(form.elements.facade.value) * Number(form.elements.profondeur.value);
+    const { longueur, profondeur } = form.elements;
+    const surface = longueur.matches(":disabled") ? 0 : Number(longueur.value) * Number(profondeur.value);
     estimation.hidden = !(prix > 0 && surface > 0);
     $("output", estimation).textContent = new Intl.NumberFormat(document.documentElement.lang, { style: "currency", currency: "EUR" }).format(prix * surface || 0);
   };
@@ -179,18 +133,34 @@ $$(".formulaire").forEach((form) => {
   // « input » et non « change » : l'erreur s'efface pendant la frappe, sans déplacer la page au clic suivant.
   form.addEventListener("input", (e) => $(".erreur", e.target.closest("[data-champ]"))?.textContent && verifier(e.target));
 
-  // Une réponse modifiée : le PDF déjà préparé n'est plus à jour.
+  // Les questions qui dépendent d'une autre réponse, dans l'ordre : cacher la première cache aussi les suivantes.
+  const conditions = $$("[data-si]", form).map((zone) => [zone, zone.dataset.si.split("|").map((c) => c.trim().split("="))]);
+  const montrerQuestions = () => {
+    for (const [zone, possibles] of conditions) {
+      zone.hidden = !possibles.some(([nom, code]) => $(`[name="${nom}"]:checked:enabled`, form)?.dataset.code === code);
+      for (const c of $$("input, textarea", zone)) c.disabled = zone.hidden;
+    }
+  };
+  montrerQuestions();
+  // Avant le calcul du prix, qui ne compte pas les questions cachées.
+  form.addEventListener("input", montrerQuestions, true);
+  form.addEventListener("reset", () => setTimeout(montrerQuestions));
+
+  // Une réponse modifiée : ce qui est affiché n'est plus à jour.
   const deja = $(".deja-envoyee", form);
-  if (form.dataset.pdf) form.addEventListener("input", () => {
-    $(".pdf-pret", form).hidden = true;
-    if (deja) deja.hidden = true;
-  });
+  form.addEventListener("input", () => { for (const e of $$(".depot-fait, .deja-envoyee", form)) e.hidden = true; });
+  const envoyer = async () => {
+    if (form.dataset.depot && await deposer(form)) return;
+    const mail = preparerMail(form);
+    if (!deja) location.href = lienMail(form, mail);
+    else $(".secours", form).scrollIntoView({ block: "center" });
+  };
 
   // Une demande est déjà partie de cette page : on n'écrase rien sans le demander.
   const relancer = (nouvelle) => {
     deja.hidden = true;
     if (nouvelle) for (const nom of ["reference", "numero", "envoyee"]) delete form.dataset[nom];
-    preparerPdf(form);
+    envoyer();
   };
   if (deja) {
     $(".nouvelle", deja).addEventListener("click", () => relancer(true));
@@ -202,19 +172,13 @@ $$(".formulaire").forEach((form) => {
     const champs = $$("[data-champ] input, [data-champ] textarea", form);
     const fautes = champs.filter((c) => !verifier(c));
     if (fautes.length) return fautes[0].focus();
-    if (form.dataset.numero && form.dataset.envoyee !== JSON.stringify(lireDemande(form))) {
+    if (form.dataset.numero) {
+      if (form.dataset.envoyee === JSON.stringify(lireReponses(form))) { const fait = $(".depot-fait", form); fait.hidden = false; return fait.scrollIntoView({ block: "center" }); }
       $("strong", deja).textContent = form.dataset.numero;
       deja.hidden = false;
       return deja.focus();
     }
-    if (form.dataset.pdf) return preparerPdf(form);
-    if (form.dataset.depot && await deposerBenevole(form)) return;
-    const mail = composerMail(form);
-    const secours = $(".secours", form);
-    secours.hidden = false;
-    $(".objet", secours).textContent = mail.sujet;
-    $("textarea", secours).value = mail.corps;
-    location.href = lienMail(form, mail);
+    await envoyer();
   });
 });
 

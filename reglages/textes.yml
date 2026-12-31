@@ -74,28 +74,12 @@ recherche_vide: { fr: "Aucune page trouvée. Essayez un autre mot.", en: "No pag
 devenir_partenaire: { fr: Devenir partenaire, en: Become a partner, nl: Partner worden }
 merci_partenaires: { fr: "Ils soutiennent la brocante", en: "They support the flea market", nl: "Zij steunen de brocante" }
 introuvable: { fr: Cette page n'est plus sur le stand., en: This page is no longer on the stand., nl: Deze pagina ligt niet meer op de kraam. }
-pdf_bouton: { fr: Compléter mon PDF, en: Fill in my PDF, nl: Mijn pdf invullen }
-pdf_explication:
-  fr: "Vos réponses sont écrites dans le formulaire officiel, directement sur votre appareil. Rien n'est envoyé ni enregistré par ce site."
-  en: "Your answers are written into the official form, directly on your device. This site sends and stores nothing."
-  nl: "Uw antwoorden worden in het officiële formulier geschreven, rechtstreeks op uw toestel. Deze site verstuurt of bewaart niets."
-pdf_titre: { fr: Votre formulaire est prêt, en: Your form is ready, nl: Uw formulier is klaar }
-pdf_etape1: { fr: "Téléchargez-le et relisez-le.", en: "Download it and check it.", nl: "Download het en lees het na." }
-pdf_etape2: { fr: "Joignez-le à un e-mail envoyé à", en: "Attach it to an email sent to", nl: "Voeg het toe aan een e-mail naar" }
-pdf_etape3: { fr: "Attendez la confirmation de l'organisation : elle seule réserve votre place.", en: "Wait for the organisers' confirmation: only this books your place.", nl: "Wacht op de bevestiging van de organisatie: pas dan is uw plaats gereserveerd." }
-pdf_telecharger: { fr: Télécharger le PDF, en: Download the PDF, nl: Pdf downloaden }
-pdf_partager: { fr: Partager le PDF, en: Share the PDF, nl: Pdf delen }
-pdf_ecrire: { fr: "Écrire l'e-mail", en: Write the email, nl: E-mail schrijven }
 mail_bonjour: { fr: "Bonjour,", en: "Hello,", nl: "Hallo," }
 mail_fin: { fr: "Bien à vous,", en: "Kind regards,", nl: "Met vriendelijke groeten," }
 mail_objet: { fr: "Objet :", en: "Subject:", nl: "Onderwerp:" }
-pdf_echec:
-  fr: "Le PDF n'a pas pu être rempli. Téléchargez le formulaire vide et complétez-le à la main :"
-  en: "The PDF could not be filled in. Download the blank form and complete it by hand:"
-  nl: "De pdf kon niet worden ingevuld. Download het lege formulier en vul het met de hand in:"
-pdf_vide: { fr: Formulaire vide (PDF), en: Blank form (PDF), nl: Leeg formulier (pdf) }
+formulaire_papier: { fr: Formulaire papier (PDF), en: Paper form (PDF), nl: Papieren formulier (pdf) }
 # Quand reglages/reservations.yml donne un serveur, la demande est enregistrée et reçoit un numéro.
-demande_bouton: { fr: Enregistrer ma demande, en: Submit my request, nl: Mijn aanvraag indienen }
+demande_bouton: { fr: Envoyer ma demande, en: Send my request, nl: Mijn aanvraag versturen }
 demande_explication:
   fr: "Vos réponses sont enregistrées pour traiter votre demande et ne sont lues que par l'organisation. Pour les corriger ou les faire effacer :"
   en: "Your answers are stored to handle your request and are read only by the organisers. To correct them or have them deleted:"
@@ -106,13 +90,20 @@ demande_test:
   nl: "Testformulier: deze aanvraag reserveert niets. Om echt te reserveren, gebruik de officiële site:"
 demande_envoyee: { fr: Votre demande est envoyée, en: Your request has been sent, nl: Uw aanvraag is verstuurd }
 demande_en_cours: { fr: "Demande en cours d'envoi…", en: "Sending your request…", nl: "Uw aanvraag wordt verstuurd…" }
-pdf_en_cours: { fr: "Formulaire en préparation…", en: "Preparing your form…", nl: "Uw formulier wordt klaargemaakt…" }
 en_cours_aide: { fr: "Cela prend quelques secondes. Gardez cette page ouverte.", en: "This takes a few seconds. Keep this page open.", nl: "Dit duurt enkele seconden. Houd deze pagina open." }
 demande_deja: { fr: "Vous avez déjà envoyé une demande depuis cette page. Que voulez-vous faire ? Demande déjà envoyée :", en: "You have already sent a request from this page. What would you like to do? Request already sent:", nl: "U hebt vanaf deze pagina al een aanvraag verstuurd. Wat wilt u doen? Al verstuurde aanvraag:" }
 demande_nouvelle: { fr: Envoyer une nouvelle demande, en: Send a new request, nl: Een nieuwe aanvraag versturen }
 demande_corriger: { fr: Corriger la demande déjà envoyée, en: Correct the request already sent, nl: De verstuurde aanvraag verbeteren }
 demande_numero: { fr: "Votre numéro de demande :", en: "Your request number:", nl: "Uw aanvraagnummer:" }
-voir_zones: { fr: Voir les zones sur le plan, en: See the zones on the map, nl: De zones op het plan bekijken }
+demande_suite:
+  fr: "Vous allez recevoir un e-mail avec vos réponses. Le comité choisit les places dans l'ordre d'arrivée et des priorités, puis vous écrit. Le paiement se demande à la fin du mois de mai. Tant que vous n'avez pas reçu la confirmation du comité, rien n'est réservé."
+  en: "You will receive an email with your answers. The committee allocates places by order of arrival and priority, then writes to you. Payment is requested at the end of May. Until you receive the committee's confirmation, nothing is booked."
+  nl: "U ontvangt een e-mail met uw antwoorden. Het comité kiest de plaatsen volgens aankomst en prioriteit en schrijft u daarna. De betaling wordt eind mei gevraagd. Zolang u geen bevestiging van het comité hebt, is er niets gereserveerd."
+demande_echec:
+  fr: "Votre demande n'a pas pu être enregistrée. Envoyez-la par e-mail :"
+  en: "Your request could not be saved. Send it by email:"
+  nl: "Uw aanvraag kon niet worden bewaard. Verstuur ze per e-mail:"
+voir_zones: { fr: Voir les circuits sur le plan, en: See the circuits on the map, nl: De circuits op het plan bekijken }
 
 # Bas des newsletters, et bouton d'inscription
 newsletter_inscription: { fr: Recevoir la newsletter, en: Get the newsletter, nl: De nieuwsbrief ontvangen }
