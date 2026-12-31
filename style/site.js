@@ -140,7 +140,7 @@ $$(".formulaire").forEach((form) => {
   const verifier = (champ) => {
     const zone = champ.closest("[data-champ]");
     const correct = champ.checkValidity();
-    $(".erreur", zone).textContent = correct ? "" : champ.validity.typeMismatch ? form.dataset.erreurEmail : form.dataset.erreur;
+    $(".erreur", zone).textContent = correct ? "" : champ.validity.typeMismatch ? form.dataset.erreurEmail : champ.validity.patternMismatch ? form.dataset.erreurTel : form.dataset.erreur;
     if (champ.type !== "radio") champ.setAttribute("aria-invalid", String(!correct));
     return correct;
   };

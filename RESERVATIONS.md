@@ -24,7 +24,7 @@ Pour vous exercer, ouvrez `comite.html?essai` : les personnes sont inventées et
 | Réservée | elle est donnée, le paiement n'est pas encore demandé |
 | À payer | le paiement est demandé |
 | Payée | l'argent est arrivé |
-| Pas disponible, Commercial | le comité ne la loue pas ; cela se règle sur la fiche de la place |
+| Pas disponible, Commercial | elle n'existe pas cette année ou n'est pas à louer ; cela se règle sur la fiche de la place |
 
 L'état se calcule d'après les réservations, pour chaque jour : une place peut être donnée le samedi à une personne et le dimanche à une autre.
 
@@ -40,11 +40,28 @@ Dans Baserow, invitez-la dans l'espace de la brocante. Elle ouvre `comite.html` 
 
 1. **La clé du site.** Dans Baserow : votre nom en haut à gauche, « Mes réglages », « Jetons de base de données », créez un jeton pour l'espace de la brocante, avec tous les droits. Copiez-le.
 2. **Dans Cloudflare** : le projet du site, « Settings », « Variables and secrets », ajoutez le secret `BASEROW_JETON`. Il y en a un pour l'aperçu (Preview) et un pour le site en ligne (Production). Jamais dans un e-mail ni dans ce dépôt.
-3. **Ouvrez `comite.html`.** Si la base « Brocante » n'existe pas, la page propose de la créer, avec le compte d'un administrateur de l'espace. Elle ne touche à aucune autre base.
-4. **Importez la liste des places** : page Emplacements, « Importer un CSV », le fichier exporté de l'ancienne application. La page montre d'abord ce qui va changer. Rien n'est jamais effacé.
+3. **Ouvrez `comite.html`.** S'il manque des colonnes ou des tableaux, la page en montre d'abord la liste, avec le compte d'un administrateur de l'espace. Un second clic les ajoute. Vos tableaux et leurs données ne changent pas.
+4. **Vérifiez les automatisations déjà actives** dans Baserow. Si l'une d'elles envoie un e-mail à la réception d'une demande ou copie la demande dans Brocanteurs, arrêtez-la : le site le fait déjà, tout partirait en double. La page les signale.
 5. **Les e-mails** : bouton « Préparer Baserow » en bas du menu, case « Activer l'envoi des e-mails ». Dès ce moment, les e-mails partent vraiment, y compris ceux qui attendent. Avant cela, ils restent dans le tableau « E-mails ».
 
 « Préparer Baserow » peut être relancé sans risque : il ajoute seulement ce qui manque.
+
+### Les tableaux du comité
+
+Le site utilise les tableaux que le comité avait déjà. Il n'en change ni les colonnes ni les noms, il ajoute seulement ce qui manque.
+
+| Tableau | Ce que le site y fait |
+|---|---|
+| Demandes | ajoute une ligne par demande. Une ligne écrite à la main ou venue du formulaire de Baserow apparaît aussi dans la page du comité. |
+| Brocanteurs | un profil par personne. `REDUCTION` est en pour cent. |
+| Emplacements | lit les places, écrit `STATUT_RESERVATION_SAMEDI` et `STATUT_RESERVATION_DIMANCHE` |
+| Réservations | une ligne par exposant et par année, liée au profil et aux places |
+| E-mails, Modèles d'e-mails, Bénévoles, Tâches, Historique | ajoutés par le site |
+
+- **`DISPONIBILITE` dit seulement si la place existe cette année**, par exemple « Pas disponible » s'il y a un échafaudage. Donner une place ne la change jamais.
+- Une place marquée « Réservé » à la main dans Baserow, sans réservation, n'est pas donnée par la page.
+- « Deux jours » ou « samedi seulement » dans les remarques d'une place limite ses jours.
+- `TELEPHONE` et `NUMERO_TVA` sont des nombres dans Baserow : le premier zéro et « BE » n'y sont pas visibles, la page du comité les remet. Un numéro de TVA étranger va dans les remarques.
 
 ### Comment partent les e-mails
 
@@ -64,11 +81,10 @@ Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `clou
 |---|---|---|
 | `cloudflare/_worker.js/tableaux.js` | noms des tableaux, des colonnes et des choix | oui |
 | `cloudflare/_worker.js/base.js` | lire et écrire dans Baserow, connexion du comité | oui |
-| `cloudflare/_worker.js/installation.js` | crée la base et l'automatisation des e-mails | oui |
+| `cloudflare/_worker.js/installation.js` | ajoute ce qui manque dans Baserow et l'automatisation des e-mails | oui |
 | `cloudflare/_worker.js/application.js` | toutes les actions : demandes, réservations, places, profils | non |
 | `cloudflare/_worker.js/regles.js` | priorités, états, prix, doublons | non |
 | `cloudflare/_worker.js/courrier.js`, `modeles-courrier.js` | écrit les e-mails | non |
-| `cloudflare/_worker.js/liste-places.js` | lit le CSV des places | non |
 | `cloudflare/_worker.js/reservations.js` | relie l'application, Baserow et les réglages | oui |
 | `contenu/reglages-serveur.njk` | donne au programme les réglages de `reglages/*.yml` | non |
 | `style/comite*.js`, `contenu/comite.njk` | la page du comité, un fichier par partie | non |
@@ -87,28 +103,27 @@ Réglages, dans les secrets de l'hébergeur : `BASEROW_JETON` (obligatoire), `BA
 
 | Appel | Rôle |
 |---|---|
-| `GET /acces` | `{ "prete": true }` quand la base existe |
+| `GET /acces` | `{ "prete": true }` quand il ne manque rien dans Baserow |
 | `POST /connexion` | `email`, `mot_de_passe` → `{ "jeton" }` |
 | `POST /demandes` | le formulaire, avec `reference` et `engagement` → `{ "numero", "confirmation" }` |
 | `POST /benevoles` | le formulaire des bénévoles |
-| `POST /installation` | `email`, `mot_de_passe`, `envoyer` → `{ "fini", "fait", "envoi" }`, à relancer tant que `fini` est faux |
+| `POST /installation` | `email`, `mot_de_passe`, `envoyer`, `apercu` → `{ "fini", "fait", "autres", "envoi" }`, à relancer tant que `fini` est faux. `apercu` montre ce qui manque sans rien ajouter |
 | `GET /liste/{tableau}` | emplacements, brocanteurs, demandes, reservations, benevoles, taches |
 | `POST`, `PATCH`, `DELETE /{tableau}[/{id}]` | ajouter, changer, effacer |
 | `POST /demandes/{id}/traiter` | `brocanteur` et `champs` à mettre à jour, ou rien pour un nouveau profil |
 | `POST /demandes/{id}/refuser` | `apercu` ou `sans_mail` |
 | `POST /reservations/{id}/courrier` | `genre`, `date`, `apercu` |
 | `POST /brocanteurs/{id}/fusionner` | `avec` : le profil qui disparaît |
-| `POST /import` | `texte` du CSV, `apercu` |
 | `GET /courriers`, `POST /courriers/{id}/renvoyer` | l'état des e-mails |
 | `GET /historique/{numero}` | qui a fait quoi |
 
 Les écritures répondent `{ "maj": { tableau: [lignes] }, "efface": { tableau: [ids] } }`.
 
-`reference` est un secret tiré au hasard par la page de l'exposant : la même référence, dans les 24 heures et avant le traitement, corrige la demande et garde son numéro.
+`reference` est un secret tiré au hasard par la page de l'exposant : la même référence, dans les 48 heures et avant le traitement, corrige la demande et garde son numéro.
 
-### Les anciennes versions
+### L'ancienne version
 
-`google-sheet/` et `supabase/` ne servent plus à ce programme. Gardez-les tant que le comité n'a pas vérifié ses données, puis supprimez-les.
+`supabase/` ne sert plus à ce programme. Gardez-le tant que le comité n'a pas vérifié ses données, puis supprimez-le.
 
 ## Données personnelles
 

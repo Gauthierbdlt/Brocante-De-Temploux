@@ -22,8 +22,7 @@ stand:
     - { groupe: { fr: Vous, en: You, nl: U } }
     - { nom: nom, type: text, maximum: 80, moitie: true, obligatoire: true, auto: family-name, titre: { fr: Nom, en: Last name, nl: Naam } }
     - { nom: prenom, type: text, maximum: 80, moitie: true, obligatoire: true, auto: given-name, titre: { fr: Prénom, en: First name, nl: Voornaam } }
-    - { nom: rue, type: text, maximum: 120, moitie: true, obligatoire: true, auto: address-line1, titre: { fr: Rue, en: Street, nl: Straat } }
-    - { nom: numero_maison, type: text, maximum: 20, moitie: true, obligatoire: true, titre: { fr: Numéro, en: House number, nl: Nummer } }
+    - { nom: rue, type: text, maximum: 150, obligatoire: true, auto: address-line1, titre: { fr: Rue et numéro, en: Street and house number, nl: Straat en nummer } }
     - { nom: code_postal, type: text, maximum: 12, moitie: true, obligatoire: true, auto: postal-code, titre: { fr: Code postal, en: Postal code, nl: Postcode } }
     - { nom: localite, type: text, maximum: 80, moitie: true, obligatoire: true, auto: address-level2, titre: { fr: Localité, en: Town, nl: Plaats } }
     - { nom: email, type: email, maximum: 200, moitie: true, obligatoire: true, auto: email, titre: { fr: E-mail, en: Email, nl: E-mail } }

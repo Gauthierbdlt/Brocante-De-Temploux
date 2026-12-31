@@ -1,5 +1,6 @@
 // Les tableaux du Baserow du comité : leurs noms, leurs colonnes et les choix des listes.
-// Le même fichier sert à créer les tableaux (installation.js) et à les lire (base.js).
+// Demandes, Brocanteurs, Emplacements et Réservations existaient avant ce site : ce sont ceux du comité. Leurs colonnes d'origine
+// (« deja ») ne sont jamais changées. Les autres colonnes et les autres tableaux sont ajoutés par installation.js s'ils manquent.
 // À gauche, le nom utilisé dans le code. À droite, ce que le comité voit dans Baserow : pour renommer une colonne
 // dans Baserow, changez aussi le nom ici.
 const texte = { type: "text" };
@@ -13,45 +14,77 @@ const liste = (choix) => ({ type: "single_select", choix });
 const lien = (vers, plusieurs = true) => ({ type: "link_row", vers, link_row_multiple_relationships: plusieurs });
 /** Une valeur qui ne peut pas exister deux fois. */
 const unique = { ...texte, unique: true };
+/** Une colonne d'origine du comité. */
+const deja = (type) => ({ ...type, deja: true });
+/** Une valeur calculée à la lecture : elle n'a pas de colonne. */
+const calcul = (type, calculer) => [null, { ...type, calculer }];
+
+// ---------- Les colonnes d'origine qui ne se lisent pas telles quelles ----------
+// Téléphone et TVA sont des nombres dans Baserow : le premier zéro, le « + » et « BE » n'y sont pas gardés. On les remet à la lecture.
+export function lireTelephone(v) {
+  const n = String(v ?? "").replace(/\D/g, "").replace(/^0+/, "");
+  if (!n) return "";
+  if (n.length > 9) return `+${n}`;
+  return n.length === 9 ? `0${n}`.replace(/^(\d{4})(\d\d)(\d\d)(\d\d)$/, "$1 $2 $3 $4") : `0${n}`.replace(/^(\d{3})(\d\d)(\d\d)(\d\d)$/, "$1 $2 $3 $4");
+}
+export const ecrireTelephone = (v) => String(v ?? "").replace(/\(0\)/g, "").replace(/\D/g, "").replace(/^0+/, "").replace(/^32(?=\d{8,9}$)/, "") || null;
+const telephone = { type: "number", lire: lireTelephone, ecrire: ecrireTelephone };
+const tva = { type: "number", lire: (v) => v ? `BE${String(v).replace(/\D/g, "").padStart(10, "0")}` : "", ecrire: (v) => String(v ?? "").replace(/\D/g, "").replace(/^0+/, "") || null };
+const cote = { type: "boolean", choix: { pair: "Pair", impair: "Impair" }, lire: (v) => v ? "pair" : "impair", ecrire: (v) => v === "pair" };
+const present = { type: "single_select", lire: (v) => /^présent/i.test(v?.value ?? ""), ecrire: (v) => v ? "Présent en 2026" : "Nouvel exposant" };
+const modifier = { type: "single_select", lire: (v) => v?.value ?? "", ecrire: (v) => v || null };
 
 export const DUREES = { deux_jours: "Samedi et dimanche", samedi: "Samedi", dimanche: "Dimanche" };
 export const CIRCUITS = Object.fromEntries(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "M", "Grand chapiteau", "Petit chapiteau"].map((c) => [c, c]));
 const LANGUES = { fr: "Français", en: "Anglais", nl: "Néerlandais" };
+// DISPONIBILITE dit seulement si la place existe cette année (un échafaudage peut la bloquer). Elle ne dépend pas des réservations.
+/** L'état d'une place pour un jour : la page du comité l'écrit d'après les réservations. */
+const parJour = { ...deja(liste({ libre: "Libre", proposee: "Proposé", reservee: "Réservé", a_payer: "À payer", payee: "Payé" })), completer: true };
+/** Certaines places ne se louent que pour certains jours : c'est écrit dans leurs remarques. */
+const joursDe = ({ remarques }) => /(2|deux) jours?/i.test(remarques) ? "deux_jours" : /samedi seulement/i.test(remarques) ? "samedi" : "tous";
 
 const personne = {
-  nom: ["Nom", texte], prenom: ["Prénom", texte], rue: ["Rue", texte], numero_maison: ["Numéro de maison", texte],
-  code_postal: ["Code postal", texte], localite: ["Localité", texte], pays: ["Pays", liste(Object.fromEntries(["Belgique", "France", "Luxembourg", "Pays-Bas", "Allemagne", "Royaume-Uni", "Autre"].map((p) => [p, p])))],
-  email: ["E-mail", texte], telephone: ["Téléphone", texte], societe: ["Société", texte], tva: ["N° TVA", texte], riverain: ["Riverain", oui],
-  langue: ["Langue", liste(LANGUES)],
+  nom: ["NOM", deja(texte)], prenom: ["PRENOM", deja(texte)], rue: ["RUE_NUMERO", deja(texte)], code_postal: ["CODE_POSTAL", deja(texte)], localite: ["LOCALITE", deja(texte)],
+  pays: ["PAYS", deja(texte)], email: ["EMAIL", deja(texte)], telephone: ["TELEPHONE", deja(telephone)], societe: ["NOM_SOCIETE", deja(texte)], tva: ["NUMERO_TVA", deja(tva)],
+  riverain: ["RIVERAIN", oui], langue: ["LANGUE", liste(LANGUES)],
 };
 
-// La première colonne de chaque tableau est celle que Baserow montre dans les liens.
+// La première colonne d'un nouveau tableau est celle que Baserow montre dans les liens.
 export const TABLEAUX = {
-  emplacements: { nom: "Emplacements", champs: {
-    numero: ["Numéro", unique], circuit: ["Circuit", liste(CIRCUITS)], longueur: ["Longueur (m)", nombre], profondeur: ["Profondeur (m)", nombre],
-    adresse: ["Adresse", texte], statut: ["Statut", liste({ disponible: "Disponible", indisponible: "Pas disponible", commercial: "Commercial" })],
-    jours: ["Jours possibles", liste({ tous: "Tous", deux_jours: "Deux jours seulement", samedi: "Samedi seulement" })],
-    cote: ["Côté", liste({ pair: "Pair", impair: "Impair" })], remarques: ["Remarques", long], carte: ["Google Maps", texte],
+  emplacements: { nom: "Emplacements", deja: true, champs: {
+    numero: ["EMPLACEMENT", deja(texte)], circuit: ["CIRCUIT", deja(liste(CIRCUITS))], longueur: ["LONGUEUR", deja({ type: "number", number_decimal_places: 1 })], profondeur: ["PROFONDEUR", deja({ type: "number", number_decimal_places: 1 })],
+    adresse: ["ADRESSE", deja(texte)], statut: ["DISPONIBILITE", deja(liste({ disponible: "Disponible", indisponible: "Pas disponible", commercial: "Commercial" }))],
+    cote: ["PAIR", deja(cote)], remarques: ["REMARQUES", deja(long)], samedi: ["STATUT_RESERVATION_SAMEDI", parJour], dimanche: ["STATUT_RESERVATION_DIMANCHE", parJour],
+    carte: ["LIEN_GOOGLE_MAPS", texte], jours: calcul(liste({ tous: "Tous", deux_jours: "Deux jours seulement", samedi: "Samedi seulement" }), joursDe),
   } },
-  brocanteurs: { nom: "Brocanteurs", champs: {
-    nom_complet: ["Brocanteur", texte], ...personne, reduction: ["Réduction (%)", nombre], remarques: ["Remarques", long],
-    cree_le: ["Créé le", moment], modifie_le: ["Modifié le", moment],
+  brocanteurs: { nom: "Brocanteurs", deja: true, champs: {
+    ...personne, reduction: ["REDUCTION", nombre], remarques: ["REMARQUES", long], nom_complet: calcul(texte, (b) => `${b.nom} ${b.prenom}`.trim()),
   } },
-  demandes: { nom: "Demandes", champs: {
-    numero: ["Numéro", unique], statut: ["Statut", liste({ nouvelle: "Nouvelle demande", en_cours: "En cours de traitement", traitee: "Traitée", refusee: "Refusée" })],
-    recue_le: ["Reçue le", moment], edition: ["Édition", entier], ...personne, marchandises: ["Marchandises", long],
-    present: ["Présent l'année précédente", oui], meme_place: ["Garde le même emplacement", oui], places_precedentes: ["Emplacement", texte],
-    changer_taille: ["Modifier l'emplacement", oui], circuit: ["Circuit", texte], longueur: ["Longueur désirée (m)", nombre], profondeur: ["Profondeur désirée (m)", nombre],
-    duree: ["Durée", liste(DUREES)], remarques: ["Remarques", long], note: ["Note du comité", long],
-    origine: ["Origine", liste({ site: "Site", permanence: "Permanence" })], reference: ["Référence", unique],
+  demandes: { nom: "Demandes", deja: true, champs: {
+    recue_le: ["DATE_DEMANDE", { ...deja(texte), seul: true }], statut: ["STATUT_DEMANDE", { ...deja(liste({ nouvelle: "A traiter", en_cours: "En cours", traitee: "Terminée", refusee: "Refusée" })), completer: true }],
+    ...personne, marchandises: ["MARCHANDISE", deja(long)], present: ["STATUT_EXPOSANT", deja(present)], places_precedentes: ["NUMERO_EMPLACEMENT", deja(texte)],
+    changer_taille: ["MODIFIER_EMPLACEMENT", deja(modifier)], description: ["DESCRIPTION_EMPLACEMENT", deja(long)],
+    duree: ["NOMBRE_JOURS", deja(liste({ deux_jours: "2 jours", samedi: "1 jour - Samedi", dimanche: "1 jour - Dimanche" }))], remarques: ["REMARQUES", deja(long)],
+    brocanteur: ["Brocanteurs", deja(lien("brocanteurs"))], copie: ["STATUT_COPIE", deja(liste({ a_traiter: "A traiter", copie: "Copié", doublon: "Doublon détecté", ignore: "Ignoré" }))],
+    numero: ["NUMERO_DEMANDE", unique], edition: ["EDITION", entier], meme_place: ["MEME_EMPLACEMENT", oui], circuit: ["CIRCUIT", texte], longueur: ["LONGUEUR_DESIREE", nombre], profondeur: ["PROFONDEUR_DESIREE", nombre],
+    note: ["NOTE_COMITE", long], origine: ["ORIGINE", liste({ site: "Site", permanence: "Permanence" })], reference: ["REFERENCE", unique],
+  },
+  // MODIFIER_EMPLACEMENT vaut NON pour garder exactement sa place, OUI pour changer de taille ou de place. MEME_EMPLACEMENT dit lequel des deux.
+  avant: (d) => "present" in d ? { ...d, changer_taille: !d.present ? "" : d.meme_place && !d.changer_taille ? "NON" : "OUI" } : d,
+  // Une demande peut aussi arriver par le formulaire de Baserow ou être écrite à la main : on complète ce qui manque.
+  apres(d) {
+    const meme = d.present && (d.meme_place || d.changer_taille === "NON");
+    const [annee, mois] = d.recue_le.split("-").map(Number);
+    return { ...d, statut: d.statut || "nouvelle", langue: d.langue || "fr", duree: d.duree || "deux_jours", meme_place: meme, changer_taille: meme && d.changer_taille === "OUI", edition: d.edition ?? (mois > 8 ? annee + 1 : annee) };
   } },
-  reservations: { nom: "Réservations", champs: {
-    numero: ["Numéro", unique], statut: ["Statut", liste({ a_placer: "À placer", proposee: "Proposée", confirmee: "Confirmée", a_payer: "À payer", payee: "Payée", annulee: "Annulée" })],
-    edition: ["Édition", entier], brocanteur: ["Brocanteur", lien("brocanteurs", false)], demande: ["Demande", lien("demandes", false)], emplacements: ["Emplacements", lien("emplacements")],
-    duree: ["Durée", liste(DUREES)], longueur: ["Longueur totale (m)", nombre], surface: ["Surface totale (m²)", nombre], prix: ["Prix (€)", nombre],
-    creee_le: ["Date de la réservation", moment], proposee_le: ["Proposée le", jour], reponse_avant: ["Réponse attendue avant le", jour], confirmee_le: ["Confirmée le", jour],
-    paiement_demande_le: ["Paiement demandé le", jour], montant_paye: ["Montant payé (€)", nombre], paye_le: ["Date du paiement", jour], commentaires: ["Commentaires", long],
-  } },
+  reservations: { nom: "Réservations", deja: true, champs: {
+    nom: ["Nom", deja(texte)], brocanteur: ["BROCANTEUR", deja(lien("brocanteurs"))], emplacements: ["EMPLACEMENTS", deja(lien("emplacements"))],
+    numero: ["NUMERO_RESERVATION", unique], statut: ["STATUT", liste({ a_placer: "À placer", proposee: "Proposée", confirmee: "Confirmée", a_payer: "À payer", payee: "Payée", annulee: "Annulée" })],
+    edition: ["EDITION", entier], demande: ["DEMANDE", lien("demandes", false)], duree: ["DUREE", liste(DUREES)], longueur: ["LONGUEUR_TOTALE", nombre], surface: ["SURFACE_TOTALE", nombre], prix: ["PRIX", nombre],
+    creee_le: ["DATE_RESERVATION", moment], proposee_le: ["DATE_PROPOSITION", jour], reponse_avant: ["DATE_LIMITE", jour], confirmee_le: ["DATE_CONFIRMATION", jour],
+    paiement_demande_le: ["DATE_DEMANDE_PAIEMENT", jour], montant_paye: ["MONTANT_PAYE", nombre], paye_le: ["DATE_PAIEMENT", jour], commentaires: ["COMMENTAIRES", long],
+  },
+  apres: (r, edition) => ({ ...r, statut: r.statut || (r.emplacements.length ? "confirmee" : "a_placer"), duree: r.duree || "deux_jours", edition: r.edition ?? edition }) },
   courriers: { nom: "E-mails", champs: {
     objet: ["Objet", texte], a: ["À", texte], genre: ["Type", texte], numero: ["Numéro", texte], statut: ["Statut", liste({ a_envoyer: "À envoyer", en_cours: "Envoi en cours", envoye: "Envoyé" })],
     cree_le: ["Créé le", moment], message: ["Message", long],

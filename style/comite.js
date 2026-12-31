@@ -161,36 +161,61 @@ const soumettre = (f, action) => f.addEventListener("submit", async (e) => {
   const b = $("[type=submit]", f), texte = b.textContent;
   b.disabled = true; b.textContent = "Un instant…"; erreur.textContent = "";
   try { await action(f.elements); } catch (x) { erreur.textContent = x.code ? x.message : "Le serveur ne répond pas. Vérifiez votre connexion et réessayez."; }
-  b.disabled = false; b.textContent = texte;
+  b.disabled = false; b.textContent = b.dataset.texte ?? texte;
 });
 soumettre(connexion, async ({ email, mot_de_passe: secret }) => {
   sessionStorage.setItem(SESSION, await serveur.connecter(email.value.trim(), secret.value));
   secret.value = "";
   await entrer();
 });
-/** Crée ce qui manque dans Baserow. Relancer ne change rien de ce qui existe. */
-async function installer(email, secret, activer, dire2) {
-  for (let tour = 1; tour <= 30; tour++) {
-    const bilan = await serveur.installer(email, secret, activer);
-    dire2(`Préparation, étape ${tour}. ${bilan.fait.at(-1) ?? ""}`);
-    if (bilan.fini) return bilan;
-  }
-  throw Object.assign(new Error("La préparation ne se termine pas. Réessayez."), { code: 500 });
+/** Ajoute ce qui manque dans Baserow, après l'avoir montré : le premier clic donne la liste, le second ajoute. */
+function ouvrirPreparation(etat) {
+  let vu = false;
+  return async (bouton, email, secret, activer) => {
+    if (!vu) {
+      etat.textContent = "Je compare avec Baserow…";
+      const { fait, autres } = await serveur.installer(email, secret, { apercu: true });
+      // Une ligne par tableau : ses colonnes sont réunies.
+      const parTableau = {};
+      for (const f of fait) { const [nom, quoi] = f.split(" : "); (parTableau[nom] ??= []).push(quoi?.replace(/^colonne /, "")); }
+      const lignes = Object.entries(parTableau).map(([nom, quoi]) => quoi[0] ? `${nom} : ${quoi.join(", ")}` : nom);
+      etat.replaceChildren(...[
+        el("p", {}, fait.length ? "Voici les colonnes, les choix et les tableaux qui manquent dans Baserow. Rien n'est encore ajouté, et rien de ce qui existe ne changera." : "Il ne manque rien dans les tableaux."),
+        lignes.length && el("ul", { className: "comite-manque" }, ...lignes.map((f) => el("li", {}, f))),
+        autres.length && el("p", {}, `Attention, d'autres automatisations sont actives dans Baserow : ${autres.join(", ")}. Si l'une d'elles envoie déjà un e-mail ou crée déjà un profil, il y en aura deux. Le comité doit choisir laquelle garder.`)].filter(Boolean));
+      vu = true;
+      bouton.dataset.texte = fait.length ? "Ajouter ce qui manque" : "Continuer";
+      return null;
+    }
+    for (let tour = 1; tour <= 30; tour++) {
+      const bilan = await serveur.installer(email, secret, { activer });
+      etat.textContent = `Étape ${tour}. ${bilan.fait.at(-1) ?? ""}`;
+      if (bilan.fini) return bilan;
+    }
+    throw Object.assign(new Error("La préparation ne se termine pas. Réessayez."), { code: 500 });
+  };
 }
+const preparer = ouvrirPreparation($("[data-installation-etat]"));
 soumettre(route, async ({ email, mot_de_passe: secret }) => {
-  await installer(email.value.trim(), secret.value, false, (t) => { $("[data-installation-etat]").textContent = t; });
+  if (!await preparer($("[type=submit]", route), email.value.trim(), secret.value, false)) return;
   sessionStorage.setItem(SESSION, await serveur.connecter(email.value.trim(), secret.value));
   secret.value = "";
-  location.hash = "emplacements";
   await entrer();
-  dire("Baserow est prêt. Importez maintenant la liste des places.");
+  dire("Baserow est prêt.");
 });
 $("[data-activer]").addEventListener("click", () => {
+  const etat = el("div", { role: "status" }), suite = ouvrirPreparation(etat);
   const f = fenetre({
-    titre: "Préparer Baserow, activer les e-mails", oui: "Continuer",
-    contenu: [el("p", {}, "La page vérifie que tous les tableaux existent et ajoute ceux qui manquent. Vos données ne changent pas."), el("p", {}, "Quand les e-mails sont activés, Baserow envoie vraiment ceux qui sont dans la liste « E-mails », y compris ceux qui attendent déjà.")],
+    titre: "Préparer Baserow, activer les e-mails", oui: "Voir ce qui manque",
+    contenu: [el("p", {}, "La page compare vos tableaux avec ce dont elle a besoin, et montre ce qui manque avant de l'ajouter. Vos données ne changent pas."), el("p", {}, "Quand les e-mails sont activés, Baserow envoie vraiment ceux qui sont dans la liste « E-mails », y compris ceux qui attendent déjà."), etat],
     champs: [{ nom: "email", titre: "E-mail d'un administrateur Baserow", type: "email", required: true, autocomplete: "username" }, { nom: "secret", titre: "Mot de passe Baserow", type: "password", required: true, autocomplete: "current-password" }, { nom: "activer", titre: "Activer l'envoi des e-mails", type: "checkbox" }],
-    envoyer: (v, b) => c.agir(b, async () => { const r = await installer(v.email, v.secret, v.activer, () => {}); dire(r.envoi ? "Baserow est prêt, les e-mails partent." : "Baserow est prêt. Les e-mails ne partent pas encore."); }),
+    async envoyer(v, b) {
+      let bilan = null;
+      const reussi = await c.agir(b, async () => { bilan = await suite(b, v.email, v.secret, v.activer); });
+      if (b.dataset.texte) b.textContent = b.dataset.texte;
+      if (bilan) dire(bilan.envoi ? "Baserow est prêt, les e-mails partent." : "Baserow est prêt. Les e-mails ne partent pas encore.");
+      return reussi && Boolean(bilan);
+    },
   });
   if (essai) { $(".boutons", f).remove(); $(".erreur", f).textContent = "Dans la version d'essai, il n'y a rien à préparer."; }
 });

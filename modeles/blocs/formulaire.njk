@@ -1,7 +1,7 @@
 {% set f = formulaires[formulaire] %}{% set adresse = site.adresse_reservation if f.vers == "reservations" else site.adresse_general %}
 {% set depot = f.depot if reservations.serveur else "" %}{% set demande = depot == "demande" %}
 {% if demande and site.mode_projet %}<p class="avis avis-test">{{ textes.demande_test | tr(lang) }} <a href="{{ site.site_officiel }}">temploux.be/brocante</a></p>{% endif %}
-<form class="formulaire" data-email="{{ adresse }}" data-mail="{{ f | modeleMail(lang, edition, textes) | json }}" data-erreur="{{ textes.erreur_champ | tr(lang) }}" data-erreur-email="{{ textes.erreur_email | tr(lang) }}" action="mailto:{{ adresse }}" method="post" enctype="text/plain" novalidate{% if depot %} data-depot="{{ depot }}" data-serveur="{{ reservations.serveur }}" data-annee="{{ edition.samedi | annee }}"{% endif %}>
+<form class="formulaire" data-email="{{ adresse }}" data-mail="{{ f | modeleMail(lang, edition, textes) | json }}" data-erreur="{{ textes.erreur_champ | tr(lang) }}" data-erreur-email="{{ textes.erreur_email | tr(lang) }}" data-erreur-tel="{{ textes.erreur_tel | tr(lang) }}" action="mailto:{{ adresse }}" method="post" enctype="text/plain" novalidate{% if depot %} data-depot="{{ depot }}" data-serveur="{{ reservations.serveur }}" data-annee="{{ edition.samedi | annee }}"{% endif %}>
   {% for c in f.champs %}
   {% set obligatoire = (" <small>(" + (textes.obligatoire | tr(lang)) + ")</small>") if c.obligatoire else "" %}{% set si = (' data-si="' + c.si + '"') if c.si else "" %}
   {% if c.groupe %}<h2>{{ c.groupe | tr(lang) }}</h2>
@@ -17,7 +17,7 @@
   {% else %}
   <div class="champ{% if c.moitie %} moitie{% endif %}" data-champ{{ si | safe }}><label for="{{ c.nom }}">{{ c.titre | tr(lang) | completer(edition, lang) }}{{ obligatoire | safe }}</label>
     {% if c.type == "textarea" %}<textarea id="{{ c.nom }}" name="{{ c.nom }}" rows="4"{% if c.maximum %} maxlength="{{ c.maximum }}"{% endif %}{% if c.exemple %} placeholder="{{ c.exemple | tr(lang) }}"{% endif %} aria-describedby="erreur-{{ c.nom }}"{% if c.obligatoire %} required{% endif %}></textarea>
-    {% else %}<input id="{{ c.nom }}" name="{{ c.nom }}" type="{{ c.type }}"{% if c.type == "number" %} min="{{ c.min if c.min is defined else 1 }}"{% if c.max %} max="{{ c.max }}"{% endif %}{% if c.pas %} step="{{ c.pas }}"{% endif %} inputmode="decimal"{% elif c.maximum %} maxlength="{{ c.maximum }}"{% endif %}{% if c.exemple %} placeholder="{{ c.exemple | tr(lang) }}"{% endif %} autocomplete="{{ c.auto or 'off' }}" aria-describedby="erreur-{{ c.nom }}"{% if c.type == "email" %} spellcheck="false"{% endif %}{% if c.obligatoire %} required{% endif %}>{% endif %}
+    {% else %}<input id="{{ c.nom }}" name="{{ c.nom }}" type="{{ c.type }}"{% if c.type == "tel" %} pattern="\D*(\d\D*){8,15}"{% endif %}{% if c.type == "number" %} min="{{ c.min if c.min is defined else 1 }}"{% if c.max %} max="{{ c.max }}"{% endif %}{% if c.pas %} step="{{ c.pas }}"{% endif %} inputmode="decimal"{% elif c.maximum %} maxlength="{{ c.maximum }}"{% endif %}{% if c.exemple %} placeholder="{{ c.exemple | tr(lang) }}"{% endif %} autocomplete="{{ c.auto or 'off' }}" aria-describedby="erreur-{{ c.nom }}"{% if c.type == "email" %} spellcheck="false"{% endif %}{% if c.obligatoire %} required{% endif %}>{% endif %}
     <p class="erreur" id="erreur-{{ c.nom }}" role="alert"></p>
     {% if c.aide_plan %}<p class="aide"><a href="{{ 'plan' | lien(lang, collections.pages) }}">{{ textes.voir_zones | tr(lang) }}</a></p>{% endif %}
   </div>

@@ -7,17 +7,17 @@ import { Refus } from "./refus.js";
 
 /** Pour site.js : administration.html a la même connexion que la page du comité. */
 export function ouvrirBaseDuSite(env) {
-  const base = ouvrirBase(env);
+  const base = ouvrirBase(env, reglages);
   return { jetonValable: base.jetonValable, lister: () => base.prete() };
 }
 
 /** « chemin » est ce qui suit /api/reservations, par exemple /demandes. */
 export const repondreReservations = (req, env, chemin) => repondreAvec(req, async () => {
-  const base = ouvrirBase(env);
+  const base = ouvrirBase(env, reglages);
   if (chemin === "/installation" && req.method === "POST") {
     if (!await base.sousLaLimite("installation", 20)) throw new Refus(429, "Trop d'essais, réessayez dans une heure");
     const corps = await lireCorps(req);
-    const bilan = await installer(env, { email: String(corps.email ?? ""), motDePasse: String(corps.mot_de_passe ?? ""), envoyer: corps.envoyer === true });
+    const bilan = await installer(env, { email: String(corps.email ?? ""), motDePasse: String(corps.mot_de_passe ?? ""), envoyer: corps.envoyer === true, apercu: corps.apercu === true });
     base.oublier();
     return repondre(bilan);
   }

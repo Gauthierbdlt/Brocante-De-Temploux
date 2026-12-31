@@ -14,14 +14,14 @@ export function ouvrirAccueil(c, page, manqueBenevoles, aller) {
     const bloques = c.donnees.courriers.filter((m) => m.statut === "en_cours" && Date.now() - Date.parse(m.cree_le) > 30 * MINUTES);
     const attente = c.donnees.courriers.filter((m) => m.statut === "a_envoyer" && Date.now() - Date.parse(m.cree_le) > 60 * MINUTES);
     return el("ul", { className: "comite-alertes" },
-      !c.donnees.emplacements.length && el("li", {}, "La liste des places est vide. ", el("a", { href: "#emplacements" }, "Importer la liste officielle")),
+      !c.donnees.emplacements.length && el("li", {}, "La liste des places est vide. Remplissez le tableau « Emplacements » dans Baserow."),
       attente.length > 0 && el("li", {}, `${pluriel(attente.length, "e-mail attend", "e-mails attendent")} depuis plus d'une heure. Les e-mails sont peut-être désactivés : utilisez « Préparer Baserow » dans le menu.`),
       bloques.map((m) => el("li", {}, `L'e-mail « ${m.objet} » pour ${m.a} n'est pas parti. Vérifiez l'adresse. `, bouton("Réessayer", (b) => c.agir(b, () => c.serveur.faire("courriers", m.id, "renvoyer"), "L'e-mail repart dans deux minutes."), "lien"))));
   }
   function afficher() {
     const { demandes, reservations, emplacements, brocanteurs } = c.donnees;
     const deLAnnee = (liste) => liste.filter((x) => x.edition === c.edition);
-    const nouvelles = deLAnnee(demandes).filter((d) => d.statut === "nouvelle").sort((a, b) => String(a.recue_le).localeCompare(String(b.recue_le)));
+    const nouvelles = deLAnnee(demandes).filter((d) => d.statut === "nouvelle").sort((a, b) => String(a.recue_le).localeCompare(String(b.recue_le)) || a.id - b.id);
     const actives = deLAnnee(reservations).filter((r) => r.statut !== "annulee"), de = (s) => actives.filter((r) => r.statut === s);
     const attend = nouvelles[0] ? Math.floor((Date.now() - Date.parse(nouvelles[0].recue_le)) / 864e5) : 0;
     const doubles = doublons(brocanteurs).length, postes = manqueBenevoles();

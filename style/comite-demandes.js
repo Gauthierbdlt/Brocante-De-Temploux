@@ -5,15 +5,14 @@ import { choix } from "./tableaux.js";
 
 const DUREES = choix("demandes", "duree"), STATUTS = choix("demandes", "statut");
 const LANGUES = { fr: "Français", nl: "Néerlandais", en: "Anglais" };
-const PAYS = { "": "", ...choix("brocanteurs", "pays") };
 const nomDe = (d) => `${d.nom} ${d.prenom}`.trim();
 
 /** Les champs d'une personne, les mêmes pour une demande et pour un profil. */
 export const champsPersonne = (p = {}) => [
   { nom: "nom", titre: "Nom", valeur: p.nom, required: true, maxLength: 80, moitie: true }, { nom: "prenom", titre: "Prénom", valeur: p.prenom, maxLength: 80, moitie: true },
-  { nom: "rue", titre: "Rue", valeur: p.rue, maxLength: 120, moitie: true }, { nom: "numero_maison", titre: "Numéro", valeur: p.numero_maison, maxLength: 20, moitie: true },
+  { nom: "rue", titre: "Rue et numéro", valeur: p.rue, maxLength: 150 },
   { nom: "code_postal", titre: "Code postal", valeur: p.code_postal, maxLength: 12, moitie: true }, { nom: "localite", titre: "Localité", valeur: p.localite, maxLength: 80, moitie: true },
-  { nom: "pays", titre: "Pays", type: "select", options: PAYS, valeur: p.pays, moitie: true }, { nom: "langue", titre: "Langue des e-mails", type: "select", options: LANGUES, valeur: p.langue || "fr", moitie: true },
+  { nom: "pays", titre: "Pays", valeur: p.pays ?? "Belgique", maxLength: 60, moitie: true }, { nom: "langue", titre: "Langue des e-mails", type: "select", options: LANGUES, valeur: p.langue || "fr", moitie: true },
   { nom: "email", titre: "E-mail", type: "email", valeur: p.email, maxLength: 200, moitie: true }, { nom: "telephone", titre: "Téléphone", type: "tel", valeur: p.telephone, maxLength: 30, moitie: true },
   { nom: "societe", titre: "Société", valeur: p.societe, maxLength: 120, moitie: true }, { nom: "tva", titre: "N° TVA", valeur: p.tva, maxLength: 30, moitie: true },
   { nom: "riverain", titre: "Riverain de Temploux", type: "checkbox", valeur: p.riverain },
@@ -59,7 +58,7 @@ export function ouvrirDemandes(c, page) {
     filtres: [{ cle: "genre", titre: "Priorité", choix: Object.fromEntries(Object.entries(PRIORITES).map(([k, p]) => [k, p.titre])), garder: (d, v) => genreDe(d) === v },
       { cle: "duree", titre: "Jours", choix: DUREES, garder: (d, v) => d.duree === v }],
     texte: (d) => [nomDe(d), d.prenom, d.nom, d.numero, d.email, d.telephone, d.localite, d.societe, d.marchandises, d.places_precedentes].join(" "),
-    trier: (a, b) => String(a.recue_le).localeCompare(String(b.recue_le)),
+    trier: (a, b) => String(a.recue_le).localeCompare(String(b.recue_le)) || a.id - b.id,
     ligne: (d) => ({ titre: nomDe(d), detail: `${prioriteDe(d).titre}${d.localite ? `, ${d.localite}` : ""}`, repere: jourCourt(d.recue_le) }),
     vide: (o) => o === "nouvelle" ? "Aucune demande à traiter." : "Aucune demande ici.",
     exporter: (lignes, b) => c.exporter(b, [["Numéro", 14, (d) => d.numero], ["Reçue le", 12, (d) => new Date(d.recue_le), "dd/mm/yyyy"], ["Statut", 20, (d) => STATUTS[d.statut]], ["Priorité", 22, (d) => prioriteDe(d).titre],
@@ -107,13 +106,13 @@ export function ouvrirDemandes(c, page) {
   function rendre(d) {
     const autres = c.donnees.demandes.filter((x) => x.id !== d.id && x.edition === d.edition && x.statut !== "refusee" && ressemblance(d, x)?.sur);
     return [
-      el("header", {}, el("h2", {}, nomDe(d)), el("p", {}, `Demande n° ${d.numero}, reçue le ${jourAn(d.recue_le)}. Priorité ${prioriteDe(d).rang} : ${prioriteDe(d).titre.toLowerCase()}.`)),
+      el("header", {}, el("h2", {}, nomDe(d)), el("p", {}, `Demande ${d.numero ? `n° ${d.numero}` : "encodée dans Baserow"}, reçue le ${jourAn(d.recue_le)}. Priorité ${prioriteDe(d).rang} : ${prioriteDe(d).titre.toLowerCase()}.`)),
       autres.map((x) => el("p", { className: "avis" }, "Cette personne a envoyé une autre demande cette année : ", lien(x.numero, `#demandes/${x.id}`))),
       suite(d),
       el("p", { className: "comite-phrase" }, `${souhaitDe(d)}.`),
       definitions([["Marchandises", d.marchandises], ["Remarques", d.remarques], ["Présent l'année précédente", d.present ? "Oui" : "Non"], ["Même emplacement", d.present ? (d.meme_place ? "Oui" : "Non") : ""], ["Emplacements précédents", d.places_precedentes],
-        ["Circuit souhaité", d.circuit], ["Taille souhaitée", d.longueur ? `${metres(d.longueur)} m${d.profondeur ? ` sur ${metres(d.profondeur)} m` : ""}` : ""], ["Jours", DUREES[d.duree]],
-        ["Adresse", [`${d.rue} ${d.numero_maison}`.trim(), `${d.code_postal} ${d.localite}`.trim(), d.pays].filter(Boolean).join(", ")], ["E-mail", d.email && lien(d.email, `mailto:${encodeURIComponent(d.email)}`)], ["Téléphone", d.telephone && lien(d.telephone, `tel:${d.telephone.replace(/[^\d+]/g, "")}`)],
+        ["Circuit souhaité", d.circuit], ["Description", d.description], ["Taille souhaitée", d.longueur ? `${metres(d.longueur)} m${d.profondeur ? ` sur ${metres(d.profondeur)} m` : ""}` : ""], ["Jours", DUREES[d.duree]],
+        ["Adresse", [d.rue, `${d.code_postal} ${d.localite}`.trim(), d.pays].filter(Boolean).join(", ")], ["E-mail", d.email && lien(d.email, `mailto:${encodeURIComponent(d.email)}`)], ["Téléphone", d.telephone && lien(d.telephone, `tel:${d.telephone.replace(/[^\d+]/g, "")}`)],
         ["Société", d.societe], ["N° TVA", d.tva], ["Langue", LANGUES[d.langue]], ["Reçue par", choix("demandes", "origine")[d.origine]], ["Note du comité", d.note]]),
       el("p", { className: "boutons fiche-autres" },
         bouton("Modifier", () => fenetre({ titre: "Modifier la demande", champs: [...champsPersonne(d), ...champsSouhait(d), { nom: "note", titre: "Note du comité, invisible pour l'exposant", type: "textarea", valeur: d.note, maxLength: 2000 }], envoyer: (v, b) => { choisi.demande = null; return c.agir(b, () => c.serveur.modifier("demandes", d.id, v), "Demande modifiée."); } }), "lien"),

@@ -38,8 +38,7 @@ export function ouvrirServeur(adresse) {
     modifier: (tableau, id, changements) => appeler("PATCH", `/${tableau}/${id}`, changements),
     supprimer: (tableau, id) => appeler("DELETE", `/${tableau}/${id}`),
     faire: (tableau, id, action, corps = {}) => appeler("POST", `/${tableau}/${id}/${action}`, corps),
-    importer: (texte, apercu) => appeler("POST", "/import", { texte, apercu }),
     /** À relancer tant que « fini » vaut faux : l'hébergeur limite le nombre d'actions par appel. */
-    installer: (email, motDePasse, activer) => appeler("POST", "/installation", { email, mot_de_passe: motDePasse, envoyer: activer }),
+    installer: (email, motDePasse, { activer, apercu } = {}) => appeler("POST", "/installation", { email, mot_de_passe: motDePasse, envoyer: activer, apercu }),
   };
 }

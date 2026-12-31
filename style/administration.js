@@ -437,7 +437,7 @@ function vueZones() {
     if (nouvelle) f.ecrire(["zones", z], { couleur: Object.keys(circuits).length % 5, rue: nouvelle.rue, limites: { fr: "" } });
     circuits[z] = { trace: enTrace(ligne), longueur, latitude: 0, longitude: 0 };
     poserLettre(z, milieu);
-    if (nouvelle) dire(`Zone ${z} ajoutée. Écrivez ses limites, puis importez ses places dans la page du comité.`);
+    if (nouvelle) dire(`Zone ${z} ajoutée. Écrivez ses limites, puis ajoutez ses places dans la page du comité.`);
     zoneChoisie = z; ligne = nouvelle = null;
     marquer(); tout();
   };
