@@ -1,5 +1,5 @@
 // Écrit les e-mails. Le site ne les envoie pas lui-même : il ajoute une ligne au tableau « E-mails » de Baserow, et
-// l'automatisation « Envoi des e-mails » de Baserow l'envoie avec la boîte réglée sur le serveur du comité.
+// le workflow de Baserow qui porte le nom de cet e-mail l'envoie avec la boîte réglée sur le serveur du comité.
 import { MODELES } from "./modeles-courrier.js";
 import { communication, euros, lienPaiement } from "./paiement.js";
 
@@ -34,15 +34,19 @@ export function ouvrirCourrier(reglages) {
     [t.numero, r.numero], [t.nom, `${qui.nom} ${qui.prenom}`], [t.places, places.map((p) => p.numero).join(" ; ")], [t.longueur, `${nombre(r.longueur)} ${t.m}`],
     [t.profondeur, `${profondeurs(places, nombre)} ${t.m}`], [t.surface, `${nombre(r.surface)} ${t.m2}`], [t.prix, r.prix == null ? "" : euros(r.prix, langue)], [t.duree, t.jours[r.duree]],
   ]);
-  const donneesPaiement = (r, qui, places, t, langue) => {
+  /** La place, puis le montant : ce que l'exposant cherche en premier. */
+  const grand = (titre, valeur) => `<p style="margin:0 0 4px;font-size:15px;">${titre}</p><p style="margin:0 0 20px;font-size:${valeur.length > 16 ? 24 : 38}px;line-height:1.15;font-weight:700;color:#2b1b33;">${proteger(valeur)}</p>`;
+  const donneesPaiement = (r, qui, places, t, nombre, langue) => {
     const montant = Math.round((r.prix - (r.montant_paye || 0)) * 100) / 100;
     const memes = new Set(places.map((p) => p.profondeur)).size === 1;
     const adresse = lienPaiement(site.adresse + paiement.pages[langue], {
       numero: r.numero, communication: communication(r), montant, prenom: qui.prenom, nom: qui.nom, facade: memes ? r.longueur : 0, profondeur: memes ? places[0].profondeur : 0,
       jours: r.duree, zone: "", emplacement: places.map((p) => p.numero).join(", "),
     });
-    return `${paiement.essai ? `<p style="margin:0 0 20px;padding:12px 16px;background:#fff1c9;color:#4d3a08;"><strong>${t.essai}</strong></p>` : ""}<p style="margin:0 0 4px;font-size:15px;">${t.montant}</p><p style="margin:0 0 20px;font-size:38px;line-height:1.1;font-weight:700;color:#2b1b33;">${proteger(euros(montant, langue))}</p>${boutonVers(adresse, t.bouton)}${tableau([
-      [t.places, places.map((p) => p.numero).join(" ; ")], [t.compte, paiement.compte], [t.beneficiaire, paiement.beneficiaire], [t.communication, communication(r)], [t.numero, r.numero],
+    return `${paiement.essai ? `<p style="margin:0 0 20px;padding:12px 16px;background:#fff1c9;color:#4d3a08;"><strong>${t.essai}</strong></p>` : ""}${grand(t.places, places.map((p) => p.numero).join(", "))}${tableau([
+      [t.longueur, `${nombre(r.longueur)} ${t.m}`], [t.profondeur, `${profondeurs(places, nombre)} ${t.m}`], [t.duree, t.jours[r.duree]],
+    ])}${grand(t.montant, euros(montant, langue))}${boutonVers(adresse, t.bouton)}${tableau([
+      [t.compte, paiement.compte], [t.beneficiaire, paiement.beneficiaire], [t.communication, communication(r)], [t.numero, r.numero],
     ])}`;
   };
 
@@ -82,7 +86,7 @@ ${etape ? chemin(etape, t) : ""}
     };
     const remplir = (texte) => texte.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] ?? tout);
     const donnees = !reservation ? donneesDemande(demande, t, nombre) + (pourComite && demande.id ? boutonVers(`${site.adresse}comite.html#demandes/${demande.id}`, t.ouvrir) : "")
-      : ["paiement", "rappel"].includes(genre) ? donneesPaiement(reservation, qui, places, t, langue) : donneesReservation(reservation, qui, places, t, nombre, langue);
+      : ["paiement", "rappel"].includes(genre) ? donneesPaiement(reservation, qui, places, t, nombre, langue) : donneesReservation(reservation, qui, places, t, nombre, langue);
     const corps = dire("texte").trim().split(/\n\s*\n/).map((p) => p.trim() === "{donnees}" ? donnees : `<p style="margin:0 0 16px;">${proteger(remplir(p.trim()))}</p>`).join("");
     return { a: pourComite ? site.adresse_reservation : qui.email, objet: remplir(dire("objet")).replace(/\s+/g, " ").slice(0, 200), message: habiller(corps, t, { titre: depart.titre[langue] ?? depart.titre.fr, photo: depart.photo, etape: depart.etape }) };
   }

@@ -2,6 +2,7 @@
 // Les adresses et les réponses sont décrites dans RESERVATIONS.md. Rien ici ne connaît Baserow ni l'hébergeur : « base » vient
 // de base.js, ou de style/exemples.js pour la page d'essai.
 import { ouvrirCourrier } from "./courrier.js";
+import { AU_COMITE } from "./modeles-courrier.js";
 import { montantValable } from "./paiement.js";
 import { CHAMPS_PROFIL, etatsParJour, occupations, refusPlace, semblables, totaux } from "./regles.js";
 import { Refus } from "./refus.js";
@@ -136,11 +137,14 @@ export function ouvrirApplication({ base, reglages }) {
     const ip = req.headers.get("CF-Connecting-IP") ?? req.headers.get("X-Forwarded-For") ?? "";
     if (!await base.sousLaLimite(`${quoi}:${await empreinte(ip)}`, maximum)) throw new Refus(429, "Trop d'essais, réessayez dans une heure");
   }
-  /** Ajoute l'e-mail à la liste que Baserow envoie. */
+  /**
+   * Ajoute l'e-mail à la liste que Baserow envoie : un workflow par type d'e-mail. L'avis au comité n'a pas de statut : il ne part
+   * que si son workflow est actif, et les anciens avis ne partent pas d'un coup le jour où on l'active.
+   */
   async function poster(genre, contexte) {
     const mail = courrier.composer(genre, await base.lister("modeles"), contexte);
     if (!mail.a) throw new Refus(409, "Cette personne n'a pas d'adresse e-mail");
-    await base.creer("courriers", { ...mail, genre, numero: (contexte.reservation ?? contexte.demande).numero, statut: "a_envoyer", cree_le: new Date().toISOString() });
+    await base.creer("courriers", { ...mail, genre, numero: (contexte.reservation ?? contexte.demande).numero, statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
   }
 
   // ---------- Références ----------
@@ -279,12 +283,19 @@ export function ouvrirApplication({ base, reglages }) {
       Object.hasOwn(changements, "prix") && !changements.emplacements && `Prix : ${changements.prix ?? "à fixer"}`,
     ].filter(Boolean);
     if (quoi.length) await noter(quoi.join(", "), qui, r.numero);
+    // Paiement complet : la confirmation part toute seule. Si elle échoue, le paiement reste noté.
+    if (statut === "payee" && r.statut !== "payee" && brocanteur?.email) {
+      try { await poster("paiement_recu", await contexteDe(faite)); await noter("E-mail : paiement reçu", qui, r.numero); } catch (e) { console.error(e); }
+    }
     return { maj };
   }
+  async function contexteDe(r, limite = "") {
+    const [brocanteur, places] = await Promise.all([base.lire("brocanteurs", r.brocanteur[0]), r.emplacements.length > 8 ? base.lister("emplacements") : Promise.all(r.emplacements.map((p) => base.lire("emplacements", p)))]);
+    return { reservation: r, brocanteur: trouvee(brocanteur, "brocanteurs"), places: r.emplacements.map((p) => places.find((x) => x?.id === p)).filter(Boolean), date: limite };
+  }
 
-  // Les e-mails d'une réservation, et le statut qu'ils donnent.
+  // Les e-mails d'une réservation, et le statut qu'ils donnent. Attribuer une place n'en envoie aucun : le comité décide quand demander le paiement.
   const APRES = {
-    proposition: { statut: "proposee", depuis: ["a_placer", "proposee"] }, confirmation: { statut: "confirmee", depuis: ["a_placer", "proposee", "confirmee"] },
     paiement: { statut: "a_payer", depuis: ["confirmee", "a_payer"] }, rappel: { statut: "a_payer", depuis: ["a_payer"] }, paiement_recu: { statut: "payee", depuis: ["payee"] },
   };
   async function ecrire(corps, brute, qui) {
@@ -292,16 +303,15 @@ export function ouvrirApplication({ base, reglages }) {
     const genre = choix(...Object.keys(APRES))(corps.genre, "e-mail"), { statut, depuis } = APRES[genre];
     if (!depuis.includes(r.statut)) throw new Refus(409, `Cet e-mail ne convient pas à une réservation « ${titres("reservations", "statut")[r.statut]} »`);
     if (!r.emplacements.length) throw new Refus(409, "Choisissez d'abord une place");
-    const demandeDate = ["proposition", "paiement", "rappel"].includes(genre);
+    const demandeDate = genre !== "paiement_recu";
     const limite = demandeDate ? date(corps.date, "date limite") : "";
     if (demandeDate && limite < aujourdhui()) throw new Refus(400, "La date limite est déjà passée");
-    if (["paiement", "rappel"].includes(genre) && !montantValable((r.prix ?? 0) - (r.montant_paye || 0))) throw new Refus(409, "Il n'y a pas de montant à payer");
-    const [brocanteur, places] = await Promise.all([base.lire("brocanteurs", r.brocanteur[0]), r.emplacements.length > 8 ? base.lister("emplacements") : Promise.all(r.emplacements.map((p) => base.lire("emplacements", p)))]);
-    const contexte = { reservation: r, brocanteur: trouvee(brocanteur, "brocanteurs"), places: r.emplacements.map((p) => places.find((x) => x?.id === p)).filter(Boolean), date: limite };
+    if (demandeDate && !montantValable((r.prix ?? 0) - (r.montant_paye || 0))) throw new Refus(409, "Il n'y a pas de montant à payer");
+    const contexte = await contexteDe(r, limite);
     if (corps.apercu === true) return courrier.composer(genre, await base.lister("modeles"), contexte);
     await poster(genre, contexte);
     const { maj } = await changerReservation(r, {
-      statut, ...(limite && { reponse_avant: limite }), ...(genre === "proposition" && { proposee_le: aujourdhui() }), ...(genre === "paiement" && { paiement_demande_le: aujourdhui() }),
+      statut, ...(limite && { reponse_avant: limite }), ...(genre === "paiement" && { paiement_demande_le: aujourdhui() }),
     }, qui);
     await noter(`E-mail : ${genre.replace("_", " ")}`, qui, r.numero);
     return { maj };

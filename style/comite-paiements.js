@@ -1,5 +1,5 @@
 // Page comite.html : l'argent. Fin mai, toutes les demandes de paiement partent en une fois.
-import { bouton, dans, el, euros, fenetre, jour, jourAn, ligne, lien, pluriel, tableau, aujourdhui } from "./comite-outils.js";
+import { nommerStatuts, bouton, dans, el, euros, fenetre, jour, jourAn, ligne, lien, pluriel, tableau, aujourdhui } from "./comite-outils.js";
 import { noterPaiement, resteDe } from "./comite-reservations.js";
 import { communication } from "./paiement.js";
 import { choix } from "./tableaux.js";
@@ -18,7 +18,7 @@ export function ouvrirPaiements(c, page) {
     const progres = el("progress", { max: liste.length, value: 0, hidden: true }), etat = el("p", { role: "status" }), rates = el("ul", { className: "comite-documents" });
     const d = fenetre({
       titre, oui: `Envoyer ${pluriel(liste.length, "e-mail")}`, champs: [{ nom: "date", titre: "À payer avant le", type: "date", valeur: dans(genre === "rappel" ? 7 : 21), min: aujourdhui(), required: true }],
-      contenu: [el("p", {}, `${pluriel(liste.length, "exposant va recevoir son montant, la communication et le lien pour payer", "exposants vont recevoir leur montant, la communication et le lien pour payer")}. Total : ${euros(liste.reduce((t, r) => t + resteDe(r), 0))}.`),
+      contenu: [el("p", {}, `${pluriel(liste.length, "exposant va recevoir sa place, le montant et le lien pour payer", "exposants vont recevoir leur place, le montant et le lien pour payer")}. Total : ${euros(liste.reduce((t, r) => t + resteDe(r), 0))}.`),
         el("p", { className: "aide" }, "Baserow envoie ensuite les e-mails par groupes de vingt, toutes les deux minutes."), bouton("Voir le premier e-mail", () => c.courrier({ titre: "Aperçu", oui: "Fermer", preparer: () => c.serveur.faire("reservations", liste[0].id, "courrier", { genre, date: d.querySelector("[name=date]").value, apercu: true }), envoyer: async () => null }), "lien"), progres, etat, rates],
       async envoyer(v, b) {
         progres.hidden = false; b.disabled = true; b.textContent = "Envoi en cours…";
@@ -50,12 +50,12 @@ export function ouvrirPaiements(c, page) {
     const somme = (liste, quoi) => liste.reduce((t, r) => t + (quoi(r) || 0), 0);
     const chiffre = (t, v) => el("div", {}, el("dt", {}, t), el("dd", {}, v));
     page.replaceChildren(
-      el("div", { className: "comite-barre" }, el("h2", {}, "Paiements"), el("p", { className: "boutons" }, bouton("Exporter vers Excel", (b) => c.exporter(b, [["Référence", 34, (r) => r.numero], ["Communication", 22, communication], ["Brocanteur", 26, nomDe], ["E-mail", 28, (r) => brocanteurDe(r)?.email], ["Places", 24, placesDe], ["Statut", 13, (r) => choix("reservations", "statut")[r.statut]], ["Prix (€)", 12, (r) => r.prix, "0.00"], ["Payé (€)", 12, (r) => r.montant_paye, "0.00"], ["Reste (€)", 12, resteDe, "0.00"], ["Demandé le", 12, (r) => r.paiement_demande_le && new Date(r.paiement_demande_le), "dd/mm/yyyy"], ["À payer avant le", 15, (r) => r.reponse_avant && new Date(r.reponse_avant), "dd/mm/yyyy"], ["Payé le", 12, (r) => r.paye_le && new Date(r.paye_le), "dd/mm/yyyy"]], actives, "paiements", "Paiements"), "clair"), bouton("Imprimer", () => print(), "clair"))),
+      el("div", { className: "comite-barre" }, el("h2", {}, "Paiements"), el("p", { className: "boutons" }, bouton("Exporter vers Excel", (b) => c.exporter(b, [["Référence", 34, (r) => r.numero], ["Communication", 22, communication], ["Brocanteur", 26, nomDe], ["E-mail", 28, (r) => brocanteurDe(r)?.email], ["Places", 24, placesDe], ["Statut", 13, (r) => nommerStatuts(choix("reservations", "statut"))[r.statut]], ["Prix (€)", 12, (r) => r.prix, "0.00"], ["Payé (€)", 12, (r) => r.montant_paye, "0.00"], ["Reste (€)", 12, resteDe, "0.00"], ["Demandé le", 12, (r) => r.paiement_demande_le && new Date(r.paiement_demande_le), "dd/mm/yyyy"], ["À payer avant le", 15, (r) => r.reponse_avant && new Date(r.reponse_avant), "dd/mm/yyyy"], ["Payé le", 12, (r) => r.paye_le && new Date(r.paye_le), "dd/mm/yyyy"]], actives, "paiements", "Paiements"), "clair"), bouton("Imprimer", () => print(), "clair"))),
       el("dl", { className: "comite-totaux" }, chiffre("Total des places attribuées", euros(somme([...confirmees, ...attendues, ...payees], (r) => r.prix))), chiffre("Reçu", euros(somme(actives, (r) => r.montant_paye))), chiffre("Encore à recevoir", euros(somme([...confirmees, ...attendues], resteDe)))),
-      el("section", {}, el("h3", {}, "Demander les paiements"),
-        el("p", {}, confirmees.length ? `${pluriel(confirmees.length, "place attribuée attend", "réservations attribuées attendent")} la demande de paiement. Attribuer une place ne l'envoie jamais : elle part d'ici, fin mai, pour tout le monde en même temps.` : "Aucune réservation n'attend de demande de paiement."),
+      el("section", {}, el("h3", {}, "Envoyer les places et les paiements"),
+        el("p", {}, confirmees.length ? `${pluriel(confirmees.length, "place attribuée attend", "réservations attribuées attendent")} l'e-mail avec la place et le paiement. Attribuer une place n'envoie rien : tout part d'ici, quand vous le décidez.` : "Aucune réservation n'attend de demande de paiement."),
         c.reglages.paiement.essai && el("p", { className: "avis" }, "Le compte bancaire du site est un compte d'essai. Mettez le vrai avant d'envoyer."),
-        prets.length > 0 && el("p", { className: "boutons" }, bouton(`Demander ${pluriel(prets.length, "paiement")}`, () => envoyerATous(prets, "paiement", "Demander tous les paiements"))),
+        prets.length > 0 && el("p", { className: "boutons" }, bouton(`Envoyer ${pluriel(prets.length, "e-mail")}`, () => envoyerATous(prets, "paiement", "Envoyer les places et les paiements"))),
         sansPrix.length > 0 && el("div", {}, el("p", { className: "comite-souci" }, "Prix à fixer avant l'envoi"), el("ul", { className: "comite-documents" }, sansPrix.map((r) => el("li", {}, versFiche(r))))),
         sansMail.length > 0 && el("div", {}, el("p", { className: "comite-souci" }, "Sans adresse e-mail : à prévenir par téléphone ou par courrier"), el("ul", { className: "comite-documents" }, sansMail.map((r) => el("li", {}, versFiche(r), ` ${euros(r.prix)}`))))),
       el("section", {}, el("div", { className: "comite-barre" }, el("h3", {}, "Paiements attendus"), retards.length > 0 && bouton(`Envoyer ${pluriel(retards.length, "rappel")}`, () => envoyerATous(retards, "rappel", "Rappeler les retards"), "clair")),

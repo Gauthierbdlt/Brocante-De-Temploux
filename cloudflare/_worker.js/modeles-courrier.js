@@ -5,6 +5,14 @@
 // « titre », « photo » (contenu/images/newsletter/) et « etape » (de 1 à 4, 0 pour ne pas les montrer) se changent ici.
 const merci = { fr: "Cordialement.", en: "Kind regards.", nl: "Met vriendelijke groeten." };
 
+/** L'avis au comité : son workflow reste arrêté tant que le comité ne l'active pas. */
+export const AU_COMITE = "nouvelle_demande";
+/** Un workflow de Baserow par e-mail, dans l'ordre où ils servent. */
+export const ENVOIS = {
+  demande_recue: "1. Demande reçue, accusé à l'exposant", nouvelle_demande: "2. Demande reçue, avis au comité", refus: "3. Demande refusée",
+  paiement: "4. Place attribuée et paiement", rappel: "5. Rappel de paiement", paiement_recu: "6. Paiement reçu",
+};
+
 export const MODELES = {
   demande_recue: {
     titre: { fr: "Votre demande est bien arrivée", en: "We have received your request", nl: "Uw aanvraag is goed aangekomen" }, etape: 1, photo: "village",
@@ -22,34 +30,14 @@ export const MODELES = {
     objet: { fr: "Nouvelle demande {numero} : {prenom} {nom}" },
     texte: { fr: "Une nouvelle demande d'emplacement est arrivée.\n\n{donnees}\n\nElle attend dans la page du comité, sous « Demandes à traiter »." },
   },
-  proposition: {
-    titre: { fr: "Nous vous proposons cet emplacement", en: "We can offer you this stand", nl: "We stellen u deze standplaats voor" }, etape: 2, photo: "exposants",
-    quand: "Facultatif : l'exposant doit accepter la place avant qu'elle soit confirmée",
-    objet: { fr: "Votre emplacement à la Brocante de Temploux {annee} : proposition {numero}", en: "Your stand at the Temploux Flea Market {annee}: proposal {numero}", nl: "Uw standplaats op de Brocante de Temploux {annee}: voorstel {numero}" },
-    texte: {
-      fr: `Bonjour,\n\nNous vous proposons cet emplacement pour la brocante de Temploux {annee}.\n\n{donnees}\n\nMerci de nous confirmer cette proposition par retour de mail avant le {date}.\n\n${merci.fr}`,
-      en: `Hello,\n\nWe can offer you this stand at the Temploux Flea Market {annee}.\n\n{donnees}\n\nPlease confirm by replying to this email before {date}.\n\n${merci.en}`,
-      nl: `Hallo,\n\nWe stellen u deze standplaats voor op de Brocante de Temploux {annee}.\n\n{donnees}\n\nBevestig dit voorstel door deze e-mail te beantwoorden vóór {date}.\n\n${merci.nl}`,
-    },
-  },
-  confirmation: {
-    titre: { fr: "Votre emplacement est attribué", en: "Your stand is confirmed", nl: "Uw standplaats is toegewezen" }, etape: 2, photo: "exposants",
-    quand: "Quand le comité confirme la place, sans demander le paiement",
-    objet: { fr: "Votre emplacement à la Brocante de Temploux {annee} est confirmé, réservation {numero}", en: "Your stand at the Temploux Flea Market {annee} is confirmed, booking {numero}", nl: "Uw standplaats op de Brocante de Temploux {annee} is bevestigd, reservering {numero}" },
-    texte: {
-      fr: `Bonjour,\n\nNous vous confirmons votre emplacement pour la brocante de Temploux {annee}.\n\n{donnees}\n\nVous recevrez la demande de paiement plus tard. Ne payez rien pour l'instant.\n\n${merci.fr}`,
-      en: `Hello,\n\nWe confirm your stand at the Temploux Flea Market {annee}.\n\n{donnees}\n\nYou will receive the payment request later. Please do not pay anything yet.\n\n${merci.en}`,
-      nl: `Hallo,\n\nWe bevestigen uw standplaats op de Brocante de Temploux {annee}.\n\n{donnees}\n\nU ontvangt het betalingsverzoek later. Betaal nog niets.\n\n${merci.nl}`,
-    },
-  },
   paiement: {
-    titre: { fr: "Il reste à payer votre emplacement", en: "Your stand is ready to be paid", nl: "Uw standplaats kan betaald worden" }, etape: 3, photo: "",
-    quand: "Fin mai : la demande de paiement",
-    objet: { fr: "Brocante de Temploux {annee} : paiement de votre emplacement, réservation {numero}", en: "Temploux Flea Market {annee}: payment for your stand, booking {numero}", nl: "Brocante de Temploux {annee}: betaling van uw standplaats, reservering {numero}" },
+    titre: { fr: "Votre emplacement est attribué", en: "Your stand is ready", nl: "Uw standplaats is toegewezen" }, etape: 3, photo: "exposants",
+    quand: "Quand le comité demande les paiements : la place et le paiement",
+    objet: { fr: "Brocante de Temploux {annee} : votre emplacement et le paiement, réservation {numero}", en: "Temploux Flea Market {annee}: your stand and payment, booking {numero}", nl: "Brocante de Temploux {annee}: uw standplaats en betaling, reservering {numero}" },
     texte: {
-      fr: `Bonjour,\n\nVoici la demande de paiement de votre emplacement pour la brocante de Temploux {annee}. Merci de payer avant le {date}.\n\n{donnees}\n\nRecopiez bien la communication : elle nous permet de retrouver votre paiement.\n\n${merci.fr}`,
-      en: `Hello,\n\nHere is the payment request for your stand at the Temploux Flea Market {annee}. Please pay before {date}.\n\n{donnees}\n\nPlease copy the reference exactly: it lets us find your payment.\n\n${merci.en}`,
-      nl: `Hallo,\n\nHier is het betalingsverzoek voor uw standplaats op de Brocante de Temploux {annee}. Betaal vóór {date}.\n\n{donnees}\n\nNeem de mededeling precies over: zo vinden wij uw betaling terug.\n\n${merci.nl}`,
+      fr: `Bonjour,\n\nVoici votre emplacement pour la brocante de Temploux {annee}. Pour le garder, merci de payer avant le {date}.\n\n{donnees}\n\nRecopiez bien la communication : elle nous permet de retrouver votre paiement.\n\n${merci.fr}`,
+      en: `Hello,\n\nHere is your stand at the Temploux Flea Market {annee}. To keep it, please pay before {date}.\n\n{donnees}\n\nPlease copy the reference exactly: it lets us find your payment.\n\n${merci.en}`,
+      nl: `Hallo,\n\nHier is uw standplaats op de Brocante de Temploux {annee}. Betaal vóór {date} om ze te behouden.\n\n{donnees}\n\nNeem de mededeling precies over: zo vinden wij uw betaling terug.\n\n${merci.nl}`,
     },
   },
   rappel: {
@@ -64,7 +52,7 @@ export const MODELES = {
   },
   paiement_recu: {
     titre: { fr: "Merci, votre emplacement est réservé", en: "Thank you, your stand is booked", nl: "Bedankt, uw standplaats is gereserveerd" }, etape: 4, photo: "visiteurs",
-    quand: "Quand le comité note un paiement complet",
+    quand: "Automatique, quand le comité note un paiement complet",
     objet: { fr: "Paiement bien reçu, réservation {numero}", en: "Payment received, booking {numero}", nl: "Betaling ontvangen, reservering {numero}" },
     texte: {
       fr: `Bonjour,\n\nNous avons bien reçu votre paiement. Votre emplacement est réservé.\n\n{donnees}\n\nÀ bientôt à Temploux !\n\n${merci.fr}`,
@@ -83,6 +71,15 @@ export const MODELES = {
     },
   },
 };
+/** L'ancien texte de la demande de paiement. S'il est encore tel quel dans Baserow, l'installation le remplace ; un texte changé par le comité reste. */
+export const ANCIENS = { paiement: {
+  objet_fr: "Brocante de Temploux {annee} : paiement de votre emplacement, réservation {numero}",
+  texte_fr: `Bonjour,\n\nVoici la demande de paiement de votre emplacement pour la brocante de Temploux {annee}. Merci de payer avant le {date}.\n\n{donnees}\n\nRecopiez bien la communication : elle nous permet de retrouver votre paiement.\n\n${merci.fr}`,
+  objet_en: "Temploux Flea Market {annee}: payment for your stand, booking {numero}",
+  texte_en: `Hello,\n\nHere is the payment request for your stand at the Temploux Flea Market {annee}. Please pay before {date}.\n\n{donnees}\n\nPlease copy the reference exactly: it lets us find your payment.\n\n${merci.en}`,
+  objet_nl: "Brocante de Temploux {annee}: betaling van uw standplaats, reservering {numero}",
+  texte_nl: `Hallo,\n\nHier is het betalingsverzoek voor uw standplaats op de Brocante de Temploux {annee}. Betaal vóór {date}.\n\n{donnees}\n\nNeem de mededeling precies over: zo vinden wij uw betaling terug.\n\n${merci.nl}`,
+} };
 /** Les mêmes, comme des lignes du tableau « Modèles d'e-mails ». */
 export const lignesModeles = () => Object.entries(MODELES).map(([cle, { quand, objet, texte }]) => ({
   cle, quand, ...Object.fromEntries(["fr", "en", "nl"].flatMap((l) => [[`objet_${l}`, objet[l] ?? ""], [`texte_${l}`, texte[l] ?? ""]])),

@@ -9,5 +9,5 @@ formulaire: stand
 Lees eerst [de regels, prioriteiten en prijzen](boeking.html).
 
 - Aanvragen worden behandeld in volgorde van aankomst. Buurtbewoners gaan voor, dan exposanten van vorig jaar die hun plaats behouden, dan wie van plaats wil veranderen, en dan nieuwe exposanten.
-- Het comité kiest uw standplaats en laat het u per e-mail weten. Uw aanvraag is nog geen reservatie: enkel deze bevestiging telt.
+- Het comité kiest uw standplaats. Rond eind mei krijgt u een e-mail met uw plaats en het betalingsverzoek. Tot dan is uw aanvraag nog geen reservatie.
 - De betaling wordt eind mei gevraagd, per e-mail.

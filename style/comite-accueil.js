@@ -3,6 +3,7 @@ import { bouton, el, euros, jourCourt, lien, ligne, pluriel } from "./comite-out
 import { doublons } from "./comite-brocanteurs.js";
 import { enRetard } from "./comite-paiements.js";
 import { etatDe, prioriteDe } from "./regles.js";
+import { AU_COMITE } from "./modeles-courrier.js";
 import { CIRCUITS } from "./tableaux.js";
 
 const MINUTES = 6e4;
@@ -12,7 +13,7 @@ export function ouvrirAccueil(c, page, manqueBenevoles, aller) {
   const tache = (n, titre, detail, action, presse = false) => n > 0 && el("li", {}, el("button", { type: "button", className: presse ? "presse" : "", onclick: action }, el("strong", {}, String(n)), el("span", {}, el("b", {}, titre), el("small", {}, detail))));
   function alertes() {
     const bloques = c.donnees.courriers.filter((m) => m.statut === "en_cours" && Date.now() - Date.parse(m.cree_le) > 30 * MINUTES);
-    const attente = c.donnees.courriers.filter((m) => m.statut === "a_envoyer" && Date.now() - Date.parse(m.cree_le) > 60 * MINUTES);
+    const attente = c.donnees.courriers.filter((m) => m.statut === "a_envoyer" && m.genre !== AU_COMITE && Date.now() - Date.parse(m.cree_le) > 60 * MINUTES);
     return el("ul", { className: "comite-alertes" },
       !c.donnees.emplacements.length && el("li", {}, "La liste des places est vide. Remplissez le tableau « Emplacements » dans Baserow."),
       attente.length > 0 && el("li", {}, `${pluriel(attente.length, "e-mail attend", "e-mails attendent")} depuis plus d'une heure. Les e-mails sont peut-être désactivés : utilisez « Préparer Baserow » dans le menu.`),
@@ -27,8 +28,7 @@ export function ouvrirAccueil(c, page, manqueBenevoles, aller) {
     const doubles = doublons(brocanteurs).length, postes = manqueBenevoles();
     const taches = [
       tache(nouvelles.length, "Demandes à traiter", `La plus ancienne attend depuis ${attend ? pluriel(attend, "jour") : "aujourd'hui"}`, () => aller("demandes", "nouvelle"), attend > 14),
-      tache(de("a_placer").length, "Places à choisir", "Demandes déjà liées à un profil", () => aller("reservations", "a_placer")),
-      tache(de("proposee").length, "Réponses attendues", "Places proposées aux exposants", () => aller("reservations", "proposee")),
+      tache(de("a_placer").length + de("proposee").length, "Places à choisir", "Demandes déjà liées à un profil", () => aller("reservations", "a_placer")),
       tache(actives.filter(enRetard).length, "Paiements en retard", "La date limite est passée", () => { location.hash = "paiements"; }, true),
       tache(doubles, "Doublons possibles", "Deux profils pour la même personne", () => aller("brocanteurs", "doubles")),
       tache(postes.postes, "Bénévoles à trouver", `Pour ${pluriel(postes.taches, "tâche")}`, () => { location.hash = "benevoles"; }),

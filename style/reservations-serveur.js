@@ -39,6 +39,6 @@ export function ouvrirServeur(adresse) {
     supprimer: (tableau, id) => appeler("DELETE", `/${tableau}/${id}`),
     faire: (tableau, id, action, corps = {}) => appeler("POST", `/${tableau}/${id}/${action}`, corps),
     /** À relancer tant que « fini » vaut faux : l'hébergeur limite le nombre d'actions par appel. */
-    installer: (email, motDePasse, { activer, apercu } = {}) => appeler("POST", "/installation", { email, mot_de_passe: motDePasse, envoyer: activer, apercu }),
+    installer: (email, motDePasse, { envois, arreter, apercu } = {}) => appeler("POST", "/installation", { email, mot_de_passe: motDePasse, envois, arreter, apercu }),
   };
 }

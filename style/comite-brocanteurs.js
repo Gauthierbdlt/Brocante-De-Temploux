@@ -1,5 +1,5 @@
 // Page comite.html : les profils des brocanteurs, leurs réservations passées et présentes, et les doublons à réunir.
-import { bouton, comparer, definitions, el, euros, fenetre, jourAn, ligne, lien, metres, ouvrirListe, pluriel, tableau } from "./comite-outils.js";
+import { nommerStatuts, bouton, comparer, definitions, el, euros, fenetre, jourAn, ligne, lien, metres, ouvrirListe, pluriel, tableau } from "./comite-outils.js";
 import { ajouterDemande, champsPersonne, souhaitDe } from "./comite-demandes.js";
 import { CHAMPS_PROFIL, ressemblance, semblables } from "./regles.js";
 import { choix } from "./tableaux.js";
@@ -55,7 +55,7 @@ export function ouvrirBrocanteurs(c, page) {
   function rendre(b) {
     const reservations = c.reservationsDe(b), siennes = c.donnees.demandes.filter((d) => d.brocanteur.includes(b.id) || reservations.some((r) => r.demande.includes(d.id))).sort((x, y) => String(y.recue_le).localeCompare(String(x.recue_le)));
     const attendent = c.donnees.demandes.filter((d) => d.statut === "nouvelle" && !siennes.includes(d) && ressemblance(d, b)?.sur);
-    const STATUTS = choix("reservations", "statut"), DUREES = choix("reservations", "duree"), maintenant = placesDe(b);
+    const STATUTS = nommerStatuts(choix("reservations", "statut")), DUREES = choix("reservations", "duree"), maintenant = placesDe(b);
     return [
       el("header", {}, el("h2", {}, b.nom_complet), el("p", { className: "comite-reference" }, `Référence : ${b.ref}`), el("p", {}, [b.riverain && "Riverain de Temploux", b.reduction && `Réduction de ${metres(b.reduction)} %`].filter(Boolean).join(". "))),
       semblables(b, c.donnees.brocanteurs).map((x) => el("p", { className: "avis" }, `${x.pourquoi} : `, lien(x.brocanteur.nom_complet, `#brocanteurs/${x.brocanteur.id}`), ". ", bouton("Comparer et réunir", () => reunir(b, x.brocanteur), "lien"))),

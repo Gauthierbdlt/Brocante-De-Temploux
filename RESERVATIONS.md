@@ -6,12 +6,12 @@ L'exposant remplit le formulaire « Demander un stand ». Le comité suit tout d
 
 ### Une année, étape par étape
 
-1. **La demande arrive.** Baserow lui donne sa référence, `2026-12-31_Nom_Prénom`. L'exposant et l'équipe des réservations reçoivent chacun un e-mail. À une permanence, le bouton « Ajouter » de la page Demandes fait la même chose.
+1. **La demande arrive.** Baserow lui donne sa référence, `2026-12-31_Nom_Prénom`. L'exposant reçoit un accusé de réception. L'avis au comité part si vous l'avez activé dans « Préparer Baserow ». À une permanence, le bouton « Ajouter » de la page Demandes fait la même chose.
 2. **Qui est-ce ?** La page compare le nom, le prénom et l'e-mail avec les profils connus. Choisissez le bon profil. S'il est différent de la demande, l'ancien et le nouveau s'affichent côte à côte et vous gardez ce que vous voulez, ligne par ligne. Sinon, créez un nouveau profil.
-3. **Le comité choisit les places** : par numéro, ou dans la liste d'un circuit. La page montre leur état et calcule le prix. Elle ne propose rien et refuse seulement une place déjà prise, pas disponible, ou réservée aux deux jours.
-4. **« Attribuer ces places »** montre l'e-mail, puis l'envoie. Aucun paiement n'est demandé. Si vous voulez l'accord de l'exposant avant, choisissez « Demander d'abord l'accord de l'exposant ».
-5. **Fin mai, page Paiements** : « Demander les paiements » écrit à tout le monde en une fois. Les personnes sans prix ou sans e-mail sont dans une liste à part.
-6. **Quand l'argent arrive**, « Noter le paiement ». Les retards ont leur bouton de rappel.
+3. **Le comité choisit les places** : par numéro, ou dans la rue dessinée, les impairs d'un côté et les pairs de l'autre. La page montre leur état et calcule le prix. Elle ne propose rien et refuse seulement une place déjà prise, pas disponible, ou réservée aux deux jours.
+4. **« Attribuer ces places »** enregistre les places. Aucun e-mail ne part. En cas de doute, écrivez vous-même à la personne.
+5. **Quand tout est décidé, page Paiements** : un seul e-mail par personne, avec sa place et le paiement, pour tout le monde en une fois. Les personnes sans prix ou sans e-mail sont dans une liste à part.
+6. **Quand l'argent arrive**, « Noter le paiement ». Si le montant est complet, la confirmation part toute seule. Les retards ont leur bouton de rappel.
 
 Pour vous exercer, ouvrez `comite.html?essai` : les personnes sont inventées et rien n'est enregistré.
 
@@ -55,10 +55,10 @@ Dans Baserow, invitez-la dans l'espace de la brocante. Elle ouvre `comite.html` 
 1. **La clé du site.** Dans Baserow : votre nom en haut à gauche, « Mes réglages », « Jetons de base de données », créez un jeton pour l'espace de la brocante, avec tous les droits. Copiez-le.
 2. **Dans Cloudflare** : le projet du site, « Settings », « Variables and secrets », ajoutez le secret `BASEROW_JETON`. Il y en a un pour l'aperçu (Preview) et un pour le site en ligne (Production). Jamais dans un e-mail ni dans ce dépôt.
 3. **Ouvrez `comite.html`.** S'il manque des colonnes ou des tableaux, la page en montre d'abord la liste, avec le compte d'un administrateur de l'espace. Un second clic les ajoute. Vos tableaux et leurs données ne changent pas.
-4. **Vérifiez les automatisations déjà actives** dans Baserow. Si l'une d'elles envoie un e-mail à la réception d'une demande ou copie la demande dans Brocanteurs, arrêtez-la : le site le fait déjà, tout partirait en double. La page les signale.
-5. **Les e-mails** : bouton « Préparer Baserow » en bas du menu, case « Activer l'envoi des e-mails ». Dès ce moment, les e-mails partent vraiment, y compris ceux qui attendent. Avant cela, ils restent dans le tableau « E-mails ».
+4. **Bouton « Préparer Baserow »**, en bas du menu. Il montre les anciens workflows encore actifs, qui envoient un second e-mail ou recréent un profil juste après une fusion : laissez-les cochés pour les arrêter. Ils restent dans Baserow.
+5. **Les e-mails** : au même endroit, une case par e-mail. Une case cochée publie son workflow et de vrais e-mails partent, y compris ceux de ce type qui attendent dans le tableau « E-mails ». L'avis au comité est décoché au départ ; quand vous l'activez, seuls les avis des dernières 24 heures partent.
 
-« Préparer Baserow » peut être relancé sans risque : il ajoute seulement ce qui manque.
+« Préparer Baserow » peut être relancé autant de fois que vous voulez, pour changer les cases.
 
 ### Les tableaux du comité
 
@@ -79,7 +79,18 @@ Le site utilise les tableaux que le comité avait déjà. Il n'en change ni les 
 
 ### Comment partent les e-mails
 
-Le site ajoute une ligne au tableau **E-mails**, avec le statut « À envoyer ». Dans Baserow, l'automatisation « Envoi des e-mails » en prend vingt toutes les deux minutes et les envoie avec la boîte réglée sur le serveur (SMTP). Un e-mail resté « Envoi en cours » a été refusé : la vue d'ensemble le montre, avec un bouton pour réessayer.
+Le site écrit l'e-mail mis en forme dans une ligne du tableau **E-mails**, avec le statut « À envoyer ». Dans Baserow, l'automatisation « E-mails de la brocante » contient un workflow par e-mail :
+
+| Workflow | Ce qui le déclenche |
+|---|---|
+| 1. Demande reçue, accusé à l'exposant | le formulaire du site |
+| 2. Demande reçue, avis au comité | le formulaire du site, arrêté au départ |
+| 3. Demande refusée | « Refuser » dans la page du comité |
+| 4. Place attribuée et paiement | « Envoyer les places et les paiements », page Paiements |
+| 5. Rappel de paiement | « Envoyer un rappel » |
+| 6. Paiement reçu | un paiement complet noté |
+
+Chaque workflow regarde le tableau toutes les deux minutes et envoie jusqu'à vingt e-mails de son type avec la boîte réglée sur le serveur (SMTP). Un e-mail resté « Envoi en cours » a été refusé : la vue d'ensemble le montre, avec un bouton pour réessayer.
 
 Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `cloudflare/_worker.js/tableaux.js`.
 
@@ -95,7 +106,7 @@ Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `clou
 |---|---|---|
 | `cloudflare/_worker.js/tableaux.js` | noms des tableaux, des colonnes et des choix | oui |
 | `cloudflare/_worker.js/base.js` | lire et écrire dans Baserow, connexion du comité | oui |
-| `cloudflare/_worker.js/installation.js` | ajoute ce qui manque dans Baserow et l'automatisation des e-mails | oui |
+| `cloudflare/_worker.js/installation.js` | ajoute ce qui manque dans Baserow et les workflows des e-mails | oui |
 | `cloudflare/_worker.js/application.js` | toutes les actions : demandes, réservations, places, profils | non |
 | `cloudflare/_worker.js/regles.js` | priorités, états, prix, doublons | non |
 | `cloudflare/_worker.js/courrier.js`, `modeles-courrier.js` | écrit les e-mails | non |
@@ -121,7 +132,7 @@ Réglages, dans les secrets de l'hébergeur : `BASEROW_JETON` (obligatoire), `BA
 | `POST /connexion` | `email`, `mot_de_passe` → `{ "jeton" }` |
 | `POST /demandes` | le formulaire, avec `reference` et `engagement` → `{ "numero", "confirmation" }` |
 | `POST /benevoles` | le formulaire des bénévoles |
-| `POST /installation` | `email`, `mot_de_passe`, `envoyer`, `apercu` → `{ "fini", "fait", "autres", "envoi" }`, à relancer tant que `fini` est faux. `apercu` montre ce qui manque sans rien ajouter |
+| `POST /installation` | `email`, `mot_de_passe`, `envois`, `arreter`, `apercu` → `{ "fini", "fait", "autres", "envois" }`, à relancer tant que `fini` est faux. `apercu` montre ce qui manque sans rien ajouter |
 | `GET /liste/{tableau}` | emplacements, brocanteurs, demandes, reservations, benevoles, taches |
 | `POST`, `PATCH`, `DELETE /{tableau}[/{id}]` | ajouter, changer, effacer |
 | `POST /demandes/{id}/traiter` | `brocanteur` et `champs` à mettre à jour, ou rien pour un nouveau profil |

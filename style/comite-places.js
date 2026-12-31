@@ -1,61 +1,63 @@
 // Page comite.html : toutes les places et leur état. Le comité les consulte, les corrige et en ajoute.
-import { $, bouton, COTES, definitions, el, euros, fenetre, lien, metres, parNumero, pluriel, simple } from "./comite-outils.js";
+import { $, bouton, COTES, definitions, el, euros, fenetre, lien, metres, nommerStatuts, parNumero, pluriel, rue, simple, titreCircuit } from "./comite-outils.js";
 import { ETATS, etatDe } from "./regles.js";
 import { CIRCUITS, choix } from "./tableaux.js";
 
-const PAR_PAGE = 150;
+const PAR_PAGE = 100;
 const STATUTS = choix("emplacements", "statut"), JOURS = choix("emplacements", "jours"), ORDRE = Object.keys(CIRCUITS);
 const FILTRES = { ...ETATS, commercial: "Commercial" };
 const NS = "http://www.w3.org/2000/svg";
 
 export function ouvrirPlaces(c, page) {
-  let etat = "", visibles = PAR_PAGE, demandee = null;
+  let etat = "", visibles = PAR_PAGE, montrees = 0, demandee = null;
   const cherche = el("input", { type: "search", placeholder: "Un numéro, un nom…" });
   const circuit = el("select", {}, [["", "Tous"], ...Object.entries(CIRCUITS)].map(([v, t]) => new Option(t, v)));
-  const cote = el("select", {}, [["", "Les deux"], ...Object.entries(COTES)].map(([v, t]) => new Option(t, v)));
   const compteurs = el("div", { className: "comite-onglets", role: "group", "aria-label": "État des places" });
-  const corps = el("tbody"), rien = el("p", { className: "vide" });
-  const suite = bouton("Voir les suivantes", () => { visibles += PAR_PAGE; c.afficher(); }, "clair");
+  const rues = el("div", { className: "comite-rues" }), rien = el("p", { className: "vide" });
+  const suite = bouton("Voir les rues suivantes", () => { visibles = montrees + PAR_PAGE; c.afficher(); }, "clair");
   page.append(
     el("div", { className: "comite-barre" }, el("h2", {}, "Emplacements"), el("p", { className: "boutons" }, bouton("Ajouter", () => modifier(null), "clair"), bouton("Exporter vers Excel", (b) => exporter(b), "clair"), bouton("Imprimer", () => { visibles = Infinity; c.afficher(); print(); }, "clair"))),
     compteurs,
     el("details", { className: "comite-plus" }, el("summary", {}, "Voir le plan"), $("[data-plan]").content.cloneNode(true)),
-    el("div", { className: "comite-tri" }, el("label", {}, "Circuit", circuit), el("label", {}, "Côté de la rue", cote), el("label", {}, "Chercher", cherche)),
-    el("table", { className: "comite-table comite-emplacements" }, el("thead", {}, el("tr", {}, ["Place", "Circuit", "Taille", "État", "Brocanteur"].map((t) => el("th", {}, t)))), corps), rien, suite);
+    el("div", { className: "comite-tri" }, el("label", {}, "Circuit", circuit), el("label", {}, "Chercher", cherche)),
+    rues, rien, suite);
   const relancer = () => { visibles = PAR_PAGE; c.afficher(); };
   cherche.addEventListener("input", relancer);
-  for (const s of [circuit, cote]) s.addEventListener("change", relancer);
+  circuit.addEventListener("change", relancer);
 
+  const rangDe = (p) => ORDRE.includes(p.circuit) ? ORDRE.indexOf(p.circuit) : ORDRE.length; // sans circuit : à la fin
   const nomDe = (r) => c.trouver("brocanteurs", r.brocanteur[0])?.nom_complet ?? r.numero;
   const cleEtat = (e, p) => e.etat === "bloquee" && p.statut === "commercial" ? "commercial" : e.etat;
   const lignes = () => { const prises = c.prises(); return c.donnees.emplacements.map((p) => { const e = etatDe(p, prises); return { p, e, cle: cleEtat(e, p) }; }); };
-  /** Les places du circuit et de la recherche, un côté de la rue après l'autre, sans tenir compte de l'état choisi. */
+  /** Les places du circuit et de la recherche, rue par rue, sans tenir compte de l'état choisi. */
   function choisies() {
     const mots = simple(cherche.value).split(/\s+/).filter(Boolean);
-    return lignes().filter(({ p, e }) => (!circuit.value || p.circuit === circuit.value) && (!cote.value || p.cote === cote.value) && mots.every((m) => simple([p.numero, p.adresse, p.remarques, ...e.par.map(nomDe)].join(" ")).includes(m))).sort((a, b) => ORDRE.indexOf(a.p.circuit) - ORDRE.indexOf(b.p.circuit) || a.p.cote.localeCompare(b.p.cote) || parNumero(a.p, b.p));
+    return lignes().filter(({ p, e }) => (!circuit.value || p.circuit === circuit.value) && mots.every((m) => simple([p.numero, p.adresse, p.remarques, ...e.par.map(nomDe)].join(" ")).includes(m))).sort((a, b) => rangDe(a.p) - rangDe(b.p) || parNumero(a.p, b.p));
   }
+  /** Une place dans la rue : son numéro, sa taille, son état et qui l'occupe. */
+  const dessiner = ({ p, e, cle }) => el("a", { href: `#emplacements/${p.id}`, className: `comite-stand etat-${cle}` }, el("strong", {}, p.numero), el("small", {}, `${metres(p.longueur)} × ${metres(p.profondeur)}${p.jours && p.jours !== "tous" ? `, ${JOURS[p.jours].toLowerCase()}` : ""}`),
+    el("span", {}, e.par.length ? e.par.map(nomDe).join(", ") : e.titre), e.par.length > 0 && el("small", {}, e.titre));
   function afficher(id) {
     const toutes = choisies(), liste = toutes.filter((l) => !etat || l.cle === etat);
-    compteurs.replaceChildren(...[["", "Toutes"], ...Object.entries(FILTRES)].map(([cle, titre]) => {
+    compteurs.replaceChildren(...[["", "Toutes"], ...Object.entries(FILTRES)].filter(([cle]) => cle !== "proposee" || toutes.some((l) => l.cle === cle)).map(([cle, titre]) => {
       const b = el("button", { type: "button", className: cle ? `etat-${cle}` : "", onclick: () => { etat = cle; relancer(); } }, el("span", {}, titre), el("strong", {}, String(cle ? toutes.filter((l) => l.cle === cle).length : toutes.length)));
       if (cle === etat) b.setAttribute("aria-current", "true");
       return b;
     }));
-    let groupe = "";
-    /** Une ligne de titre quand la rue ou le côté change. */
-    const separer = (p) => {
-      const titre = `${p.circuit.length === 1 ? `Circuit ${p.circuit}` : p.circuit || "Sans circuit"}, ${COTES[p.cote].toLowerCase()}`;
-      if (titre === groupe) return [];
-      groupe = titre;
-      return [el("tr", { className: "comite-groupe" }, el("th", { colSpan: 5, scope: "rowgroup" }, titre))];
-    };
-    corps.replaceChildren(...liste.slice(0, visibles).flatMap(({ p, e, cle }) => [...separer(p), el("tr", {},
-      el("td", {}, lien(p.numero, `#emplacements/${p.id}`)), el("td", {}, p.circuit), el("td", {}, `${metres(p.longueur)} × ${metres(p.profondeur)} m`, p.jours && p.jours !== "tous" && el("small", {}, JOURS[p.jours])),
-      el("td", {}, el("span", { className: `comite-etat etat-${cle}` }, e.titre)), el("td", {}, e.par.map((r) => el("a", { href: `#reservations/${r.id}`, className: "comite-occupant" }, nomDe(r), e.par.length > 1 || r.duree !== "deux_jours" ? ` (${r.duree})` : ""))))]));
-    corps.parentElement.hidden = !liste.length;
+    // Une rue entière à la fois, jusqu'à en avoir assez à l'écran.
+    const parRue = new Map(), dessins = [];
+    for (const l of liste) parRue.set(l.p.circuit, [...(parRue.get(l.p.circuit) ?? []), l]);
+    montrees = 0;
+    for (const [nom, siennes] of parRue) {
+      if (montrees >= visibles) break;
+      const par = new Map(siennes.map((l) => [l.p.id, l]));
+      dessins.push(rue(titreCircuit(nom), siennes.map((l) => l.p), (p) => dessiner(par.get(p.id))));
+      montrees += siennes.length;
+    }
+    rues.replaceChildren(...dessins);
     rien.hidden = liste.length > 0;
     rien.textContent = c.donnees.emplacements.length ? "Aucune place ne correspond." : "Aucune place pour l'instant. Ajoutez-les ici, ou importez une liste dans le tableau « Emplacements » de Baserow.";
-    suite.hidden = liste.length <= visibles;
+    suite.hidden = liste.length <= montrees;
     dessinerPlan();
     if (id && id !== demandee) { const p = c.trouver("emplacements", id); if (p) montrer(p); }
     demandee = id;
@@ -90,7 +92,7 @@ export function ouvrirPlaces(c, page) {
       titre: `Place ${p.numero}`, contenu: [
         definitions([["État", e.titre], ["Circuit", p.circuit], ["Taille", `${metres(p.longueur)} m sur ${metres(p.profondeur)} m, ${metres(p.longueur * p.profondeur)} m²`], ["Jours possibles", JOURS[p.jours]], ["Côté", COTES[p.cote]], ["Adresse", p.adresse], ["Remarques", p.remarques],
           ["Google Maps", p.carte && el("a", { href: p.carte, target: "_blank", rel: "noopener" }, "Ouvrir la carte")]]),
-        el("h3", {}, "Réservations"), passe.length ? el("ul", { className: "comite-documents" }, passe.map((r) => el("li", {}, lien(`${r.edition} : ${nomDe(r)}`, `#reservations/${r.id}`), el("small", {}, `${choix("reservations", "statut")[r.statut]}${r.prix != null ? `, ${euros(r.prix)}` : ""}`)))) : el("p", {}, "Aucune."),
+        el("h3", {}, "Réservations"), passe.length ? el("ul", { className: "comite-documents" }, passe.map((r) => el("li", {}, lien(`${r.edition} : ${nomDe(r)}`, `#reservations/${r.id}`), el("small", {}, `${nommerStatuts(choix("reservations", "statut"))[r.statut]}${r.prix != null ? `, ${euros(r.prix)}` : ""}`)))) : el("p", {}, "Aucune."),
         c.historique(p.numero)],
       autres: [bouton("Modifier", () => { d.close(); modifier(p); }), !passe.length && bouton("Effacer", async (b) => { if (confirm(`Effacer la place ${p.numero} ?`) && await c.agir(b, () => c.serveur.supprimer("emplacements", p.id), "Place effacée.")) d.close(); }, "lien")],
     });

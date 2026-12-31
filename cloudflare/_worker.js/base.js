@@ -51,6 +51,7 @@ export function ouvrirBase(env, { edition } = {}) {
   const exiger = (reponse) => {
     if (reponse.ok) return reponse.contenu;
     if (reponse.code === 404) connus = null;
+    if (/NO_PERMISSION/.test(reponse.contenu?.error ?? "")) throw new Refus(503, "La clé du site n'a pas tous les droits dans Baserow. Dans « Jetons de base de données », cochez créer, lire, modifier et supprimer");
     if (reponse.code === 401) throw new Refus(503, "Baserow refuse la clé du site");
     // Le détail d'une erreur peut reprendre ce qu'une personne a écrit : on ne garde que son nom.
     throw new Error(`Baserow : ${reponse.code} ${reponse.contenu?.error ?? ""}`);
