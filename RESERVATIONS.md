@@ -102,7 +102,7 @@ Le site utilise les tableaux que le comité avait déjà. Il n'en change ni les 
 
 ### Comment partent les e-mails
 
-Le site écrit l'e-mail mis en forme dans une ligne du tableau **E-mails**, avec le statut « À envoyer ». Dans Baserow, l'automatisation « E-mails de la brocante VF » contient un workflow par e-mail :
+Le site écrit l'e-mail mis en forme dans une ligne du tableau **E-mails**, avec le statut « À envoyer ». Dans Baserow, l'automatisation « E-mails de la brocante VF » contient un workflow par e-mail. Vous pouvez la renommer : le site reconnaît chaque workflow à son début, « VF 1 » à « VF 6 ».
 
 | Workflow | Ce qui le déclenche |
 |---|---|

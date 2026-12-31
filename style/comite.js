@@ -196,7 +196,7 @@ function ouvrirPreparation(etat) {
   return async (bouton, email, secret, choix) => {
     if (!vu) {
       etat.textContent = "Je compare avec Baserow…";
-      const { fait, autres, envois, anciens = [], attente = [] } = await serveur.installer(email, secret, { apercu: true });
+      const { fait, autres, envois, actifs = [], anciens = [], attente = [] } = await serveur.installer(email, secret, { apercu: true });
       // Une ligne par tableau : ses colonnes sont réunies.
       const parTableau = {};
       for (const f of fait) { const [nom, quoi] = f.split(" : "); (parTableau[nom] ??= []).push(quoi?.replace(/^colonne /, "")); }
@@ -206,8 +206,8 @@ function ouvrirPreparation(etat) {
         lignes.length && el("ul", { className: "comite-manque" }, ...lignes.map((f) => el("li", {}, f))),
         choix && autres.length && el("fieldset", { className: "comite-reglages" }, el("legend", {}, "Anciens workflows à arrêter"), el("p", { className: "aide" }, "Ils sont actifs dans Baserow et refont ce que le site fait déjà : un second e-mail part, ou un profil réuni revient en double. Ils restent dans Baserow, où vous pouvez les relancer."),
           autres.map((w) => caseA(choix.arreter, w.id, w.nom, true))),
-        choix && el("fieldset", { className: "comite-reglages" }, el("legend", {}, "E-mails à activer"), el("p", { className: "aide" }, "Chaque e-mail a son workflow dans Baserow, dans l'automatisation « E-mails de la brocante VF ». Une case cochée envoie de vrais e-mails."),
-          Object.entries(ENVOIS).map(([genre, nom]) => caseA(choix.envois, genre, nom, envois[genre])),
+        choix && el("fieldset", { className: "comite-reglages" }, el("legend", {}, "E-mails qui partent"), el("p", { className: "aide" }, "Chaque e-mail a son workflow « VF » dans Baserow. Une case cochée envoie de vrais e-mails."),
+          Object.entries(ENVOIS).map(([genre, nom]) => caseA(choix.envois, genre, `${nom} (${actifs.includes(genre) ? "déjà actif" : "pas encore actif"})`, envois[genre])),
           el("p", { className: "aide" }, `L'avis au comité part à ${reglages.site.adresse_reservation}.`),
           anciens.length > 0 && el("p", { className: "aide" }, `${pluriel(anciens.length, "ancien workflow du site s'arrête", "anciens workflows du site s'arrêtent")} en même temps, pour que rien ne parte deux fois.`),
           attente.length ? el("div", {}, el("p", { className: "comite-souci" }, `${pluriel(attente.length, "e-mail attend", "e-mails attendent")} :`), el("ul", {}, attente.map((m) => el("li", {}, `${ENVOIS[m.genre]?.slice(6) ?? m.genre} : ${m.a}`))), caseA(choix, "jeter", "Ne pas envoyer ces e-mails en attente", true), el("p", { className: "aide" }, "Décochée, ils partent pour de vrai dès l'activation.")) : el("p", {}, "Aucun e-mail n'attend."))].filter(Boolean));
