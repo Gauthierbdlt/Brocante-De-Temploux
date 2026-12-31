@@ -8,7 +8,7 @@ L'exposant remplit le formulaire « Demander un stand ». Le comité suit tout d
 
 1. **La demande arrive.** Baserow lui donne sa référence, `2026-12-31_Nom_Prénom`. L'exposant reçoit un accusé de réception. L'avis au comité part si vous l'avez activé dans « Préparer Baserow ». À une permanence, le bouton « Ajouter » de la page Demandes fait la même chose.
 2. **Qui est-ce ?** La page compare le nom, le prénom et l'e-mail avec les profils connus. Choisissez le bon profil. S'il est différent de la demande, l'ancien et le nouveau s'affichent côte à côte et vous gardez ce que vous voulez, ligne par ligne. Sinon, créez un nouveau profil.
-3. **Le comité choisit les places** : par numéro, ou dans la rue dessinée, les impairs d'un côté et les pairs de l'autre. La page montre leur état et calcule le prix. Elle ne propose rien et refuse seulement une place déjà prise, pas disponible, ou réservée aux deux jours.
+3. **Le comité choisit les places** : par numéro, ou dans la rue dessinée, les impairs d'un côté et les pairs de l'autre. La page montre leur état et calcule le prix. Elle ne propose rien et refuse seulement une place déjà prise, pas disponible, ou réservée aux deux jours. Il y a un plan par jour, samedi et dimanche. Dans le circuit J, un ou deux jours au choix. Dans une autre rue, un seul jour demande de cocher « Le comité accepte un seul jour hors du circuit J » ; l'historique le garde.
 4. **« Attribuer ces places »** enregistre les places. Aucun e-mail ne part. En cas de doute, écrivez vous-même à la personne.
 5. **Quand tout est décidé, page Paiements** : un seul e-mail par personne, avec sa place et le paiement, pour tout le monde en une fois. Les personnes sans prix ou sans e-mail sont dans une liste à part.
 6. **Quand l'argent arrive**, « Noter le paiement ». Si le montant est complet, la confirmation part toute seule. Les retards ont leur bouton de rappel.
@@ -83,14 +83,16 @@ Le site écrit l'e-mail mis en forme dans une ligne du tableau **E-mails**, avec
 
 | Workflow | Ce qui le déclenche |
 |---|---|
-| 1. Demande reçue, accusé à l'exposant | le formulaire du site |
-| 2. Demande reçue, avis au comité | le formulaire du site, arrêté au départ |
-| 3. Demande refusée | « Refuser » dans la page du comité |
-| 4. Place attribuée et paiement | « Envoyer les places et les paiements », page Paiements |
-| 5. Rappel de paiement | « Envoyer un rappel » |
-| 6. Paiement reçu | un paiement complet noté |
+| 1. Demande reçue : prévenir l'exposant | le formulaire du site |
+| 2. Demande reçue : prévenir le comité | le formulaire du site, arrêté au départ |
+| 3. Demande refusée : prévenir l'exposant | « Refuser » dans la page du comité |
+| 4. Place décidée : envoyer la place et le paiement | « Envoyer les places et les paiements », page Paiements |
+| 5. Paiement en retard : envoyer un rappel | « Envoyer un rappel » |
+| 6. Paiement reçu : envoyer la confirmation | un paiement complet noté |
 
 Chaque workflow regarde le tableau toutes les deux minutes et envoie jusqu'à vingt e-mails de son type avec la boîte réglée sur le serveur (SMTP). Un e-mail resté « Envoi en cours » a été refusé : la vue d'ensemble le montre, avec un bouton pour réessayer.
+
+Chaque étape porte un titre en français. Vous pouvez changer ces titres et le nom des workflows, mais gardez le numéro au début du nom : le site s'en sert pour les retrouver.
 
 Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `cloudflare/_worker.js/tableaux.js`.
 

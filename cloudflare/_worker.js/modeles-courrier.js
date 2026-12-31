@@ -9,8 +9,16 @@ const merci = { fr: "Cordialement.", en: "Kind regards.", nl: "Met vriendelijke 
 export const AU_COMITE = "nouvelle_demande";
 /** Un workflow de Baserow par e-mail, dans l'ordre où ils servent. */
 export const ENVOIS = {
-  demande_recue: "1. Demande reçue, accusé à l'exposant", nouvelle_demande: "2. Demande reçue, avis au comité", refus: "3. Demande refusée",
-  paiement: "4. Place attribuée et paiement", rappel: "5. Rappel de paiement", paiement_recu: "6. Paiement reçu",
+  demande_recue: "1. Demande reçue : prévenir l'exposant", nouvelle_demande: "2. Demande reçue : prévenir le comité", refus: "3. Demande refusée : prévenir l'exposant",
+  paiement: "4. Place décidée : envoyer la place et le paiement", rappel: "5. Paiement en retard : envoyer un rappel", paiement_recu: "6. Paiement reçu : envoyer la confirmation",
+};
+/** Ce que dit chaque étape dans Baserow, dans l'ordre (75 caractères au plus). Rien d'autre ne dépend de ces textes. */
+export const ETAPES = (genre) => {
+  const quoi = { demande_recue: "Demande reçue", nouvelle_demande: "Avis au comité", refus: "Demande refusée", paiement: "Place et paiement", rappel: "Rappel de paiement", paiement_recu: "Paiement reçu" }[genre];
+  return {
+    depart: "Toutes les 2 minutes", liste: `Chercher les e-mails « ${quoi} » qui attendent`, boucle: "Pour chaque e-mail trouvé, un par un",
+    debut: "Noter « Envoi en cours », pour ne pas l'envoyer deux fois", envoi: `Envoyer l'e-mail « ${quoi} » ${genre === AU_COMITE ? "au comité" : "à l'exposant"}`, fin: "Noter « Envoyé »",
+  };
 };
 
 export const MODELES = {

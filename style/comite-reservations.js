@@ -1,7 +1,7 @@
 // Page comite.html : les réservations. Le comité choisit lui-même les places ; la page montre leur état et le prix.
-import { $, bouton, definitions, el, euros, fenetre, jour, jourAn, dans, lien, metres, nommerStatuts, ouvrirListe, rue, titreCircuit, aujourdhui, tableau, ligne } from "./comite-outils.js";
+import { $, bouton, choisirJour, definitions, el, euros, fenetre, jour, jourAn, dans, lien, metres, nommerStatuts, ouvrirListe, rue, titreCircuit, aujourdhui, tableau, ligne } from "./comite-outils.js";
 import { souhaitDe } from "./comite-demandes.js";
-import { conseilPlace, etatDe, refusPlace, totaux } from "./regles.js";
+import { conseilPlace, etatDe, jourAValider, joursPris, refusPlace, totaux } from "./regles.js";
 import { communication } from "./paiement.js";
 import { CIRCUITS, choix } from "./tableaux.js";
 
@@ -61,10 +61,14 @@ export function ouvrirReservations(c, page) {
     const conseils = [...new Set(choisies.map((p) => conseilPlace(p, e.duree)).filter(Boolean))];
     const total = totaux(choisies, e.duree, c.reglages.prix, brocanteurDe(r)?.reduction);
     const basculer = (p) => { e.ids = e.ids.includes(p.id) ? e.ids.filter((x) => x !== p.id) : [...e.ids, p.id]; c.afficher(); };
-    const pastille = (p) => {
+    const vus = joursPris(e.duree), ceJour = vus.includes(e.jour) ? e.jour : vus[0];
+    /** Pourquoi la place est prise, vu du plan affiché : elle peut être libre ce jour-là et prise l'autre. */
+    const dire = (p, sur) => { const ici = etatDe(p, prises, sur); return ici.etat !== "libre" ? ici.titre : vus.length > 1 ? `Prise le ${vus.find((j) => !sur.includes(j))}` : "2 jours seulement"; };
+    const aValider = jourAValider(choisies, e.duree);
+    const pastille = (p, sur = vus) => {
       const refuse = refusPlace(p, e.duree, prises), pris = e.ids.includes(p.id);
       return el("button", { type: "button", className: `comite-place${pris ? " choisie" : refuse ? " prise" : ""}`, disabled: Boolean(refuse) && !pris, title: refuse || `${metres(p.longueur)} m sur ${metres(p.profondeur)} m${p.remarques ? `. ${p.remarques}` : ""}`, "aria-pressed": String(pris), onclick: () => basculer(p) },
-        p.numero, el("small", {}, refuse && !pris ? etatDe(p, prises).titre : `${metres(p.longueur)} × ${metres(p.profondeur)}`));
+        p.numero, el("small", {}, refuse && !pris ? dire(p, sur) : `${metres(p.longueur)} × ${metres(p.profondeur)}`));
     };
     // Les places que l'exposant a citées, et celles de sa dernière réservation.
     const avant = c.reservationsDe(brocanteurDe(r) ?? { id: 0 }).find((x) => x.edition < r.edition && x.statut !== "annulee");
@@ -78,7 +82,7 @@ export function ouvrirReservations(c, page) {
       if (inconnues.length) $(".fiche-suite .erreur", page).textContent = `Aucune place ne porte ce numéro : ${inconnues.join(", ")}.`;
     };
     saisie.addEventListener("keydown", (x) => { if (x.key === "Enter") { x.preventDefault(); ajouter(); } });
-    const duree = el("select", { onchange: (x) => { e.duree = x.target.value; c.afficher(); } }, Object.entries(DUREES).map(([v, t]) => new Option(t, v, false, v === e.duree)));
+    const duree = el("select", { onchange: (x) => { e.duree = x.target.value; e.valide = false; c.afficher(); } }, Object.entries(DUREES).map(([v, t]) => new Option(t, v, false, v === e.duree)));
     const circuit = el("select", { onchange: (x) => { e.circuit = x.target.value; c.afficher(); } }, [["", "Choisir un circuit…"], ...Object.entries(CIRCUITS)].map(([v, t]) => new Option(t, v, false, v === e.circuit)));
     const duCircuit = c.donnees.emplacements.filter((p) => p.circuit === e.circuit);
     const libres = duCircuit.filter((p) => !refusPlace(p, e.duree, prises)).length;
@@ -86,22 +90,24 @@ export function ouvrirReservations(c, page) {
     return el("div", { className: "fiche-suite" },
       el("h3", {}, aPlacer(r) ? "Choisir les places" : "Changer les places"),
       d && el("p", {}, `${souhaitDe(d)}.`),
-      citees.length > 0 && el("div", {}, el("p", { className: "aide" }, "Places précédentes"), el("div", { className: "comite-places-liste" }, citees.map(pastille))),
+      citees.length > 0 && el("div", {}, el("p", { className: "aide" }, "Places précédentes"), el("div", { className: "comite-places-liste" }, citees.map((p) => pastille(p)))),
       el("div", { className: "comite-saisie" }, el("label", {}, "Numéros", saisie), bouton("Ajouter", ajouter, "clair"), el("label", {}, "Jours", duree)),
-      el("div", { className: "comite-saisie" }, el("label", {}, "La rue", circuit), duCircuit.length > 0 && el("p", { className: "aide" }, `${libres} places libres sur ${duCircuit.length}. Cliquez pour choisir.`)),
-      duCircuit.length > 0 && el("div", { className: "haute" }, rue(titreCircuit(e.circuit), duCircuit, pastille)),
-      choisies.length > 0 && el("div", {}, el("p", { className: "aide" }, "Choisies"), el("div", { className: "comite-places-liste" }, choisies.map(pastille)),
+      el("div", { className: "comite-saisie" }, el("label", {}, "La rue", circuit), duCircuit.length > 0 && el("p", { className: "aide" }, `${libres} places libres ${vus.length > 1 ? "les deux jours" : `le ${ceJour}`} sur ${duCircuit.length}. Cliquez pour choisir.`)),
+      duCircuit.length > 0 && choisirJour(vus, ceJour, (j) => { e.jour = j; c.afficher(); }),
+      duCircuit.length > 0 && el("div", { className: "haute" }, rue(`${titreCircuit(e.circuit)}, ${ceJour}`, duCircuit, (p) => pastille(p, [ceJour]))),
+      choisies.length > 0 && el("div", {}, el("p", { className: "aide" }, "Choisies"), el("div", { className: "comite-places-liste" }, choisies.map((p) => pastille(p))),
         el("p", { className: "comite-chiffre" }, el("strong", {}, total.prix == null ? "Prix à fixer" : euros(total.prix)), el("span", {}, `${metres(total.longueur)} m, ${metres(total.surface)} m²${brocanteurDe(r)?.reduction ? `, réduction de ${metres(brocanteurDe(r).reduction)} %` : ""}`))),
       refus.map((t) => el("p", { className: "comite-souci" }, `${t}.`)), conseils.map((t) => el("p", { className: "comite-conseil" }, `${t}.`)),
+      aValider && el("label", { className: "comite-valider" }, el("input", { type: "checkbox", checked: Boolean(e.valide), onchange: (x) => { e.valide = x.target.checked; c.afficher(); } }), el("span", {}, "Le comité accepte un seul jour hors du circuit J")),
       el("p", { className: "erreur", role: "alert" }),
       aPlacer(r) && el("p", { className: "aide" }, "L'exposant n'est pas prévenu. Il recevra sa place avec la demande de paiement, quand vous le déciderez."),
       el("p", { className: "boutons" },
-        aPlacer(r) ? el("button", { type: "button", className: "bouton petit", disabled: !choisies.length || refus.length > 0, onclick: (x) => garder(r, x.currentTarget, { statut: "confirmee" }, "Places attribuées. Aucun e-mail n'est parti.") }, "Attribuer ces places")
+        aPlacer(r) ? el("button", { type: "button", className: "bouton petit", disabled: !choisies.length || refus.length > 0 || (aValider && !e.valide), onclick: (x) => garder(r, x.currentTarget, { statut: "confirmee" }, "Places attribuées. Aucun e-mail n'est parti.") }, "Attribuer ces places")
           : [bouton("Enregistrer", (b) => garder(r, b, {}, "Places changées."), change ? "" : "clair"), bouton("Annuler", () => { choixPlaces = { reservation: null }; modifie = null; c.afficher(); }, "clair")]));
   }
   let modifie = null; // la réservation dont on change les places
   const garder = (r, b, plus, message) => c.agir(b, async () => {
-    const reponse = await c.serveur.modifier("reservations", r.id, { emplacements: choixPlaces.ids, duree: choixPlaces.duree, ...plus });
+    const reponse = await c.serveur.modifier("reservations", r.id, { emplacements: choixPlaces.ids, duree: choixPlaces.duree, jour_valide: Boolean(choixPlaces.valide), ...plus });
     choixPlaces = { reservation: null }; modifie = null;
     return reponse;
   }, message);

@@ -39,17 +39,17 @@ const disponible = (place) => !["indisponible", "commercial"].includes(place.sta
 /** Une place marquée à la main dans Baserow, sans réservation ici : son état ce jour-là, ou « ». */
 const noteDe = (place, prises, jour) => !prises.connues?.has(place.id) && place[jour] && place[jour] !== "libre" ? place[jour] : "";
 const ETAT_DE = { a_placer: "reservee", proposee: "proposee", confirmee: "reservee", a_payer: "a_payer", payee: "payee" };
-/** L'état d'une place : { etat, titre, par } où « par » est la liste des réservations qui l'occupent. */
-export function etatDe(place, prises) {
+/** L'état d'une place, pour les deux jours ou un seul : { etat, titre, par } où « par » est la liste des réservations qui l'occupent. */
+export function etatDe(place, prises, vus = JOURS) {
   const jours = prises.get(place.id) ?? {};
-  const par = [...new Set(JOURS.map((j) => jours[j]).filter(Boolean))];
-  const notes = JOURS.map((j) => noteDe(place, prises, j)), note = notes.find(Boolean);
-  if (!par.length && note) return { etat: note, titre: `${ETATS[note]}, noté dans Baserow${notes.every(Boolean) ? "" : ` pour le ${JOURS[notes.findIndex(Boolean)]}`}`, par };
+  const par = [...new Set(vus.map((j) => jours[j]).filter(Boolean))];
+  const notes = vus.map((j) => noteDe(place, prises, j)), note = notes.find(Boolean);
+  if (!par.length && note) return { etat: note, titre: `${ETATS[note]}, noté dans Baserow${notes.every(Boolean) ? "" : ` pour le ${vus[notes.findIndex(Boolean)]}`}`, par };
   if (!par.length) return disponible(place) ? { etat: "libre", titre: ETATS.libre, par } : { etat: "bloquee", titre: place.statut === "commercial" ? "Commercial" : ETATS.bloquee, par };
   // Deux exposants, un par jour : l'état le moins avancé demande encore du travail.
   const etats = par.map((r) => ETAT_DE[r.statut] ?? "reservee");
   const etat = ["proposee", "reservee", "a_payer", "payee"].find((e) => etats.includes(e));
-  const libre = JOURS.find((j) => !jours[j]);
+  const libre = vus.find((j) => !jours[j]);
   return { etat, titre: `${ETATS[etat]}${libre ? `, libre le ${libre}` : ""}${disponible(place) ? "" : ", mais pas disponible cette année"}`, par, libre };
 }
 /** L'état de chaque jour, à écrire dans Baserow. */
@@ -69,8 +69,10 @@ export function refusPlace(place, duree, prises) {
 export function conseilPlace(place, duree) {
   if (place.jours === "samedi" && duree !== "samedi") return `La place ${place.numero} est notée « samedi seulement »`;
   if (estChapiteau(place)) return duree === "dimanche" ? "Aucun prix n'existe sous chapiteau pour le dimanche seul : écrivez le prix vous-même" : "";
-  return duree !== "deux_jours" && place.circuit !== "J" ? "D'après les règles, un stand d'un seul jour va dans le circuit J" : "";
+  return "";
 }
+/** Un seul jour hors du circuit J : possible au cas par cas, si le comité le valide. Le chapiteau a son propre prix d'un jour. */
+export const jourAValider = (places, duree) => duree !== "deux_jours" && places.some((p) => p.circuit !== "J" && !estChapiteau(p));
 /** Longueur, surface et prix de plusieurs places. « prix » vaut null si un tarif manque. */
 export function totaux(places, duree, tarifs, reduction = 0) {
   let longueur = 0, surface = 0, prix = 0;

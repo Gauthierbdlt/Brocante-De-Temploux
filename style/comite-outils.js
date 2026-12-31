@@ -46,6 +46,12 @@ export function rue(titre, places, dessiner) {
     el("div", { className: "comite-rue-tete" }, el("h4", {}, COTES.impair), el("strong", {}, titre), el("h4", {}, COTES.pair)),
     el("div", { className: "comite-chaussee" }, [...rangs].sort(([a], [b]) => a - b).map(([, r]) => ["impair", "pair"].map((cote) => el("div", { className: cote }, r[cote].map(dessiner))))));
 }
+/** Le choix du plan à regarder : un par jour. */
+export const choisirJour = (jours, actuel, choisir) => el("div", { className: "comite-jours", role: "group", "aria-label": "Plan du jour" }, jours.map((j) => {
+  const b = el("button", { type: "button", onclick: () => choisir(j) }, `Plan du ${j}`);
+  b.setAttribute("aria-pressed", String(j === actuel));
+  return b;
+}));
 export const titreCircuit = (circuit) => circuit.length === 1 ? `Circuit ${circuit}` : circuit || "Sans circuit";
 /** Une réservation « Confirmée » dans Baserow a sa place : la page dit « Attribuée », car personne n'a encore été prévenu. */
 export const nommerStatuts = (choix) => ({ ...choix, proposee: "À placer", confirmee: "Attribuée" });

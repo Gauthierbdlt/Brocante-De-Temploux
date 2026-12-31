@@ -63,7 +63,7 @@ questions:
           Pas de marchandise neuve (sauf la BD), d'artisanat, de bijoux de fantaisie, de vêtements, de fonds de magasin, de militaria, ni de boissons et de nourriture. [Toutes les règles](reservations.html)
       - question: Puis-je exposer un seul jour ?
         reponse: |
-          Oui, dans le circuit J, réservé aux exposants d'un jour.
+          Oui, en principe dans le circuit J. Dans un autre circuit, le comité décide au cas par cas.
       - question: Quand puis-je m'installer ?
         reponse: |
           À partir du vendredi 18 h. Toute vente est interdite le vendredi soir.

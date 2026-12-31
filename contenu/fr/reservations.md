@@ -82,7 +82,7 @@ Comme chaque année, des contrôles, souhaités par les exposants, sont effectu�
 
 ## Réserver pour un seul jour
 
-Pour une question de sécurité, les exposants venant uniquement un jour, soit le samedi, soit le dimanche, sont d'office placés dans le **circuit J**. Tous les autres circuits sont destinés uniquement aux brocanteurs réservant pour 2 jours.
+Pour une question de sécurité, les exposants venant uniquement un jour, soit le samedi, soit le dimanche, sont en principe placés dans le **circuit J**, qui accueille aussi des exposants de 2 jours. Les autres circuits sont destinés aux brocanteurs réservant pour 2 jours. Vous souhaitez y venir un seul jour ? Indiquez-le dans votre demande : le comité décide au cas par cas.
 
 Sauf sous chapiteau, les brocanteurs qui ne réservent que pour le samedi sont priés de libérer leur emplacement le samedi à 19 h.
 

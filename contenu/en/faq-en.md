@@ -63,7 +63,7 @@ questions:
           New goods (except comics), crafts, costume jewellery, clothes, store items, militaria, food and drink. [All the rules](booking.html)
       - question: Can I exhibit for one day only?
         reponse: |
-          Yes, on circuit J, reserved for one-day exhibitors.
+          Yes, normally on circuit J. On another circuit, the committee decides case by case.
       - question: When can I set up?
         reponse: |
           From Friday 6 p.m. All sales are prohibited on Friday night.
