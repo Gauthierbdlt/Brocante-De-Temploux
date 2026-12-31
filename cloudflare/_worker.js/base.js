@@ -59,18 +59,20 @@ export function ouvrirBase(env, { edition } = {}) {
 
   // ---------- Les tableaux, retrouvés par leur nom ----------
   async function tableau(nom) {
-    if (!connus || connusDe !== cle) {
+    // Un tableau ajouté depuis la dernière lecture : on regarde de nouveau.
+    if (!connus || connusDe !== cle || !connus[nom]) {
       const toutes = exiger(await appeler("GET", "/database/tables/all-tables/"));
       // D'autres bases de l'espace peuvent avoir un tableau du même nom : on prend celle qui les contient tous.
       const bases = {};
       for (const t of toutes) (bases[t.database_id] ??= {})[t.name] ??= t.id;
-      const titres = Object.values(TABLEAUX).map((t) => t.nom);
+      const titres = Object.values(TABLEAUX).filter((t) => !t.facultatif).map((t) => t.nom);
       const completes = Object.values(bases).filter((b) => titres.every((titre) => b[titre]));
       if (!completes.length) throw new Refus(503, PAS_PRETE);
       if (completes.length > 1) throw new Refus(503, "Baserow contient deux bases avec les mêmes tableaux. Videz la corbeille de Baserow, ou limitez la clé du site à une seule");
       const trouves = Object.fromEntries(Object.entries(TABLEAUX).map(([code, { nom: titre }]) => [code, completes[0][titre]]));
       [connus, connusDe] = [trouves, cle];
     }
+    if (!connus[nom]) throw new Refus(409, `Il manque le tableau « ${TABLEAUX[nom].nom} » dans Baserow. Cliquez sur « Préparer Baserow » dans le menu`);
     return connus[nom];
   }
   const chemin = async (nom, suite = "") => `/database/rows/table/${await tableau(nom)}/${suite}`;
@@ -144,6 +146,12 @@ export function ouvrirBase(env, { edition } = {}) {
     async modifier(nom, id, valeurs) {
       const reponse = await appeler("PATCH", await chemin(nom, `${id}/?user_field_names=true`), ecrire(nom, valeurs));
       return reponse.code === 404 ? null : lire(nom, refuserDouble(reponse));
+    },
+    /** Ajoute plusieurs lignes à la fois. */
+    async creerPlusieurs(nom, lignes) {
+      const faites = [];
+      for (let i = 0; i < lignes.length; i += PAR_PAGE) faites.push(...refuserDouble(await appeler("POST", await chemin(nom, "batch/?user_field_names=true"), { items: lignes.slice(i, i + PAR_PAGE).map((l) => ecrire(nom, l)) })).items);
+      return faites.map((l) => lire(nom, l));
     },
     /** Change plusieurs lignes à la fois, chacune avec son « id ». */
     async enregistrer(nom, lignes) {

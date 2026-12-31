@@ -88,9 +88,15 @@ export const TABLEAUX = {
     statut: ["STATUT", liste({ a_placer: "À placer", proposee: "Proposée", confirmee: "Confirmée", a_payer: "À payer", payee: "Payée", annulee: "Annulée" })],
     edition: ["EDITION", entier], demande: ["DEMANDE", lien("demandes", false)], duree: ["DUREE", liste(DUREES)], longueur: ["LONGUEUR_TOTALE", nombre], surface: ["SURFACE_TOTALE", nombre], prix: ["PRIX", nombre],
     creee_le: ["DATE_RESERVATION", moment], proposee_le: ["DATE_PROPOSITION", jour], reponse_avant: ["DATE_LIMITE", jour], confirmee_le: ["DATE_CONFIRMATION", jour],
-    paiement_demande_le: ["DATE_DEMANDE_PAIEMENT", jour], montant_paye: ["MONTANT_PAYE", nombre], paye_le: ["DATE_PAIEMENT", jour], commentaires: ["COMMENTAIRES", long],
+    paiement_demande_le: ["DATE_DEMANDE_PAIEMENT", jour], montant_paye: ["MONTANT_PAYE", nombre], paye_le: ["DATE_PAIEMENT", jour], mode_paiement: ["MODE_PAIEMENT", liste({ virement: "Virement", cash: "Cash", mixte: "Cash et virement" })], commentaires: ["COMMENTAIRES", long],
   },
   apres: (r, edition) => ({ ...r, statut: r.statut || (r.emplacements.length ? "confirmee" : "a_placer"), duree: r.duree || "deux_jours", edition: r.edition ?? edition }) },
+  // L'argent reçu, lu dans le relevé de la banque. « facultatif » : sans ce tableau, tout le reste du site marche.
+  releves: { nom: "Relevé bancaire", facultatif: true, champs: {
+    payeur: ["Payé par", texte], recu_le: ["Reçu le", jour], montant: ["Montant", nombre], communication: ["Communication", long],
+    statut: ["Statut", liste({ a_valider: "À valider", valide: "Validé", retire: "Retiré" })], pour: ["Pour", texte], reservation: ["Ligne de la réservation", entier],
+    importe_le: ["Importé le", moment], reference: ["Référence", unique],
+  } },
   courriers: { nom: "E-mails", champs: {
     objet: ["Objet", texte], a: ["À", texte], genre: ["Type", texte], numero: ["Numéro", texte], statut: ["Statut", { ...liste({ a_envoyer: "À envoyer", en_cours: "Envoi en cours", envoye: "Envoyé", annule: "Annulé" }), completer: true }],
     cree_le: ["Créé le", moment], message: ["Message", long],

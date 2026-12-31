@@ -14,7 +14,7 @@ const AIDES = {
   "": "Chaque ligne est une personne. Un rond vert : c'est fait. Le bouton à droite : la prochaine chose à faire pour elle.",
   1: "Ces personnes attendent une place. Cliquez sur « Choisir sa place », en commençant par le haut : les plus anciennes sont en premier.",
   2: "Ces personnes ont une place, mais elles ne le savent pas encore. Quand tout est décidé, envoyez à tout le monde sa place et son paiement en une fois.",
-  3: "Ces personnes doivent payer. Quand l'argent arrive sur le compte, cliquez sur « Noter le paiement ».",
+  3: "Ces personnes doivent payer. Importez le relevé de la banque dans la page Paiements, ou cliquez sur « Noter le paiement » : en cash, par exemple.",
   4: "Tout est fait pour ces personnes.",
   mails: "Ces personnes n'ont pas reçu un e-mail. Ouvrez leur fiche pour vérifier l'adresse et réessayer.",
   retard: "La date limite est passée. Notez le paiement s'il est arrivé, ou envoyez un rappel depuis la page Paiements.",
@@ -84,7 +84,8 @@ export function ouvrirSuivi(c, page, { manqueBenevoles, montrer, exports }) {
     rien.hidden = liste.length > 0;
     rien.textContent = cherche.value ? "Personne ne correspond." : filtre ? "Personne ici pour l'instant." : "Aucune demande pour l'instant. Elles arrivent ici toutes seules quand quelqu'un remplit le formulaire du site.";
     suite.hidden = liste.length <= visibles;
-    const autres = [doubles && bouton(`${pluriel(doubles, "doublon possible", "doublons possibles")} dans les brocanteurs`, () => montrer("brocanteurs", "doubles"), "lien"), postes.postes && bouton(`${pluriel(postes.postes, "bénévole")} à trouver`, () => c.aller("benevoles"), "lien")].filter(Boolean);
+    const releves = c.donnees.releves.filter((m) => m.statut === "a_valider").length;
+    const autres = [releves && bouton(`${pluriel(releves, "paiement")} du relevé à vérifier`, () => c.aller("paiements"), "lien"), doubles && bouton(`${pluriel(doubles, "doublon possible", "doublons possibles")} dans les brocanteurs`, () => montrer("brocanteurs", "doubles"), "lien"), postes.postes && bouton(`${pluriel(postes.postes, "bénévole")} à trouver`, () => c.aller("benevoles"), "lien")].filter(Boolean);
     aussi.replaceChildren(...(c.donnees.emplacements.length ? [] : [el("p", { className: "avis" }, "La liste des places est vide. Remplissez le tableau « Emplacements » dans Baserow.")]), ...(autres.length ? [el("p", { className: "comite-aussi" }, "À voir aussi : ", autres.flatMap((b, i) => i ? [", ", b] : [b]))] : []));
     chiffrer();
   }

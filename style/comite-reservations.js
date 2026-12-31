@@ -1,6 +1,6 @@
 // Page comite.html : les réservations. Le comité choisit lui-même les places ; la page montre leur état et le prix.
 import { $, bouton, choisirJour, definitions, el, euros, fenetre, jour, jourAn, dans, lien, metres, nommerStatuts, ouvrirFiche, pluriel, rue, titreCircuit, aujourdhui, tableau, ligne } from "./comite-outils.js";
-import { chemin, maintenant, personne, personnesDe, resteDe } from "./comite-etapes.js";
+import { chemin, enCash, maintenant, personne, personnesDe, resteDe } from "./comite-etapes.js";
 import { souhaitDe } from "./comite-demandes.js";
 import { conseilPlace, etatDe, jourAValider, joursPris, refusPlace, totaux } from "./regles.js";
 import { communication } from "./paiement.js";
@@ -9,10 +9,10 @@ import { CIRCUITS, choix } from "./tableaux.js";
 const STATUTS = nommerStatuts(choix("reservations", "statut")), DUREES = choix("reservations", "duree");
 const aPlacer = (r) => ["a_placer", "proposee"].includes(r.statut);
 /** Noter un paiement reçu sur le compte ou en espèces. */
-export const noterPaiement = (c, r) => fenetre({
-  titre: "Paiement reçu", classe: "etroite", oui: "Enregistrer le paiement",
+export const noterPaiement = (c, r, mode = r.mode_paiement || "virement") => fenetre({
+  titre: mode === "cash" ? "Payé en cash" : "Paiement reçu", classe: "etroite", oui: "Enregistrer le paiement",
   contenu: [el("p", {}, `${c.trouver("brocanteurs", r.brocanteur[0])?.nom_complet ?? ""}, communication ${communication(r)}, ${euros(r.prix)}.`)],
-  champs: [{ nom: "montant_paye", titre: "Montant reçu au total, en euros", type: "number", valeur: r.montant_paye || r.prix, min: 0.01, max: 99999, required: true }, { nom: "paye_le", titre: "Date", type: "date", valeur: r.paye_le ?? aujourdhui(), required: true }],
+  champs: [{ nom: "mode_paiement", titre: "Comment la personne a payé", type: "select", options: choix("reservations", "mode_paiement"), valeur: mode }, { nom: "montant_paye", titre: "Montant reçu au total, en euros", type: "number", valeur: r.montant_paye || r.prix, min: 0.01, max: 99999, required: true }, { nom: "paye_le", titre: "Date", type: "date", valeur: r.paye_le ?? aujourdhui(), required: true }],
   envoyer: (v, b) => c.agir(b, () => c.serveur.modifier("reservations", r.id, v), v.montant_paye < r.prix ? "Paiement partiel noté." : r.statut !== "payee" && c.trouver("brocanteurs", r.brocanteur[0])?.email ? "Paiement complet. La confirmation part par e-mail." : "Paiement complet."),
 });
 
@@ -26,7 +26,7 @@ export function ouvrirReservations(c, page) {
 
   const exporter = (lignes, b) => c.exporter(b, [["Référence", 34, (r) => r.numero], ["Communication", 22, communication], ["Édition", 9, (r) => r.edition], ["Statut", 13, (r) => STATUTS[r.statut]], ["Brocanteur", 26, nomDe], ["E-mail", 28, (r) => brocanteurDe(r)?.email], ["Téléphone", 17, (r) => brocanteurDe(r)?.telephone],
       ["Places", 26, numerosDe], ["Jours", 20, (r) => DUREES[r.duree]], ["Longueur (m)", 13, (r) => r.longueur], ["Surface (m²)", 13, (r) => r.surface], ["Prix (€)", 12, (r) => r.prix, "0.00"], ["Payé (€)", 12, (r) => r.montant_paye, "0.00"],
-      ["Payé le", 12, (r) => r.paye_le && new Date(r.paye_le), "dd/mm/yyyy"], ["Commentaires", 40, (r) => r.commentaires]], lignes, "reservations", "Réservations");
+      ["Payé le", 12, (r) => r.paye_le && new Date(r.paye_le), "dd/mm/yyyy"], ["Payé par", 16, (r) => choix("reservations", "mode_paiement")[r.mode_paiement]], ["Commentaires", 40, (r) => r.commentaires]], lignes, "reservations", "Réservations");
 
   // ---------- Choisir les places ----------
   /** « A003, a5 ; B12 » → les places écrites, et ce qui n'existe pas. */
@@ -118,10 +118,10 @@ export function ouvrirReservations(c, page) {
     const boite = (etape, titre, texte, ...boutons) => maintenant(etape, titre, texte && el("p", {}, texte), el("p", { className: "erreur", role: "alert" }), el("p", { className: "boutons" }, boutons));
     const autres = personnesDe(c).filter((p) => p.etape === 1).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     if (r.statut === "confirmee") return boite(2, "Rien à faire pour l'instant", "Sa place est choisie, mais cette personne ne le sait pas encore. Quand tout est décidé, la page Paiements envoie à tout le monde sa place et son paiement en une fois.",
-      autres[0] && el("a", { className: "bouton petit", href: `#${autres[0].fiche}` }, `Placer la personne suivante (${pluriel(autres.length, "reste", "restent")})`), el("a", { className: "bouton petit clair", href: "#paiements" }, "Aller à la page Paiements"), bouton("Noter un paiement déjà reçu", () => noterPaiement(c, r), "lien"), email && r.prix > 0 && bouton("Envoyer la place et le paiement maintenant", () => ecrire(r, "paiement"), "lien"));
+      autres[0] && el("a", { className: "bouton petit", href: `#${autres[0].fiche}` }, `Placer la personne suivante (${pluriel(autres.length, "reste", "restent")})`), el("a", { className: "bouton petit clair", href: "#paiements" }, "Aller à la page Paiements"), bouton("Noter un paiement déjà reçu", () => noterPaiement(c, r), "lien"), bouton("Payé en cash", () => noterPaiement(c, r, "cash"), "lien"), email && r.prix > 0 && bouton("Envoyer la place et le paiement maintenant", () => ecrire(r, "paiement"), "lien"));
     if (r.statut === "a_payer") return boite(3, `À payer : ${euros(resteDe(r))}`, `Paiement demandé le ${jour(r.paiement_demande_le)}${r.reponse_avant ? `, attendu avant le ${jour(r.reponse_avant)}` : ""}.${r.montant_paye ? ` Déjà reçu : ${euros(r.montant_paye)}.` : ""}`,
-      bouton("Noter le paiement", () => noterPaiement(c, r)), email && bouton("Envoyer un rappel", () => ecrire(r, "rappel"), "clair"));
-    if (r.statut === "payee") return boite(4, "Tout est payé", `${euros(r.montant_paye)} reçus${r.paye_le ? ` le ${jourAn(r.paye_le)}` : ""}.`, email && bouton("Renvoyer la confirmation par e-mail", () => ecrire(r, "paiement_recu"), "clair"), bouton("Corriger le paiement", () => noterPaiement(c, r), "lien"));
+      bouton("Noter le paiement", () => noterPaiement(c, r)), bouton("Payé en cash", () => noterPaiement(c, r, r.montant_paye > 0 ? undefined : "cash"), "clair"), email && bouton("Envoyer un rappel", () => ecrire(r, "rappel"), "clair"));
+    if (r.statut === "payee") return boite(4, "Tout est payé", `${euros(r.montant_paye)} reçus${enCash(r)}${r.paye_le ? ` le ${jourAn(r.paye_le)}` : ""}.`, email && bouton("Renvoyer la confirmation par e-mail", () => ecrire(r, "paiement_recu"), "clair"), bouton("Corriger le paiement", () => noterPaiement(c, r), "lien"));
     return boite(0, "Réservation annulée", "Les places sont libres.", bouton("Reprendre cette réservation", (b) => c.agir(b, () => c.serveur.modifier("reservations", r.id, { emplacements: [], statut: "a_placer" }), "Réservation reprise. Choisissez une place."), "clair"));
   }
   function rendre(r) {

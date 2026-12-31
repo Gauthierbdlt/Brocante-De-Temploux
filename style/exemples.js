@@ -1,6 +1,7 @@
 // La page du comité sans serveur, pour l'essayer : la même application, avec une base dans la mémoire du navigateur.
 // Toutes les personnes sont inventées. Rien n'est enregistré ni envoyé.
 import { ouvrirApplication, repondreAvec } from "./application.js";
+import { communication } from "./paiement.js";
 import { Refus } from "./refus.js";
 
 const JOUR = 864e5;
@@ -32,6 +33,7 @@ function ouvrirMemoire() {
     }, lire: async (nom, id) => copie(table(nom).find((l) => l.id === id)) ?? null,
     trouver: async (nom, champ, valeur) => copie(table(nom).find((l) => l[champ] === valeur)) ?? null,
     creer, modifier,
+    creerPlusieurs: (nom, liste) => Promise.all(liste.map((l) => creer(nom, l))),
     enregistrer: async (nom, liste) => Promise.all(liste.map(({ id, ...l }) => modifier(nom, id, l))),
     deposer: async () => { throw new Refus(409, "Dans la version d'essai, choisissez une photo du site"); },
     supprimer: async (nom, id) => { lignes[nom] = table(nom).filter((l) => l.id !== id); },
@@ -42,7 +44,7 @@ const VIDES = {
   emplacements: { adresse: "", statut: "disponible", jours: "tous", samedi: "libre", dimanche: "libre", remarques: "", carte: "" },
   brocanteurs: { ...PERSONNE, reduction: null, remarques: "" },
   demandes: { ...PERSONNE, marchandises: "", present: false, meme_place: false, places_precedentes: "", changer_taille: false, circuit: "", longueur: null, profondeur: null, duree: "deux_jours", remarques: "", note: "", description: "", brocanteur: [], origine: "site" },
-  reservations: { prix: null, longueur: null, surface: null, proposee_le: null, reponse_avant: null, confirmee_le: null, paiement_demande_le: null, montant_paye: null, paye_le: null, commentaires: "" },
+  reservations: { prix: null, longueur: null, surface: null, proposee_le: null, reponse_avant: null, confirmee_le: null, paiement_demande_le: null, montant_paye: null, paye_le: null, mode_paiement: "", commentaires: "" }, releves: { pour: "", reservation: null },
   benevoles: { prenom: "", email: "", gsm: "", disponible: "", souhait: "", note: "" }, taches: { debut: "", fin: "", lieu: "", responsable: "", detail: "", inscrits: [] }, courriers: {}, historique: {}, modeles: {},
 };
 
@@ -85,7 +87,7 @@ async function remplir(base, edition, samedi) {
   await ecrire("paiement_recu", dupond.numero, gens.Dupond.email, 4);
   await reserver("Fictif", ["B010"], "confirmee", { ...fictif, confirmee_le: jour(12) });
   await reserver("Inventé", ["G007", "G009"], "a_payer", { ...invente, confirmee_le: jour(30), paiement_demande_le: jour(20), reponse_avant: jour(2), prix: 205.2 });
-  await reserver("Dupond", ["C001"], "payee", { ...dupond, confirmee_le: jour(30), paiement_demande_le: jour(20), montant_paye: 142.5, paye_le: jour(4) });
+  await reserver("Dupond", ["C001"], "payee", { ...dupond, confirmee_le: jour(30), paiement_demande_le: jour(20), montant_paye: 142.5, paye_le: jour(4), mode_paiement: "cash" });
   // « mail » : ce qu'est devenu l'accusé de réception. Un des trois n'est pas parti, pour montrer ce que la page en dit.
   const demander = async (n, d, mail = "envoye") => { const { numero, email } = await base.creer("demandes", { edition, statut: "nouvelle", recue_le: il_y_a(n), ...d }); await ecrire("demande_recue", numero, email, n, mail); };
   await demander(9, { nom: "Exemplaire", prenom: "Claire", email: "claire@example.com", telephone: "0470 11 11 11", rue: "Avenue du Modèle 12", code_postal: "5000", localite: "Namur", marchandises: "Vaisselle, linge ancien", present: true, meme_place: true, places_precedentes: "A003, A005" });
@@ -94,6 +96,15 @@ async function remplir(base, edition, samedi) {
   const b = await base.creer("benevoles", { nom: "Bénévole", prenom: "Lucie", email: "lucie@example.com", gsm: "0470 44 44 44", disponible: "week_end", statut: "confirme", souhait: "Le bar" });
   await base.creer("benevoles", { nom: "Exemple", prenom: "Tom", gsm: "0470 55 55 55", disponible: "samedi", statut: "nouveau" });
   await base.creer("taches", { titre: "Bar", jour: samedi, debut: "10:00", fin: "14:00", besoin: 3, inscrits: [b.id], lieu: "Chapiteau" });
+}
+
+/** Un relevé de banque inventé, d'après les personnes de l'essai : un paiement exact, un à vérifier, un inconnu, un sans rapport et une dépense. */
+export function releveInvente({ reservations, brocanteurs }, edition) {
+  const jourDe = (n) => new Intl.DateTimeFormat("fr-BE", { timeZone: "Europe/Brussels", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(Date.now() - n * JOUR));
+  const actives = reservations.filter((r) => r.edition === edition && r.prix > 0 && r.statut !== "annulee" && !(r.montant_paye >= r.prix)), nom = (r) => { const b = brocanteurs.find((x) => x.id === r.brocanteur[0]); return `${b.prenom} ${b.nom}`.toUpperCase(); };
+  const [exact, douteux] = [...actives.filter((r) => r.statut === "a_payer"), ...actives.filter((r) => r.statut !== "a_payer")], n = (v) => v.toFixed(2).replace(".", ",");
+  return ["Date de comptabilisation;Montant;Devise;Nom contrepartie;Communications", exact && `${jourDe(1)};${n(exact.prix)};EUR;${nom(exact)};${communication(exact)}`, douteux && `${jourDe(1)};${n(douteux.prix)};EUR;${nom(douteux)};stand brocante`,
+    `${jourDe(2)};64,00;EUR;VANBIDON G.;pour la brocante merci`, `${jourDe(3)};18,40;EUR;BOULANGERIE INVENTEE;Remboursement pains`, `${jourDe(3)};-125,40;EUR;ASSURANCES INVENTEES;Assurance annuelle`].filter(Boolean).join("\n");
 }
 
 /** Répond comme le serveur. « reglages » contient les prix et les coordonnées, comme sur le serveur. */

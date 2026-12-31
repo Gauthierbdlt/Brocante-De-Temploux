@@ -17,12 +17,13 @@ import { occupations } from "./regles.js";
 import { ouvrirServeur } from "./reservations-serveur.js";
 
 const { adresse, reglages, edition: courante, samedi } = JSON.parse($("#reglages").textContent);
+if (new URLSearchParams(location.search).has("essai") || !adresse) reglages.paiement.provisoire = false; // rien ne part vraiment
 // « comite.html?essai » montre la page avec des personnes inventées, sans toucher aux vraies données.
 const essai = !adresse || new URLSearchParams(location.search).has("essai");
 const serveur = ouvrirServeur((!essai && adresse) || ouvrirExemples(reglages, courante, samedi));
 const contenu = $(".comite-contenu"), erreur = $(".comite-erreur");
 const SESSION = "comite-jeton";
-const TABLEAUX = ["emplacements", "brocanteurs", "demandes", "reservations", "benevoles", "taches", "courriers", "modeles"];
+const TABLEAUX = ["emplacements", "brocanteurs", "demandes", "reservations", "benevoles", "taches", "courriers", "modeles", "releves"];
 
 const donnees = Object.fromEntries(TABLEAUX.map((t) => [t, []]));
 let edition = courante, vue = "", vues = {};
@@ -41,7 +42,7 @@ async function charger() {
 }
 /** Ce que toutes les parties de la page partagent. */
 const c = {
-  serveur, donnees, reglages, erreur,
+  serveur, donnees, reglages, erreur, essai,
   get edition() { return edition; },
   trouver: (tableau, id) => donnees[tableau].find((l) => l.id === id),
   prises: (sauf) => occupations(donnees.reservations, edition, sauf),

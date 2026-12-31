@@ -5,6 +5,8 @@ const MINUTE = 6e4;
 export const ETAPES = [["Demande reçue", "Demande"], ["Placé", "Placé"], ["Place et paiement envoyés", "Envoyé"], ["Payé", "Payé"]];
 
 export const resteDe = (r) => Math.round(((r.prix ?? 0) - (r.montant_paye || 0)) * 100) / 100;
+/** « en cash », pour le dire à côté du montant. */
+export const enCash = (r) => ({ cash: " en cash", mixte: " en cash et par virement" })[r.mode_paiement] ?? "";
 export const enRetard = (r) => r?.statut === "a_payer" && Boolean(r.reponse_avant) && r.reponse_avant < aujourdhui();
 
 /** Une ligne par personne et par demande : la demande (d), sa réservation (r) et le numéro de la dernière étape faite. 0 : refusée ou annulée. */
@@ -45,7 +47,7 @@ export function etapesDe(c, p) {
     { etat: "fait", info: d ? `Le ${jourCourt(d.recue_le)}` : "Ajoutée par le comité", mail: d && mailDe(c, p, "demande_recue") },
     { etat: etat(2), info: etape >= 2 ? p.places.map((x) => x.numero).join(", ") : etape ? "Place à choisir" : "" },
     { etat: etat(3), info: direct ? "Payé avant l'envoi" : etape >= 3 ? euros(r.prix) : etape === 2 ? "Pas encore prévenu" : "", mail: etape >= 3 && !direct && mailDe(c, p, "paiement") },
-    { etat: etat(4), retard: enRetard(r), info: etape === 4 ? `${euros(r.montant_paye)}${r.paye_le ? `, le ${jourCourt(r.paye_le)}` : ""}` : etape === 3 ? `${r.montant_paye ? `Reste ${euros(resteDe(r))}, avant` : "Avant"} le ${jourCourt(r.reponse_avant)}${enRetard(r) ? " : en retard" : ""}` : "", mail: etape === 4 && mailDe(c, p, "paiement_recu") },
+    { etat: etat(4), retard: enRetard(r), info: etape === 4 ? `${euros(r.montant_paye)}${enCash(r)}${r.paye_le ? `, le ${jourCourt(r.paye_le)}` : ""}` : etape === 3 ? `${r.montant_paye ? `Reste ${euros(resteDe(r))}, avant` : "Avant"} le ${jourCourt(r.reponse_avant)}${enRetard(r) ? " : en retard" : ""}` : "", mail: etape === 4 && mailDe(c, p, "paiement_recu") },
   ].map((e, i) => ({ ...e, numero: i + 1, titre: ETAPES[i][0], court: ETAPES[i][1] }));
 }
 export const mailBloque = (c, p) => etapesDe(c, p).some((e) => e.mail?.etat === "bloque");

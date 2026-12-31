@@ -327,6 +327,26 @@
 .fiche-suite.attend { border-color: var(--bord); }
 .attend .comite-etape { color: var(--texte); }
 .comite-fiche .fiche-suite + .comite-table { margin-top: 28px; }
+/* Le relevé de la banque : ce qui est arrivé à gauche, pour qui au milieu, quoi faire à droite. */
+.comite-page section > .boutons + .aide { margin-top: 12px; }
+.comite-releve { display: grid; gap: 12px; margin-top: 12px; }
+.comite-releve li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 200px; gap: 20px; align-items: center; padding: 16px; border: 1px solid var(--trait); border-radius: var(--rond); }
+.comite-releve :is(.recu, .pour, .action) { display: grid; gap: 4px; justify-items: start; overflow-wrap: anywhere; }
+.comite-releve .recu strong { font: 700 1.5rem/1.1 Titres, sans-serif; }
+.comite-releve b { color: var(--encre); font-weight: 650; }
+.comite-releve .action { gap: 8px; justify-items: stretch; }
+.comite-releve .action .bouton { justify-content: center; text-align: center; }
+.comite-badge { padding: 1px 10px; border-radius: 99px; background: #fff0cc; color: var(--alerte); font-size: .9375rem; font-weight: 650; }
+.sur .comite-badge { background: var(--vert-pale); color: var(--vert); }
+.inconnu .comite-badge { background: var(--doux); color: var(--texte); }
+.releve-juste { color: var(--vert); font-weight: 600; }
+.releve-conseil { color: var(--alerte); font-weight: 600; }
+.releve-souci { color: var(--rouge-fonce); font-weight: 600; }
+.comite-deux { display: grid; justify-items: start; }
+.comite section h4 { margin-top: 28px; font-size: 1.0625rem; }
+.comite section .comite-barre h4 { margin: 0; }
+@media (max-width: 899px) { .comite-releve li { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+
 .comite-page .comite-retour { display: inline-flex; align-items: center; }
 .comite-page .comite-fiche { display: block; padding: 0; overflow: visible; }
 .comite-page .comite-fiche > div { max-width: 860px; }
