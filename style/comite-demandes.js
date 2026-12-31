@@ -1,5 +1,5 @@
 // Page comite.html : les demandes reçues. Le comité dit qui est la personne, et la demande devient une réservation.
-import { $, bouton, definitions, el, euros, fenetre, jourAn, jourCourt, lien, metres, ouvrirListe } from "./comite-outils.js";
+import { $, bouton, comparer, definitions, el, euros, fenetre, jourAn, jourCourt, lien, metres, ouvrirListe } from "./comite-outils.js";
 import { CHAMPS_PROFIL, misesAJour, prioriteDe, PRIORITES, genreDe, ressemblance, semblables } from "./regles.js";
 import { choix } from "./tableaux.js";
 
@@ -49,7 +49,7 @@ export const ajouterDemande = (c, depuis) => fenetre({
 export function ouvrirDemandes(c, page) {
   const reservationDe = (d) => c.donnees.reservations.find((r) => r.demande.includes(d.id));
   // La demande en cours de traitement : le profil choisi et les données cochées.
-  let choisi = { demande: null, profil: null, champs: new Set() };
+  let choisi = { demande: null, profil: null, choix: {} };
 
   const liste = ouvrirListe({
     page, vue: "demandes", titre: "Demandes", ajouter: () => ajouterDemande(c),
@@ -61,7 +61,7 @@ export function ouvrirDemandes(c, page) {
     trier: (a, b) => String(a.recue_le).localeCompare(String(b.recue_le)) || a.id - b.id,
     ligne: (d) => ({ titre: nomDe(d), detail: `${prioriteDe(d).titre}${d.localite ? `, ${d.localite}` : ""}`, repere: jourCourt(d.recue_le) }),
     vide: (o) => o === "nouvelle" ? "Aucune demande à traiter." : "Aucune demande ici.",
-    exporter: (lignes, b) => c.exporter(b, [["Numéro", 14, (d) => d.numero], ["Reçue le", 12, (d) => new Date(d.recue_le), "dd/mm/yyyy"], ["Statut", 20, (d) => STATUTS[d.statut]], ["Priorité", 22, (d) => prioriteDe(d).titre],
+    exporter: (lignes, b) => c.exporter(b, [["Référence", 34, (d) => d.numero], ["Reçue le", 12, (d) => new Date(d.recue_le), "dd/mm/yyyy"], ["Statut", 20, (d) => STATUTS[d.statut]], ["Priorité", 22, (d) => prioriteDe(d).titre],
       ...Object.entries(CHAMPS_PROFIL).map(([k, t]) => [t, 18, (d) => d[k]]), ["Marchandises", 40, (d) => d.marchandises], ["Emplacements précédents", 22, (d) => d.places_precedentes], ["Circuit", 12, (d) => d.circuit],
       ["Longueur (m)", 13, (d) => d.longueur], ["Profondeur (m)", 14, (d) => d.profondeur], ["Jours", 20, (d) => DUREES[d.duree]], ["Remarques", 40, (d) => d.remarques], ["Note du comité", 40, (d) => d.note]], lignes, "demandes", "Demandes"),
     rendre,
@@ -70,23 +70,22 @@ export function ouvrirDemandes(c, page) {
   // ---------- Qui est cette personne ? ----------
   function choisirProfil(d) {
     const proches = semblables({ ...d, id: undefined }, c.donnees.brocanteurs);
-    if (choisi.demande !== d.id) choisi = { demande: d.id, profil: proches.find((x) => x.sur)?.brocanteur.id ?? (proches.length ? null : 0), champs: null };
+    if (choisi.demande !== d.id) choisi = { demande: d.id, profil: proches.find((x) => x.sur)?.brocanteur.id ?? (proches.length ? null : 0), choix: {} };
     const b = c.trouver("brocanteurs", choisi.profil), changements = b ? misesAJour(b, d) : [];
-    choisi.champs ??= new Set(changements.map((m) => m.champ));
-    const option = (id, titre, detail) => el("li", {}, el("label", { className: "comite-option" }, el("input", { type: "radio", name: "profil", checked: choisi.profil === id, onchange: () => { choisi = { demande: d.id, profil: id, champs: null }; c.afficher(); } }), el("span", {}, el("strong", {}, titre), el("small", {}, detail))));
+    const option = (id, titre, detail) => el("li", {}, el("label", { className: "comite-option" }, el("input", { type: "radio", name: "profil", checked: choisi.profil === id, onchange: () => { choisi = { demande: d.id, profil: id, choix: {} }; c.afficher(); } }), el("span", {}, el("strong", {}, titre), el("small", {}, detail))));
     const passe = (x) => c.reservationsDe(x).map((r) => `${r.edition} : ${c.placesDe(r).map((p) => p.numero).join(", ") || "sans place"}`).slice(0, 3).join(" ; ");
     return el("div", { className: "fiche-suite" },
       el("h3", {}, proches.length ? "Cette personne a peut-être déjà un profil" : "Personne ne ressemble à cette demande"),
       proches.length ? el("ul", { className: "comite-options" }, proches.map((x) => option(x.brocanteur.id, nomDe(x.brocanteur), [x.pourquoi, x.brocanteur.localite, passe(x.brocanteur)].filter(Boolean).join(". "))), option(0, "C'est une autre personne", "Un nouveau profil sera créé"))
         : el("p", {}, "Un nouveau profil de brocanteur sera créé."),
-      changements.length > 0 && el("fieldset", { className: "comite-changements" }, el("legend", {}, "Données différentes : cochez celles à mettre à jour dans le profil"),
-        changements.map((m) => el("label", { className: "comite-radio" }, el("input", { type: "checkbox", checked: choisi.champs.has(m.champ), onchange: (e) => { choisi.champs[e.target.checked ? "add" : "delete"](m.champ); } }), el("span", {}, `${m.titre} : `, m.avant ? el("s", {}, m.avant) : "rien", ` → ${m.apres}`)))),
+      changements.length > 0 && el("div", {}, el("h4", {}, "Le profil et la demande sont différents : que garder dans le profil ?"),
+        comparer({ choix: choisi.choix, titres: { ancien: "Le profil actuel", nouveau: "Cette demande" }, lignes: changements.map((m) => ({ champ: m.champ, titre: m.titre, ancien: m.avant, nouveau: m.apres })) })),
       el("p", { className: "erreur", role: "alert" }),
       el("p", { className: "boutons" }, el("button", { type: "button", className: "bouton petit", disabled: choisi.profil === null, onclick: (e) => traiter(d, e.currentTarget) }, "Continuer vers les places"), bouton("Refuser", () => refuser(d), "clair")),
       choisi.profil === null && el("p", { className: "aide" }, "Choisissez d'abord une ligne ci-dessus."));
   }
   const traiter = (d, b) => c.agir(b, async () => {
-    const r = await c.serveur.faire("demandes", d.id, "traiter", choisi.profil ? { brocanteur: choisi.profil, champs: [...choisi.champs] } : { malgre_doublon: true });
+    const r = await c.serveur.faire("demandes", d.id, "traiter", choisi.profil ? { brocanteur: choisi.profil, champs: Object.keys(choisi.choix).filter((k) => choisi.choix[k] === "nouveau") } : { malgre_doublon: true });
     c.noter(r);
     c.aller(`reservations/${r.maj.reservations[0].id}`);
   });
@@ -106,7 +105,7 @@ export function ouvrirDemandes(c, page) {
   function rendre(d) {
     const autres = c.donnees.demandes.filter((x) => x.id !== d.id && x.edition === d.edition && x.statut !== "refusee" && ressemblance(d, x)?.sur);
     return [
-      el("header", {}, el("h2", {}, nomDe(d)), el("p", {}, `Demande ${d.numero ? `n° ${d.numero}` : "encodée dans Baserow"}, reçue le ${jourAn(d.recue_le)}. Priorité ${prioriteDe(d).rang} : ${prioriteDe(d).titre.toLowerCase()}.`)),
+      el("header", {}, el("h2", {}, nomDe(d)), el("p", { className: "comite-reference" }, `Référence : ${d.numero}`), el("p", {}, `Reçue le ${jourAn(d.recue_le)}. Priorité ${prioriteDe(d).rang} : ${prioriteDe(d).titre.toLowerCase()}.`)),
       autres.map((x) => el("p", { className: "avis" }, "Cette personne a envoyé une autre demande cette année : ", lien(x.numero, `#demandes/${x.id}`))),
       suite(d),
       el("p", { className: "comite-phrase" }, `${souhaitDe(d)}.`),

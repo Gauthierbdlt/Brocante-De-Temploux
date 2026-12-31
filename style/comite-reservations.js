@@ -1,7 +1,8 @@
 // Page comite.html : les réservations. Le comité choisit lui-même les places ; la page montre leur état et le prix.
-import { $, bouton, definitions, el, euros, fenetre, jour, jourAn, dans, lien, metres, ouvrirListe, parNumero, aujourdhui, tableau, ligne } from "./comite-outils.js";
+import { $, bouton, COTES, definitions, el, euros, fenetre, jour, jourAn, dans, lien, metres, ouvrirListe, parNumero, aujourdhui, tableau, ligne } from "./comite-outils.js";
 import { souhaitDe } from "./comite-demandes.js";
 import { conseilPlace, etatDe, refusPlace, totaux } from "./regles.js";
+import { communication } from "./paiement.js";
 import { CIRCUITS, choix } from "./tableaux.js";
 
 const STATUTS = choix("reservations", "statut"), DUREES = choix("reservations", "duree");
@@ -12,7 +13,7 @@ export const resteDe = (r) => Math.round(((r.prix ?? 0) - (r.montant_paye || 0))
 /** Noter un paiement reçu sur le compte ou en espèces. */
 export const noterPaiement = (c, r) => fenetre({
   titre: "Paiement reçu", classe: "etroite", oui: "Enregistrer le paiement",
-  contenu: [el("p", {}, `${c.trouver("brocanteurs", r.brocanteur[0])?.nom_complet ?? ""}, réservation ${r.numero}, ${euros(r.prix)}.`)],
+  contenu: [el("p", {}, `${c.trouver("brocanteurs", r.brocanteur[0])?.nom_complet ?? ""}, communication ${communication(r)}, ${euros(r.prix)}.`)],
   champs: [{ nom: "montant_paye", titre: "Montant reçu au total, en euros", type: "number", valeur: r.montant_paye || r.prix, min: 0.01, max: 99999, required: true }, { nom: "paye_le", titre: "Date", type: "date", valeur: r.paye_le ?? aujourdhui(), required: true }],
   envoyer: (v, b) => c.agir(b, () => c.serveur.modifier("reservations", r.id, v), v.montant_paye >= r.prix ? "Paiement complet." : "Paiement partiel noté."),
 });
@@ -30,11 +31,11 @@ export function ouvrirReservations(c, page) {
     onglets: () => [{ cle: "a_placer", titre: "À placer", garder: (r) => r.statut === "a_placer" }, { cle: "proposee", titre: "Proposées", garder: (r) => r.statut === "proposee" }, { cle: "confirmee", titre: "Confirmées", garder: (r) => r.statut === "confirmee" },
       { cle: "a_payer", titre: "À payer", garder: (r) => r.statut === "a_payer" }, { cle: "payee", titre: "Payées", garder: (r) => r.statut === "payee" }, { cle: "", titre: "Toutes" }],
     filtres: [{ cle: "circuit", titre: "Circuit", choix: CIRCUITS, garder: (r, v) => c.placesDe(r).some((p) => p.circuit === v) }, { cle: "duree", titre: "Jours", choix: DUREES, garder: (r, v) => r.duree === v }],
-    texte: (r) => [r.numero, nomDe(r), brocanteurDe(r)?.email, brocanteurDe(r)?.localite, numerosDe(r), r.commentaires].join(" "),
+    texte: (r) => [r.numero, communication(r), communication(r).replace(/\D/g, ""), nomDe(r), brocanteurDe(r)?.email, brocanteurDe(r)?.localite, numerosDe(r), r.commentaires].join(" "),
     trier: (a, b) => String(a.creee_le).localeCompare(String(b.creee_le)),
     ligne: (r) => ({ titre: nomDe(r), detail: numerosDe(r) || "Place à choisir", repere: STATUTS[r.statut] }),
     vide: () => "Aucune réservation ici.",
-    exporter: (lignes, b) => c.exporter(b, [["Numéro", 14, (r) => r.numero], ["Édition", 9, (r) => r.edition], ["Statut", 13, (r) => STATUTS[r.statut]], ["Brocanteur", 26, nomDe], ["E-mail", 28, (r) => brocanteurDe(r)?.email], ["Téléphone", 17, (r) => brocanteurDe(r)?.telephone],
+    exporter: (lignes, b) => c.exporter(b, [["Référence", 34, (r) => r.numero], ["Communication", 22, communication], ["Édition", 9, (r) => r.edition], ["Statut", 13, (r) => STATUTS[r.statut]], ["Brocanteur", 26, nomDe], ["E-mail", 28, (r) => brocanteurDe(r)?.email], ["Téléphone", 17, (r) => brocanteurDe(r)?.telephone],
       ["Places", 26, numerosDe], ["Jours", 20, (r) => DUREES[r.duree]], ["Longueur (m)", 13, (r) => r.longueur], ["Surface (m²)", 13, (r) => r.surface], ["Prix (€)", 12, (r) => r.prix, "0.00"], ["Payé (€)", 12, (r) => r.montant_paye, "0.00"],
       ["Payé le", 12, (r) => r.paye_le && new Date(r.paye_le), "dd/mm/yyyy"], ["Commentaires", 40, (r) => r.commentaires]], lignes, "reservations", "Réservations"),
     rendre,
@@ -85,7 +86,10 @@ export function ouvrirReservations(c, page) {
       citees.length > 0 && el("div", {}, el("p", { className: "aide" }, "Places précédentes"), el("div", { className: "comite-places-liste" }, citees.map(pastille))),
       el("div", { className: "comite-saisie" }, el("label", {}, "Numéros", saisie), bouton("Ajouter", ajouter, "clair"), el("label", {}, "Jours", duree)),
       el("details", { className: "comite-plus", open: e.ouvert, ontoggle: (x) => { if (x.target.open !== e.ouvert) { e.ouvert = x.target.open; c.afficher(); } } }, el("summary", {}, "Voir les places d'un circuit"),
-        circuit, e.circuit && el("p", { className: "aide" }, `${libres} libres sur ${duCircuit.length}. Cliquez pour choisir.`), el("div", { className: "comite-places-liste haute" }, duCircuit.map(pastille))),
+        circuit, e.circuit && el("p", { className: "aide" }, `${libres} libres sur ${duCircuit.length}. Cliquez pour choisir.`), el("div", { className: "haute" }, Object.entries(COTES).map(([cote, titre]) => {
+          const siennes = duCircuit.filter((p) => p.cote === cote);
+          return siennes.length > 0 && el("div", {}, el("h4", {}, titre), el("div", { className: "comite-places-liste" }, siennes.map(pastille)));
+        }))),
       choisies.length > 0 && el("div", {}, el("p", { className: "aide" }, "Choisies"), el("div", { className: "comite-places-liste" }, choisies.map(pastille)),
         el("p", { className: "comite-chiffre" }, el("strong", {}, total.prix == null ? "Prix à fixer" : euros(total.prix)), el("span", {}, `${metres(total.longueur)} m, ${metres(total.surface)} m²${brocanteurDe(r)?.reduction ? `, réduction de ${metres(brocanteurDe(r).reduction)} %` : ""}`))),
       refus.map((t) => el("p", { className: "comite-souci" }, `${t}.`)), conseils.map((t) => el("p", { className: "comite-conseil" }, `${t}.`)),
@@ -148,7 +152,7 @@ export function ouvrirReservations(c, page) {
     const b = brocanteurDe(r), d = demandeDe(r), places = c.placesDe(r);
     if (choixPlaces.reservation !== r.id && modifie !== r.id) modifie = null;
     return [
-      el("header", {}, el("h2", {}, nomDe(r)), el("p", {}, `Réservation n° ${r.numero}, édition ${r.edition}. ${STATUTS[r.statut]}.`)),
+      el("header", {}, el("h2", {}, nomDe(r)), el("p", { className: "comite-reference" }, `Référence : ${r.numero}`), el("p", {}, `Édition ${r.edition}. ${STATUTS[r.statut]}.`)),
       r.statut !== "annulee" && el("ol", { className: "comite-chemin", "aria-label": "Avancement" }, ETAPES.map(([t, faits], i) => {
         const fait = faits.includes(r.statut), ici = !fait && (i === 0 || ETAPES[i - 1][1].includes(r.statut));
         return el("li", { className: fait ? "fait" : ici ? "ici" : "" }, el("span", {}, fait ? "✓" : String(i + 1)), el("div", {}, el("strong", {}, t)));
@@ -156,7 +160,7 @@ export function ouvrirReservations(c, page) {
       suite(r),
       places.length > 0 && r.statut !== "a_placer" && tableau(["Place", "Circuit", "Taille"], places.map((p) => ligne(lien(p.numero, `#emplacements/${p.id}`), p.circuit, `${metres(p.longueur)} m sur ${metres(p.profondeur)} m`))),
       definitions([["Brocanteur", b && lien(b.nom_complet, `#brocanteurs/${b.id}`)], ["E-mail", b?.email && lien(b.email, `mailto:${encodeURIComponent(b.email)}`)], ["Téléphone", b?.telephone && lien(b.telephone, `tel:${b.telephone.replace(/[^\d+]/g, "")}`)], ["Demande", d && lien(d.numero, `#demandes/${d.id}`)], ["Marchandises", d?.marchandises], ["Remarques de l'exposant", d?.remarques],
-        ["Jours", DUREES[r.duree]], ["Longueur et surface", r.longueur ? `${metres(r.longueur)} m, ${metres(r.surface)} m²` : ""], ["Prix", r.prix != null ? euros(r.prix) : places.length ? "À fixer" : ""], ["Attribuée le", jourAn(r.confirmee_le)], ["Paiement demandé le", jourAn(r.paiement_demande_le)], ["Commentaires", r.commentaires]]),
+        ["Jours", DUREES[r.duree]], ["Longueur et surface", r.longueur ? `${metres(r.longueur)} m, ${metres(r.surface)} m²` : ""], ["Prix", r.prix != null ? euros(r.prix) : places.length ? "À fixer" : ""], ["Communication du paiement", communication(r)], ["Attribuée le", jourAn(r.confirmee_le)], ["Paiement demandé le", jourAn(r.paiement_demande_le)], ["Commentaires", r.commentaires]]),
       el("p", { className: "boutons fiche-autres" },
         !["a_placer", "annulee"].includes(r.statut) && modifie !== r.id && bouton("Changer les places", () => { modifie = r.id; choixPlaces = { reservation: null }; c.afficher(); }, "lien"),
         bouton("Prix et commentaires", () => fenetre({ titre: "Prix et commentaires", classe: "etroite", champs: [{ nom: "prix", titre: "Prix, en euros", type: "number", valeur: r.prix, min: 0, max: 99999, aide: "Il est recalculé si vous changez les places ou les jours." }, { nom: "commentaires", titre: "Commentaires, invisibles pour l'exposant", type: "textarea", valeur: r.commentaires, maxLength: 2000 }],

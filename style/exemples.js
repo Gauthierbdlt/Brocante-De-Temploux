@@ -1,29 +1,31 @@
 // La page du comité sans serveur, pour l'essayer : la même application, avec une base dans la mémoire du navigateur.
 // Toutes les personnes sont inventées. Rien n'est enregistré ni envoyé.
 import { ouvrirApplication, repondreAvec } from "./application.js";
-import { Refus } from "./refus.js";
 
 const JOUR = 864e5;
-const unique = { demandes: "numero", reservations: "numero" };
+// Dans Baserow, ces références sont des formules.
+const joindre = (...mots) => mots.filter(Boolean).join("_");
+const FORMULES = {
+  demandes: (d) => ({ numero: joindre(String(d.recue_le).slice(0, 10), d.nom, d.prenom) }),
+  brocanteurs: (b) => ({ ref: joindre(b.nom, b.prenom, b.email) }),
+};
 
 function ouvrirMemoire() {
   const lignes = {};
   const table = (nom) => (lignes[nom] ??= []);
   let suivant = 1;
   const copie = (l) => l && structuredClone(l);
+  const calculer = (nom, l) => Object.assign(l, FORMULES[nom]?.(l));
   const creer = async (nom, valeurs) => {
-    const cle = unique[nom];
-    if (cle && table(nom).some((l) => l[cle] === valeurs[cle])) throw new Refus(409, "Cette valeur existe déjà");
-    const ligne = { ...VIDES[nom], ...copie(valeurs), id: suivant++ };
+    const ligne = calculer(nom, { ...VIDES[nom], ...copie(valeurs), id: suivant++ });
     table(nom).push(ligne);
     return copie(ligne);
   };
-  const modifier = async (nom, id, changements) => copie(Object.assign(table(nom).find((l) => l.id === id) ?? {}, copie(changements)));
+  const modifier = async (nom, id, changements) => copie(calculer(nom, Object.assign(table(nom).find((l) => l.id === id) ?? {}, copie(changements))));
   return {
     prete: async () => true, connecter: async () => "essai", jetonValable: async () => "essai@example.be", sousLaLimite: async () => true,
     lister: async (nom) => copie(table(nom)), lire: async (nom, id) => copie(table(nom).find((l) => l.id === id)) ?? null,
     trouver: async (nom, champ, valeur) => copie(table(nom).find((l) => l[champ] === valeur)) ?? null,
-    derniere: async (nom, champ, debut) => table(nom).map((l) => String(l[champ])).filter((v) => v.startsWith(debut)).sort().at(-1),
     creer, modifier,
     enregistrer: async (nom, liste) => Promise.all(liste.map(({ id, ...l }) => modifier(nom, id, l))),
     supprimer: async (nom, id) => { lignes[nom] = table(nom).filter((l) => l.id !== id); },
@@ -56,16 +58,15 @@ async function remplir(base, edition, samedi) {
   await profil("Anne", "Dupont", "a.dupont@example.com");
   const reserver = async (nom, numeros, statut, plus = {}, annee = edition) => {
     const siennes = numeros.map((n) => places[n]), surface = siennes.reduce((t, p) => t + p.longueur * p.profondeur, 0);
-    return base.creer("reservations", { numero: `${String(annee - 1).slice(2)}1201-${String(++rang).padStart(3, "0")}`, edition: annee, statut, brocanteur: [gens[nom].id], demande: [], emplacements: siennes.map((p) => p.id), duree: "deux_jours", longueur: siennes.reduce((t, p) => t + p.longueur, 0), surface, prix: surface * 9.5, creee_le: il_y_a(annee === edition ? 20 : 385), ...plus });
+    return base.creer("reservations", { numero: joindre(`${annee - 1}-12-01`, nom, gens[nom].prenom), edition: annee, statut, brocanteur: [gens[nom].id], demande: [], emplacements: siennes.map((p) => p.id), duree: "deux_jours", longueur: siennes.reduce((t, p) => t + p.longueur, 0), surface, prix: surface * 9.5, creee_le: il_y_a(annee === edition ? 20 : 385), ...plus });
   };
-  let rang = 0;
   await reserver("Exemplaire", ["A003", "A005"], "payee", { montant_paye: 228, paye_le: jour(200) }, edition - 1);
   await reserver("Fictif", ["B010"], "payee", { montant_paye: 114, paye_le: jour(210) }, edition - 1);
   await reserver("Inventé", ["G007"], "payee", { montant_paye: 102.6, paye_le: jour(190) }, edition - 1);
   await reserver("Fictif", ["B010"], "confirmee", { confirmee_le: jour(12) });
   await reserver("Inventé", ["G007", "G009"], "a_payer", { confirmee_le: jour(30), paiement_demande_le: jour(20), reponse_avant: jour(2), prix: 205.2 });
   await reserver("Dupond", ["C001"], "payee", { confirmee_le: jour(30), paiement_demande_le: jour(20), montant_paye: 142.5, paye_le: jour(4) });
-  const demander = (n, d) => base.creer("demandes", { edition, statut: "nouvelle", numero: `${jour(n).slice(2).replaceAll("-", "")}-001`, recue_le: il_y_a(n), ...d });
+  const demander = (n, d) => base.creer("demandes", { edition, statut: "nouvelle", recue_le: il_y_a(n), ...d });
   await demander(9, { nom: "Exemplaire", prenom: "Claire", email: "claire@example.com", telephone: "0470 11 11 11", rue: "Avenue du Modèle 12", code_postal: "5000", localite: "Namur", marchandises: "Vaisselle, linge ancien", present: true, meme_place: true, places_precedentes: "A003, A005" });
   await demander(6, { nom: "Essai", prenom: "Sofie", email: "sofie@example.com", telephone: "+32 470 22 22 22", rue: "Voorbeeldstraat 4", code_postal: "3000", localite: "Leuven", langue: "nl", marchandises: "Jouets anciens", circuit: "J", longueur: 4, profondeur: 2, duree: "samedi" });
   await demander(3, { nom: "Dupont", prenom: "Anna", email: "anne.dupont@example.com", telephone: "0470 33 33 33", rue: "Rue du Test 7", code_postal: "5020", localite: "Temploux", riverain: true, marchandises: "Livres, bandes dessinées", circuit: "C", longueur: 5, profondeur: 3, remarques: "Près de l'église si possible" });

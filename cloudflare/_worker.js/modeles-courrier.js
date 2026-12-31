@@ -1,11 +1,13 @@
 // Les e-mails de départ, d'après le cahier des charges. L'installation les copie dans le tableau « Modèles d'e-mails »
 // de Baserow : c'est là que le comité change les textes. Ceux-ci ne servent plus que si un modèle manque.
 // Entre accolades : {prenom}, {nom}, {numero}, {annee}, {date} et {donnees}, le tableau des informations de l'e-mail.
-// Une ligne vide sépare deux paragraphes. La signature s'ajoute toute seule.
+// Une ligne vide sépare deux paragraphes. Le logo, le titre, la photo, les étapes et la signature s'ajoutent tout seuls :
+// « titre », « photo » (contenu/images/newsletter/) et « etape » (de 1 à 4, 0 pour ne pas les montrer) se changent ici.
 const merci = { fr: "Cordialement.", en: "Kind regards.", nl: "Met vriendelijke groeten." };
 
 export const MODELES = {
   demande_recue: {
+    titre: { fr: "Votre demande est bien arrivée", en: "We have received your request", nl: "Uw aanvraag is goed aangekomen" }, etape: 1, photo: "village",
     quand: "Quand un exposant envoie le formulaire",
     objet: { fr: "Nous avons bien reçu votre demande {numero}", en: "We have received your request {numero}", nl: "We hebben uw aanvraag {numero} ontvangen" },
     texte: {
@@ -15,11 +17,13 @@ export const MODELES = {
     },
   },
   nouvelle_demande: {
+    titre: { fr: "Une nouvelle demande est arrivée" }, etape: 0, photo: "",
     quand: "Au comité, quand une demande arrive",
     objet: { fr: "Nouvelle demande {numero} : {prenom} {nom}" },
     texte: { fr: "Une nouvelle demande d'emplacement est arrivée.\n\n{donnees}\n\nElle attend dans la page du comité, sous « Demandes à traiter »." },
   },
   proposition: {
+    titre: { fr: "Nous vous proposons cet emplacement", en: "We can offer you this stand", nl: "We stellen u deze standplaats voor" }, etape: 2, photo: "exposants",
     quand: "Facultatif : l'exposant doit accepter la place avant qu'elle soit confirmée",
     objet: { fr: "Votre emplacement à la Brocante de Temploux {annee} : proposition {numero}", en: "Your stand at the Temploux Flea Market {annee}: proposal {numero}", nl: "Uw standplaats op de Brocante de Temploux {annee}: voorstel {numero}" },
     texte: {
@@ -29,6 +33,7 @@ export const MODELES = {
     },
   },
   confirmation: {
+    titre: { fr: "Votre emplacement est attribué", en: "Your stand is confirmed", nl: "Uw standplaats is toegewezen" }, etape: 2, photo: "exposants",
     quand: "Quand le comité confirme la place, sans demander le paiement",
     objet: { fr: "Votre emplacement à la Brocante de Temploux {annee} est confirmé, réservation {numero}", en: "Your stand at the Temploux Flea Market {annee} is confirmed, booking {numero}", nl: "Uw standplaats op de Brocante de Temploux {annee} is bevestigd, reservering {numero}" },
     texte: {
@@ -38,6 +43,7 @@ export const MODELES = {
     },
   },
   paiement: {
+    titre: { fr: "Il reste à payer votre emplacement", en: "Your stand is ready to be paid", nl: "Uw standplaats kan betaald worden" }, etape: 3, photo: "",
     quand: "Fin mai : la demande de paiement",
     objet: { fr: "Brocante de Temploux {annee} : paiement de votre emplacement, réservation {numero}", en: "Temploux Flea Market {annee}: payment for your stand, booking {numero}", nl: "Brocante de Temploux {annee}: betaling van uw standplaats, reservering {numero}" },
     texte: {
@@ -47,6 +53,7 @@ export const MODELES = {
     },
   },
   rappel: {
+    titre: { fr: "Votre paiement n'est pas encore arrivé", en: "We have not received your payment yet", nl: "Uw betaling is nog niet aangekomen" }, etape: 3, photo: "",
     quand: "Quand le paiement n'est pas arrivé",
     objet: { fr: "Rappel : paiement de votre emplacement, réservation {numero}", en: "Reminder: payment for your stand, booking {numero}", nl: "Herinnering: betaling van uw standplaats, reservering {numero}" },
     texte: {
@@ -56,6 +63,7 @@ export const MODELES = {
     },
   },
   paiement_recu: {
+    titre: { fr: "Merci, votre emplacement est réservé", en: "Thank you, your stand is booked", nl: "Bedankt, uw standplaats is gereserveerd" }, etape: 4, photo: "visiteurs",
     quand: "Quand le comité note un paiement complet",
     objet: { fr: "Paiement bien reçu, réservation {numero}", en: "Payment received, booking {numero}", nl: "Betaling ontvangen, reservering {numero}" },
     texte: {
@@ -65,6 +73,7 @@ export const MODELES = {
     },
   },
   refus: {
+    titre: { fr: "Votre demande d'emplacement", en: "Your stand request", nl: "Uw aanvraag voor een standplaats" }, etape: 0, photo: "",
     quand: "Quand le comité refuse une demande",
     objet: { fr: "Votre demande d'emplacement {numero}", en: "Your stand request {numero}", nl: "Uw aanvraag voor een standplaats {numero}" },
     texte: {

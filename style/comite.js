@@ -76,13 +76,13 @@ const c = {
     b.disabled = false;
   },
   /** Ce qui a été fait sur une fiche, demandé seulement quand on l'ouvre. */
-  historique(numero) {
+  historique(references, titre = "Historique") {
     const ul = el("ul", { className: "comite-documents" });
-    const d = el("details", { className: "comite-modifier" }, el("summary", {}, "Historique"), ul);
+    const d = el("details", { className: "comite-modifier" }, el("summary", {}, titre), ul);
     d.addEventListener("toggle", async () => {
       if (!d.open || ul.childElementCount) return;
       try {
-        const lignes = await serveur.historique(numero);
+        const lignes = await serveur.historique([references].flat());
         ul.replaceChildren(...lignes.map((h) => el("li", {}, h.quoi, el("small", {}, `${moment(h.quand)}, ${h.qui}`))));
         if (!lignes.length) ul.append(el("li", {}, "Rien pour l'instant."));
       } catch (e) { ul.replaceChildren(el("li", {}, `L'historique ne s'ouvre pas. ${e.message}`)); }
