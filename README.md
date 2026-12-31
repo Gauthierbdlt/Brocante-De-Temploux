@@ -44,6 +44,10 @@ Le nom du fichier est l'adresse de la page : `contenu/fr/camping.md` donne `camp
 
 Une croix rouge à côté de votre modification signifie qu'il y a une erreur. Le site en ligne n'est pas touché. Cliquez sur la croix : le message dit quel fichier corriger.
 
+### Le site ne change pas après une publication
+
+Attendez trois minutes et rechargez la page. Si rien ne change, l'hébergeur n'a pas reçu le signal de GitHub. N'importe quelle nouvelle modification enregistrée dans la version principale relance la publication, avec tout ce qui attendait.
+
 ### Écrire dans une page
 
 En haut du fichier, entre les deux lignes `---`, se trouvent le titre et l'introduction. En dessous, le texte :
