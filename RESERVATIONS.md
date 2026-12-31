@@ -106,9 +106,9 @@ Les écritures répondent `{ "maj": { tableau: [lignes] }, "efface": { tableau: 
 
 `reference` est un secret tiré au hasard par la page de l'exposant : la même référence, dans les 24 heures et avant le traitement, corrige la demande et garde son numéro.
 
-### Les anciennes versions
+### L'ancienne version
 
-`google-sheet/` et `supabase/` ne servent plus à ce programme. Gardez-les tant que le comité n'a pas vérifié ses données, puis supprimez-les.
+`supabase/` ne sert plus à ce programme. Gardez-le tant que le comité n'a pas vérifié ses données, puis supprimez-le.
 
 ## Données personnelles
 
