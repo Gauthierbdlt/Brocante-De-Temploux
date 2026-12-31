@@ -13,7 +13,7 @@ eleventyExcludeFromCollections: true
   <link rel="stylesheet" href="style/site.css">
   <link rel="stylesheet" href="style/comite.css">
   <script src="style/comite.js" type="module"></script>
-  <script type="application/json" id="reglages">{{ { adresse: reservations.serveur, reglages: { edition: (edition.samedi | annee), prix: site.prix, site: { nom: site.nom, adresse: "", association: site.association, rue: site.rue, code_postal: site.code_postal, localite: site.localite, telephone: site.telephone, adresse_reservation: site.adresse_reservation }, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, essai: (paiement.compte | compteEssai), pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } } }, edition: (edition.samedi | annee), samedi: (edition.samedi | iso) } | json | safe }}</script>
+  <script type="application/json" id="reglages">{{ { adresse: reservations.serveur, reglages: { edition: (edition.samedi | annee), prix: site.prix, site: { nom: site.nom, adresse: "", association: site.association, rue: site.rue, code_postal: site.code_postal, localite: site.localite, telephone: site.telephone, adresse_reservation: site.adresse_reservation }, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, essai: (paiement.compte | compteEssai), provisoire: paiement.provisoire, pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } } }, edition: (edition.samedi | annee), samedi: (edition.samedi | iso) } | json | safe }}</script>
 </head>
 <body class="page-comite">
 <main class="cadre comite">
@@ -49,14 +49,12 @@ eleventyExcludeFromCollections: true
     <nav class="comite-menu" aria-label="Pages du comité">
       <img src="images/logo/logo-horizontal.svg" alt="Brocante de Temploux" width="150" height="54">
       <label class="comite-annee"><span class="cache">Édition</span><select data-edition></select></label>
-      <a href="#accueil" data-vue="accueil">Vue d'ensemble</a>
-      <a href="#demandes" data-vue="demandes">Demandes <strong data-compte-demandes></strong></a>
-      <a href="#reservations" data-vue="reservations">Réservations <strong data-compte-placer></strong></a>
-      <a href="#emplacements" data-vue="emplacements">Emplacements</a>
-      <a href="#brocanteurs" data-vue="brocanteurs">Brocanteurs</a>
-      <a href="#paiements" data-vue="paiements">Paiements</a>
-      <a href="#emails" data-vue="emails">E-mails</a>
-      <a href="#benevoles" data-vue="benevoles">Bénévoles</a>
+      <a href="#suivi" data-vue="suivi"><svg class="ico" aria-hidden="true"><use href="#i-chemin"/></svg>Suivi</a>
+      <a href="#emplacements" data-vue="emplacements"><svg class="ico" aria-hidden="true"><use href="#i-repere"/></svg>Plan des places</a>
+      <a href="#paiements" data-vue="paiements"><svg class="ico" aria-hidden="true"><use href="#i-euro"/></svg>Paiements</a>
+      <a href="#brocanteurs" data-vue="brocanteurs"><svg class="ico" aria-hidden="true"><use href="#i-stand"/></svg>Brocanteurs</a>
+      <a href="#emails" data-vue="emails"><svg class="ico" aria-hidden="true"><use href="#i-lettre"/></svg>E-mails</a>
+      <a href="#benevoles" data-vue="benevoles"><svg class="ico" aria-hidden="true"><use href="#i-gens"/></svg>Bénévoles</a>
       <p class="comite-rubrique">Autres outils</p>
       <a href="administration.html">Modifier le site</a>
       <a href="{{ reservations.baserow }}" target="_blank" rel="noopener">Ouvrir Baserow</a>
@@ -68,9 +66,9 @@ eleventyExcludeFromCollections: true
       </p>
     </nav>
 
-    <section class="comite-page" data-page="accueil"></section>
-    <section data-page="demandes" hidden></section>
-    <section data-page="reservations" hidden></section>
+    <section class="comite-page" data-page="suivi"></section>
+    <section class="comite-page" data-page="demandes" hidden></section>
+    <section class="comite-page" data-page="reservations" hidden></section>
     <section class="comite-page" data-page="emplacements" hidden></section>
     <section data-page="brocanteurs" hidden></section>
     <section class="comite-page" data-page="paiements" hidden></section>
@@ -130,7 +128,7 @@ eleventyExcludeFromCollections: true
     </tbody></table>
     <p>La liste montre les demandes les plus anciennes d'abord. La page signale la priorité, le comité décide.</p>
     <h3>Les étapes d'une année</h3>
-    <ul><li>Une demande arrive : le comité vérifie si la personne a déjà un profil.</li><li>Le comité choisit la place et l'attribue. L'exposant reçoit un e-mail, sans demande de paiement.</li><li>Fin mai, les demandes de paiement partent toutes ensemble, depuis la page Paiements.</li><li>Le comité note chaque paiement reçu.</li></ul>
+    <ul><li>Une demande arrive : le comité vérifie si la personne a déjà un profil.</li><li>Le comité choisit sa place. Aucun e-mail ne part.</li><li>Fin mai, chacun reçoit sa place et son paiement dans un seul e-mail, depuis la page Paiements.</li><li>Le comité note chaque paiement reçu. La confirmation part toute seule.</li></ul>
     <h3>États d'une place</h3>
     <ul><li>Libre : personne ne l'a.</li><li>Proposée : le comité attend l'accord de l'exposant.</li><li>Réservée : elle est donnée, le paiement n'est pas encore demandé.</li><li>À payer : le paiement est demandé.</li><li>Payée : l'argent est arrivé.</li></ul>
     <h3>Prix</h3>
@@ -161,5 +159,6 @@ eleventyExcludeFromCollections: true
           </svg></div></div></div>
 </template>
 {% include "icones.njk" %}
+<svg width="0" height="0" class="reserve" aria-hidden="true">{% for i in [["chemin", "<circle cx='5' cy='6' r='2.500'/><circle cx='5' cy='18' r='2.500'/><path d='M11 6h10M11 18h10M5 8.500v7'/>"], ["euro", "<path d='M18 6a7 7 0 100 12M4 10h9M4 14h9'/>"], ["lettre", "<rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 7l9 6 9-6'/>"], ["gens", "<circle cx='9' cy='8' r='3.500'/><path d='M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 010 6M18 14.500c2 .8 3.500 2.500 3.500 5.500'/>"]] %}<symbol id="i-{{ i[0] }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ i[1] | safe }}</symbol>{% endfor %}</svg>
 </body>
 </html>

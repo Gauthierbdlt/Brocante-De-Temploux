@@ -67,7 +67,7 @@ const TABLEAUX_COMITE = {
   },
   reservations: {
     emplacements: ids(60), duree: parmi("reservations", "duree"), prix: vide(nombre(0, 99999.99)), statut: parmi("reservations", "statut"),
-    montant_paye: vide(nombre(0, 99999.99)), paye_le: vide(date), commentaires: texte(2000),
+    montant_paye: vide(nombre(0, 99999.99)), paye_le: vide(date), mode_paiement: parmi("reservations", "mode_paiement", true), commentaires: texte(2000),
   },
   benevoles: {
     prenom: texte(80), nom: texte(80, true), email: vide(email, ""), gsm: texte(30), disponible: parmi("benevoles", "disponible", true),
@@ -79,7 +79,8 @@ const TABLEAUX_COMITE = {
   },
 };
 const LISTES = ["emplacements", "brocanteurs", "demandes", "reservations", "benevoles", "taches", "modeles"];
-const NOMS = { emplacements: "Emplacement", brocanteurs: "Brocanteur", demandes: "Demande", reservations: "Réservation", benevoles: "Bénévole", taches: "Tâche" };
+const NOMS = { emplacements: "Emplacement", brocanteurs: "Brocanteur", demandes: "Demande", reservations: "Réservation", benevoles: "Bénévole", taches: "Tâche", releves: "Paiement" };
+const MOUVEMENT = { recu_le: date, montant: nombre(0.01, 99999.99), payeur: texte(150), communication: texte(500) }, MOUVEMENTS_MAX = 2000;
 const LANGUES = ["fr", "en", "nl"], PHOTO_MAX = 1_500_000;
 const MODELE = { photo: (v, nom) => { const t = texte(300)(v, nom); return PHOTO_VALABLE.test(t) ? t : refuser(nom); }, ...Object.fromEntries(LANGUES.flatMap((l) => [[`titre_${l}`, texte(150, l === "fr")], [`objet_${l}`, texte(200, l === "fr")], [`texte_${l}`, texte(6000, l === "fr")]])) };
 const lire = (regles, corps) => Object.fromEntries(Object.entries(regles).map(([nom, regle]) => [nom, regle(corps[nom], nom)]));
@@ -142,11 +143,13 @@ export function ouvrirApplication({ base, reglages }) {
   /**
    * Ajoute l'e-mail à la liste que Baserow envoie : un workflow par type d'e-mail. L'avis au comité n'a pas de statut : il ne part
    * que si son workflow est actif, et les anciens avis ne partent pas d'un coup le jour où on l'active.
+   * Répond la ligne ajoutée, sans le message : la page du comité montre tout de suite que l'e-mail est en route.
    */
   async function poster(genre, contexte) {
     const mail = courrier.composer(genre, await base.lister("modeles"), contexte);
     if (!mail.a) throw new Refus(409, "Cette personne n'a pas d'adresse e-mail");
-    await base.creer("courriers", { ...mail, genre, numero: (contexte.reservation ?? contexte.demande).numero, statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
+    const { message, ...ligne } = await base.creer("courriers", { ...mail, genre, numero: (contexte.reservation ?? contexte.demande).numero, statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
+    return ligne;
   }
 
   // ---------- Les textes des e-mails ----------
@@ -315,13 +318,13 @@ export function ouvrirApplication({ base, reglages }) {
     const quoi = [
       changements.emplacements && (changements.emplacements.length ? `${changements.emplacements.length} place(s) donnée(s)` : "Places retirées"),
       valide && "Un seul jour hors du circuit J, validé",
-      statut && `Statut : ${titres("reservations", "statut")[statut]}`, changements.montant_paye != null && `Payé : ${changements.montant_paye} €`,
+      statut && `Statut : ${titres("reservations", "statut")[statut]}`, changements.montant_paye != null && `Payé : ${changements.montant_paye} €${changements.mode_paiement ? `, ${titres("reservations", "mode_paiement")[changements.mode_paiement].toLowerCase()}` : ""}`,
       Object.hasOwn(changements, "prix") && !changements.emplacements && `Prix : ${changements.prix ?? "à fixer"}`,
     ].filter(Boolean);
     if (quoi.length) await noter(quoi.join(", "), qui, r.numero);
     // Paiement complet : la confirmation part toute seule. Si elle échoue, le paiement reste noté.
     if (statut === "payee" && r.statut !== "payee" && brocanteur?.email) {
-      try { await poster("paiement_recu", await contexteDe(faite)); await noter("E-mail : paiement reçu", qui, r.numero); } catch (e) { console.error(e); }
+      try { maj.courriers = [await poster("paiement_recu", await contexteDe(faite))]; await noter("E-mail : paiement reçu", qui, r.numero); } catch (e) { console.error(e); }
     }
     return { maj };
   }
@@ -341,24 +344,25 @@ export function ouvrirApplication({ base, reglages }) {
     if (!r.emplacements.length) throw new Refus(409, "Choisissez d'abord une place");
     const demandeDate = genre !== "paiement_recu";
     const limite = demandeDate ? date(corps.date, "date limite") : "";
+    if (demandeDate && corps.apercu !== true && reglages.paiement.provisoire) throw new Refus(409, "Le compte bancaire du site est encore provisoire : personne ne doit payer dessus. Mettez d'abord celui de la brocante");
     if (demandeDate && limite < aujourdhui()) throw new Refus(400, "La date limite est déjà passée");
     if (demandeDate && !montantValable((r.prix ?? 0) - (r.montant_paye || 0))) throw new Refus(409, "Il n'y a pas de montant à payer");
     const contexte = await contexteDe(r, limite);
     if (corps.apercu === true) return courrier.composer(genre, await base.lister("modeles"), contexte);
-    await poster(genre, contexte);
+    const ligne = await poster(genre, contexte);
     const { maj } = await changerReservation(r, {
       statut, ...(limite && { reponse_avant: limite }), ...(genre === "paiement" && { paiement_demande_le: aujourdhui() }),
     }, qui);
     await noter(`E-mail : ${genre.replace("_", " ")}`, qui, r.numero);
-    return { maj };
+    return { maj: { ...maj, courriers: [ligne] } };
   }
   async function refuserDemande(corps, d, qui) {
     if (corps.apercu === true) return courrier.composer("refus", await base.lister("modeles"), { demande: d });
     if (d.statut !== "nouvelle") throw new Refus(409, "Cette demande est déjà en traitement");
-    if (corps.sans_mail !== true) await poster("refus", { demande: d });
+    const courriers = corps.sans_mail === true ? [] : [await poster("refus", { demande: d })];
     const faite = await base.modifier("demandes", d.id, { statut: "refusee", copie: "ignore" });
     await noter("Demande refusée", qui, d.numero);
-    return { maj: { demandes: [cacher(faite)] } };
+    return { maj: { demandes: [cacher(faite)], courriers } };
   }
 
   // ---------- Comité : les fiches ----------
@@ -369,9 +373,9 @@ export function ouvrirApplication({ base, reglages }) {
     const valeurs = rangerTva(lire(TABLEAUX_COMITE[nom], { ...(nom === "demandes" && { statut: "nouvelle", note: "" }), ...corps }));
     if (nom === "demandes") {
       const demande = await creerDemande({ ...ranger(valeurs), origine: "permanence" });
-      if (demande.email && corps.prevenir === true) await poster("demande_recue", { demande });
+      const courriers = demande.email && corps.prevenir === true ? [await poster("demande_recue", { demande })] : [];
       await noter("Demande ajoutée par le comité", qui, demande.numero);
-      return { maj: { demandes: [cacher(demande)] } };
+      return { maj: { demandes: [cacher(demande)], courriers } };
     }
     if (nom === "brocanteurs") {
       const doubles = semblables({ ...valeurs, id: undefined }, await base.lister("brocanteurs")).filter((x) => x.sur);
@@ -449,6 +453,56 @@ export function ouvrirApplication({ base, reglages }) {
     await noter(`Profils réunis : ${autre.ref} dans ${garde.ref}`, qui, faite.ref);
     return { maj: { ...maj, brocanteurs: [faite] }, efface: { brocanteurs: [autre.id] } };
   }
+
+  // ---------- Le relevé de la banque ----------
+  /**
+   * Ajoute l'argent reçu qui n'est pas encore connu. La référence vient du contenu de la ligne : un relevé importé deux fois, ou qui recouvre
+   * le précédent, n'ajoute rien, et une ligne retirée ne revient pas. Deux virements identiques le même jour portent un numéro d'ordre.
+   */
+  async function importerReleve(corps, qui) {
+    if (!Array.isArray(corps.lignes) || !corps.lignes.length || corps.lignes.length > MOUVEMENTS_MAX) throw new Refus(400, `Un relevé contient de 1 à ${MOUVEMENTS_MAX} paiements`);
+    const vus = new Map(), lignes = [];
+    for (const l of corps.lignes) {
+      const m = lire(MOUVEMENT, l && typeof l === "object" ? l : {});
+      const cle = [m.recu_le, m.montant.toFixed(2), ...[m.payeur, m.communication].map((t) => t.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, ""))].join("|");
+      vus.set(cle, (vus.get(cle) ?? 0) + 1);
+      lignes.push({ ...m, reference: await empreinte(`${cle}|${vus.get(cle)}`) });
+    }
+    const connues = new Set((await base.lister("releves")).map((m) => m.reference)), nouvelles = lignes.filter((l) => !connues.has(l.reference));
+    const faites = nouvelles.length ? await base.creerPlusieurs("releves", nouvelles.map((l) => ({ ...l, statut: "a_valider", importe_le: new Date().toISOString() }))) : [];
+    await noter(`Relevé de la banque importé : ${faites.length} nouveau(x), ${lignes.length - faites.length} déjà connu(s)`, qui);
+    return { maj: { releves: faites.map(cacher) }, connus: lignes.length - faites.length };
+  }
+  const euro = (n) => Math.round(n * 100) / 100;
+  /** Le comité dit pour qui est un paiement. C'est seulement ici que l'argent compte, et que la confirmation part. */
+  async function validerMouvement(corps, m, qui) {
+    if (m.statut !== "a_valider") throw new Refus(409, "Ce paiement est déjà traité. Actualisez la page");
+    const r = await nommer(trouvee(await base.lire("reservations", id(corps.reservation, "réservation")), "reservations"));
+    if (r.statut === "annulee") throw new Refus(409, "Cette réservation est annulée");
+    if (!r.emplacements.length || r.prix == null) throw new Refus(409, "Cette personne n'a pas encore de place avec un prix");
+    // La ligne d'abord : si la suite rate, on la remet, et le paiement ne peut pas compter deux fois.
+    const faite = await base.modifier("releves", m.id, { statut: "valide", reservation: r.id, pour: r.numero });
+    try {
+      const { maj } = await changerReservation(r, { montant_paye: euro((r.montant_paye || 0) + m.montant), paye_le: m.recu_le, mode_paiement: r.montant_paye > 0 && ["cash", "mixte"].includes(r.mode_paiement) ? "mixte" : "virement" }, qui);
+      return { maj: { ...maj, releves: [cacher(faite)] } };
+    } catch (e) { await base.modifier("releves", m.id, { statut: "a_valider", reservation: null, pour: "" }); throw e; }
+  }
+  /** Remet un paiement validé ou retiré dans la liste. S'il comptait, son montant est enlevé de la réservation. */
+  async function remettreMouvement(corps, m, qui) {
+    if (m.statut === "a_valider") throw new Refus(409, "Ce paiement est déjà dans la liste");
+    const r = m.statut === "valide" && m.reservation ? await base.lire("reservations", m.reservation) : null, maj = {};
+    if (r) {
+      const reste = Math.max(0, euro((r.montant_paye || 0) - m.montant));
+      Object.assign(maj, (await changerReservation(r, { montant_paye: reste, ...(!reste && { paye_le: null, mode_paiement: "" }), ...(reste && r.mode_paiement === "mixte" && { mode_paiement: "cash" }) }, qui)).maj);
+    }
+    return { maj: { ...maj, releves: [cacher(await base.modifier("releves", m.id, { statut: "a_valider", reservation: null, pour: "" }))] } };
+  }
+  async function retirerMouvement(corps, m, qui) {
+    if (m.statut !== "a_valider") throw new Refus(409, "Ce paiement est déjà traité. Actualisez la page");
+    await noter(`Paiement retiré de la liste : ${m.montant} €, ${m.payeur || "sans nom"}`, qui);
+    return { maj: { releves: [cacher(await base.modifier("releves", m.id, { statut: "retire" }))] } };
+  }
+
   return async function router(req, chemin) {
     const [, quoi, numero, action] = chemin.split("/");
     const appel = `${req.method} ${quoi}`;
@@ -467,13 +521,20 @@ export function ouvrirApplication({ base, reglages }) {
     const qui = await base.jetonValable(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "");
     if (!qui) throw new Refus(401, "Connectez-vous");
     if (appel === "GET liste" && LISTES.includes(numero)) return repondre(await lister(numero));
+    if (appel === "GET liste" && numero === "releves") return repondre(await lister("releves").catch((e) => { if (e.code === 409) return []; throw e; }));
+    if (appel === "POST releves" && !numero) return repondre(await importerReleve(await lireCorps(req), qui), 201);
+    if (appel === "POST releves" && /^\d{1,12}$/.test(numero)) {
+      const agir = { valider: validerMouvement, retirer: retirerMouvement, remettre: remettreMouvement }[action];
+      if (!agir) throw new Refus(404, "Adresse inconnue");
+      return repondre(await agir(await lireCorps(req), trouvee(await base.lire("releves", Number(numero)), "releves"), qui));
+    }
     if (appel === "GET historique" && numero) {
       const references = decodeURIComponent(numero).split("|");
       return repondre((await base.lister("historique")).filter((h) => references.includes(h.numero)).reverse());
     }
-    if (appel === "GET courriers") return repondre((await base.lister("courriers")).slice(-300).map(({ message, ...c }) => c));
+    if (appel === "GET courriers") return repondre((await base.lister("courriers", { sauf: "message" })).map(({ message, ...c }) => c));
     if (appel === "POST courriers" && /^\d{1,12}$/.test(numero ?? "") && action === "renvoyer") {
-      const { message, ...c } = trouvee(await base.modifier("courriers", Number(numero), { statut: "a_envoyer" }), "courriers");
+      const { message, ...c } = trouvee(await base.modifier("courriers", Number(numero), { statut: "a_envoyer", cree_le: new Date().toISOString() }), "courriers");
       return repondre({ maj: { courriers: [c] } });
     }
     if (appel === "POST photos" && !numero) return repondre(await deposerPhoto(req), 201);

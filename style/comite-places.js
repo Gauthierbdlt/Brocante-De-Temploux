@@ -16,7 +16,8 @@ export function ouvrirPlaces(c, page) {
   const choixJour = el("div"), rues = el("div", { className: "comite-rues" }), rien = el("p", { className: "vide" });
   const suite = bouton("Voir les rues suivantes", () => { visibles = montrees + PAR_PAGE; c.afficher(); }, "clair");
   page.append(
-    el("div", { className: "comite-barre" }, el("h2", {}, "Emplacements"), el("p", { className: "boutons" }, bouton("Ajouter", () => modifier(null), "clair"), bouton("Exporter vers Excel", (b) => exporter(b), "clair"), bouton("Imprimer", () => { visibles = Infinity; c.afficher(); print(); }, "clair"))),
+    el("div", { className: "comite-barre" }, el("h2", {}, "Plan des places"), el("p", { className: "boutons" }, bouton("Ajouter", () => modifier(null), "clair"), bouton("Exporter vers Excel", (b) => exporter(b), "clair"), bouton("Imprimer", () => { visibles = Infinity; c.afficher(); print(); }, "clair"))),
+    el("p", { className: "comite-intro" }, "Ici, vous voyez chaque rue et qui est où. Cliquez sur une place pour la corriger. Pour donner une place à quelqu'un, passez par le suivi."),
     choixJour, compteurs,
     el("details", { className: "comite-plus" }, el("summary", {}, "Voir le plan"), $("[data-plan]").content.cloneNode(true)),
     el("div", { className: "comite-tri" }, el("label", {}, "Circuit", circuit), el("label", {}, "Chercher", cherche)),

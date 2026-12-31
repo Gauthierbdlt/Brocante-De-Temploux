@@ -4,16 +4,37 @@ L'exposant remplit le formulaire « Demander un stand ». Le comité suit tout d
 
 ## Pour le comité
 
+### Voir où en est chaque personne
+
+La première page, **Suivi**, montre une ligne par personne et quatre ronds : demande reçue, placé, place et paiement envoyés, payé. Un rond vert est fait. Sous chaque rond, la page dit si l'e-mail de l'étape est envoyé, en route, annulé ou pas parti. « Pas parti » veut dire : bloqué depuis 30 minutes, ou en attente depuis une heure. Le bouton à droite est la prochaine chose à faire. Les quatre grandes cases du haut ne gardent que les personnes arrêtées à cette étape.
+
+Un clic sur un nom ouvre sa fiche : ses quatre étapes, puis un encadré « À faire maintenant ». Un e-mail pas parti s'y relance avec « Réessayer ».
+
 ### Une année, étape par étape
 
-1. **La demande arrive.** Baserow lui donne sa référence, `2026-12-31_Nom_Prénom`. L'exposant reçoit un accusé de réception. L'avis au comité part si vous l'avez activé dans « Préparer Baserow ». À une permanence, le bouton « Ajouter » de la page Demandes fait la même chose.
+1. **La demande arrive.** Baserow lui donne sa référence, `2026-12-31_Nom_Prénom`. L'exposant reçoit un accusé de réception. L'avis au comité part si vous l'avez activé dans « Préparer Baserow ». À une permanence, le bouton « Ajouter une demande » du suivi fait la même chose.
 2. **Qui est-ce ?** La page compare le nom, le prénom et l'e-mail avec les profils connus. Choisissez le bon profil. S'il est différent de la demande, l'ancien et le nouveau s'affichent côte à côte et vous gardez ce que vous voulez, ligne par ligne. Sinon, créez un nouveau profil.
 3. **Le comité choisit les places** : par numéro, ou dans la rue dessinée, les impairs d'un côté et les pairs de l'autre. La page montre leur état et calcule le prix. Elle ne propose rien et refuse seulement une place déjà prise, pas disponible, ou réservée aux deux jours. Il y a un plan par jour, samedi et dimanche. Dans le circuit J, un ou deux jours au choix. Dans une autre rue, un seul jour demande de cocher « Le comité accepte un seul jour hors du circuit J » ; l'historique le garde.
 4. **« Attribuer ces places »** enregistre les places. Aucun e-mail ne part. En cas de doute, écrivez vous-même à la personne.
 5. **Quand tout est décidé, page Paiements** : un seul e-mail par personne, avec sa place et le paiement, pour tout le monde en une fois. Les personnes sans prix ou sans e-mail sont dans une liste à part.
-6. **Quand l'argent arrive**, « Noter le paiement ». Si le montant est complet, la confirmation part toute seule. Les retards ont leur bouton de rappel.
+6. **Quand l'argent arrive**, importez le relevé de la banque, ou « Noter le paiement ». « Payé en cash » pour un paiement de la main à la main. Si le montant est complet, la confirmation part toute seule. Les retards ont leur bouton de rappel.
 
 Pour vous exercer, ouvrez `comite.html?essai` : les personnes sont inventées et rien n'est enregistré.
+
+### Importer le relevé de la banque
+
+Dans le site de la banque, exportez les opérations au format CSV. Page Paiements, « Importer le relevé de la banque ». La page lit les titres de colonnes des banques belges ; si elle ne les reconnaît pas, elle demande où sont la date, le montant, le nom et la communication.
+
+- **La page cherche, le comité valide.** « Sûr » : la communication ou la référence est exacte. « À vérifier » : le nom, la place ou le montant correspondent. Rien ne compte et aucun e-mail ne part avant « Valider ». Un montant complet envoie alors la confirmation.
+- **« À qui est-ce ? »** : « Attribuer à quelqu'un », ou « Retirer de la liste » si le paiement ne concerne pas la brocante.
+- **Une erreur** : « Paiements déjà traités », puis « Remettre dans la liste ». Un montant validé est alors enlevé de la réservation.
+- Un relevé importé deux fois n'ajoute rien, et une ligne retirée ne revient pas. Les dépenses et les numéros de compte ne sont pas enregistrés.
+
+Il faut le tableau « Relevé bancaire » : « Préparer Baserow » l'ajoute, avec la colonne `MODE_PAIEMENT` des réservations.
+
+### Le compte bancaire
+
+Il est dans `reglages/paiement.yml`. Tant que `provisoire: true` y est écrit, aucune demande de paiement ni aucun rappel ne part. Mettez le compte de la brocante, puis `provisoire: false`.
 
 ### Les références
 
@@ -23,7 +44,7 @@ Pour vous exercer, ouvrez `comite.html?essai` : les personnes sont inventées et
 | Un profil | `Nom_Prénom_adresse-mail`, colonne `REF_BROCANTEUR` | la formule de Baserow |
 | Une réservation | celle de sa demande, colonne `Nom`. La seconde du même jour finit par `_2` | le site |
 
-La **communication du paiement** reste un numéro, parce qu'une banque n'accepte que des chiffres dans une communication structurée. Elle est dans la fiche de la réservation, la page Paiements et leurs fichiers Excel. Tapez-la dans la recherche des réservations pour retrouver la personne.
+La **communication du paiement** reste un numéro, parce qu'une banque n'accepte que des chiffres dans une communication structurée. Elle est dans la fiche de la réservation, la page Paiements et leurs fichiers Excel. Tapez-la dans la recherche du suivi pour retrouver la personne.
 
 ### Deux profils pour une personne
 
@@ -72,7 +93,7 @@ Le site utilise les tableaux que le comité avait déjà. Il n'en change ni les 
 | Brocanteurs | un profil par personne. `REDUCTION` est en pour cent. |
 | Emplacements | lit les places, écrit `STATUT_RESERVATION_SAMEDI` et `STATUT_RESERVATION_DIMANCHE` |
 | Réservations | une ligne par exposant et par année, liée au profil et aux places |
-| E-mails, Modèles d'e-mails, Bénévoles, Tâches, Historique | ajoutés par le site |
+| Relevé bancaire, E-mails, Modèles d'e-mails, Bénévoles, Tâches, Historique | ajoutés par le site |
 
 - **`DISPONIBILITE` dit seulement si la place existe cette année**, par exemple « Pas disponible » s'il y a un échafaudage. Donner une place ne la change jamais.
 - Une place marquée « Réservé » à la main dans Baserow, sans réservation, n'est pas donnée par la page.
@@ -145,6 +166,8 @@ Réglages, dans les secrets de l'hébergeur : `BASEROW_JETON` (obligatoire), `BA
 | `POST /brocanteurs/{id}/fusionner` | `avec` : le profil qui disparaît, `choix` : pour chaque information, `ancien`, `nouveau` ou `deux` |
 | `PATCH /modeles/{genre}`, `POST /modeles/{genre}/essai` | changer un e-mail ; l'envoyer à `a`, dans `langue`, avec une personne inventée |
 | `POST /photos` | une photo JPEG, déposée dans Baserow → `{ "adresse" }` |
+| `POST /releves` | `lignes` : `recu_le`, `montant`, `payeur`, `communication` → les nouvelles, et `connus` |
+| `POST /releves/{id}/valider`, `/retirer`, `/remettre` | `reservation` pour valider |
 | `GET /courriers`, `POST /courriers/{id}/renvoyer` | l'état des e-mails |
 | `GET /historique/{references}` | qui a fait quoi ; plusieurs références se séparent par `\|` |
 

@@ -3,6 +3,9 @@
 # pour la Belgique) et tout le site suit. Un compte mal recopié arrête la construction du site.
 compte: BE83 0636 9246 1615
 beneficiaire: Brocante Temploux ASBL
+# true : ce compte n'est pas encore celui de la brocante, et aucune demande de paiement ni aucun rappel ne peut partir.
+# Mettez false en même temps que le bon compte.
+provisoire: true
 
 # Les textes des e-mails se changent dans Baserow, tableau « Modèles d'e-mails ».
 message:

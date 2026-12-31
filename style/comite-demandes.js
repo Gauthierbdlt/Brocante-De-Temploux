@@ -1,5 +1,6 @@
 // Page comite.html : les demandes reçues. Le comité dit qui est la personne, et la demande devient une réservation.
-import { $, bouton, comparer, definitions, el, euros, fenetre, jourAn, jourCourt, lien, metres, ouvrirListe } from "./comite-outils.js";
+import { $, bouton, comparer, definitions, el, euros, fenetre, jourAn, lien, metres, ouvrirFiche } from "./comite-outils.js";
+import { chemin, maintenant, personne } from "./comite-etapes.js";
 import { CHAMPS_PROFIL, misesAJour, prioriteDe, PRIORITES, genreDe, ressemblance, semblables } from "./regles.js";
 import { choix } from "./tableaux.js";
 
@@ -51,21 +52,9 @@ export function ouvrirDemandes(c, page) {
   // La demande en cours de traitement : le profil choisi et les données cochées.
   let choisi = { demande: null, profil: null, choix: {} };
 
-  const liste = ouvrirListe({
-    page, vue: "demandes", titre: "Demandes", ajouter: () => ajouterDemande(c),
-    onglets: () => [{ cle: "nouvelle", titre: "À traiter", garder: (d) => d.statut === "nouvelle" }, { cle: "en_cours", titre: "En cours", garder: (d) => d.statut === "en_cours" },
-      { cle: "traitee", titre: "Traitées", garder: (d) => d.statut === "traitee" }, { cle: "refusee", titre: "Refusées", garder: (d) => d.statut === "refusee" }, { cle: "", titre: "Toutes" }],
-    filtres: [{ cle: "genre", titre: "Priorité", choix: Object.fromEntries(Object.entries(PRIORITES).map(([k, p]) => [k, p.titre])), garder: (d, v) => genreDe(d) === v },
-      { cle: "duree", titre: "Jours", choix: DUREES, garder: (d, v) => d.duree === v }],
-    texte: (d) => [nomDe(d), d.prenom, d.nom, d.numero, d.email, d.telephone, d.localite, d.societe, d.marchandises, d.places_precedentes].join(" "),
-    trier: (a, b) => String(a.recue_le).localeCompare(String(b.recue_le)) || a.id - b.id,
-    ligne: (d) => ({ titre: nomDe(d), detail: `${prioriteDe(d).titre}${d.localite ? `, ${d.localite}` : ""}`, repere: jourCourt(d.recue_le) }),
-    vide: (o) => o === "nouvelle" ? "Aucune demande à traiter." : "Aucune demande ici.",
-    exporter: (lignes, b) => c.exporter(b, [["Référence", 34, (d) => d.numero], ["Reçue le", 12, (d) => new Date(d.recue_le), "dd/mm/yyyy"], ["Statut", 20, (d) => STATUTS[d.statut]], ["Priorité", 22, (d) => prioriteDe(d).titre],
+  const exporter = (lignes, b) => c.exporter(b, [["Référence", 34, (d) => d.numero], ["Reçue le", 12, (d) => new Date(d.recue_le), "dd/mm/yyyy"], ["Statut", 20, (d) => STATUTS[d.statut]], ["Priorité", 22, (d) => prioriteDe(d).titre],
       ...Object.entries(CHAMPS_PROFIL).map(([k, t]) => [t, 18, (d) => d[k]]), ["Marchandises", 40, (d) => d.marchandises], ["Emplacements précédents", 22, (d) => d.places_precedentes], ["Circuit", 12, (d) => d.circuit],
-      ["Longueur (m)", 13, (d) => d.longueur], ["Profondeur (m)", 14, (d) => d.profondeur], ["Jours", 20, (d) => DUREES[d.duree]], ["Remarques", 40, (d) => d.remarques], ["Note du comité", 40, (d) => d.note]], lignes, "demandes", "Demandes"),
-    rendre,
-  });
+      ["Longueur (m)", 13, (d) => d.longueur], ["Profondeur (m)", 14, (d) => d.profondeur], ["Jours", 20, (d) => DUREES[d.duree]], ["Remarques", 40, (d) => d.remarques], ["Note du comité", 40, (d) => d.note]], lignes, "demandes", "Demandes");
 
   // ---------- Qui est cette personne ? ----------
   function choisirProfil(d) {
@@ -74,8 +63,8 @@ export function ouvrirDemandes(c, page) {
     const b = c.trouver("brocanteurs", choisi.profil), changements = b ? misesAJour(b, d) : [];
     const option = (id, titre, detail) => el("li", {}, el("label", { className: "comite-option" }, el("input", { type: "radio", name: "profil", checked: choisi.profil === id, onchange: () => { choisi = { demande: d.id, profil: id, choix: {} }; c.afficher(); } }), el("span", {}, el("strong", {}, titre), el("small", {}, detail))));
     const passe = (x) => c.reservationsDe(x).map((r) => `${r.edition} : ${c.placesDe(r).map((p) => p.numero).join(", ") || "sans place"}`).slice(0, 3).join(" ; ");
-    return el("div", { className: "fiche-suite" },
-      el("h3", {}, proches.length ? "Cette personne a peut-être déjà un profil" : "Personne ne ressemble à cette demande"),
+    return maintenant(1, "D'abord, qui est cette personne ?",
+      el("p", {}, proches.length ? "Elle a peut-être déjà un profil. Choisissez la bonne ligne, puis vous passerez à sa place." : "Personne ne lui ressemble dans les brocanteurs connus."),
       proches.length ? el("ul", { className: "comite-options" }, proches.map((x) => option(x.brocanteur.id, nomDe(x.brocanteur), [x.pourquoi, x.brocanteur.localite, passe(x.brocanteur)].filter(Boolean).join(". "))), option(0, "C'est une autre personne", "Un nouveau profil sera créé"))
         : el("p", {}, "Un nouveau profil de brocanteur sera créé."),
       changements.length > 0 && el("div", {}, el("h4", {}, "Le profil et la demande sont différents : que garder dans le profil ?"),
@@ -98,7 +87,7 @@ export function ouvrirDemandes(c, page) {
   // ---------- La fiche ----------
   function suite(d) {
     const r = reservationDe(d);
-    if (r) return el("div", { className: "fiche-suite" }, el("h3", {}, `Réservation : ${choix("reservations", "statut")[r.statut]}`), el("p", {}, c.placesDe(r).length ? `Place ${c.placesDe(r).map((p) => p.numero).join(", ")}${r.prix != null ? `, ${euros(r.prix)}` : ""}` : "Aucune place choisie."), el("p", {}, lien("Ouvrir la réservation", `#reservations/${r.id}`)));
+    if (r) return el("div", { className: "fiche-suite" }, el("h3", {}, `Réservation : ${choix("reservations", "statut")[r.statut].toLowerCase()}`), el("p", {}, c.placesDe(r).length ? `Place ${c.placesDe(r).map((p) => p.numero).join(", ")}${r.prix != null ? `, ${euros(r.prix)}` : ""}` : "Aucune place choisie."), el("p", {}, lien("Ouvrir la réservation", `#reservations/${r.id}`)));
     if (d.statut === "nouvelle") return choisirProfil(d);
     return el("div", { className: "fiche-suite" }, el("h3", {}, STATUTS[d.statut]), el("p", { className: "erreur", role: "alert" }), el("p", { className: "boutons" }, bouton("Remettre dans les demandes à traiter", (b) => c.agir(b, () => c.serveur.modifier("demandes", d.id, { statut: "nouvelle" }), "Demande remise à traiter."), "clair")));
   }
@@ -106,6 +95,7 @@ export function ouvrirDemandes(c, page) {
     const autres = c.donnees.demandes.filter((x) => x.id !== d.id && x.edition === d.edition && x.statut !== "refusee" && ressemblance(d, x)?.sur);
     return [
       el("header", {}, el("h2", {}, nomDe(d)), el("p", { className: "comite-reference" }, `Référence : ${d.numero}`), el("p", {}, `Reçue le ${jourAn(d.recue_le)}. Priorité ${prioriteDe(d).rang} : ${prioriteDe(d).titre.toLowerCase()}.`)),
+      d.statut !== "refusee" && chemin(c, personne(c, d, reservationDe(d)), true),
       autres.map((x) => el("p", { className: "avis" }, "Cette personne a envoyé une autre demande cette année : ", lien(x.numero, `#demandes/${x.id}`))),
       suite(d),
       el("p", { className: "comite-phrase" }, `${souhaitDe(d)}.`),
@@ -116,9 +106,9 @@ export function ouvrirDemandes(c, page) {
       el("p", { className: "boutons fiche-autres" },
         bouton("Modifier", () => fenetre({ titre: "Modifier la demande", champs: [...champsPersonne(d), ...champsSouhait(d), { nom: "note", titre: "Note du comité, invisible pour l'exposant", type: "textarea", valeur: d.note, maxLength: 2000 }], envoyer: (v, b) => { choisi.demande = null; return c.agir(b, () => c.serveur.modifier("demandes", d.id, v), "Demande modifiée."); } }), "lien"),
         bouton("Imprimer", () => print(), "lien"),
-        !reservationDe(d) && bouton("Effacer", (b) => { if (confirm(`Effacer pour toujours la demande de ${nomDe(d)} ?`)) c.agir(b, async () => { const r = await c.serveur.supprimer("demandes", d.id); c.noter(r); c.aller("demandes"); }, "Demande effacée."); }, "lien")),
+        !reservationDe(d) && bouton("Effacer", (b) => { if (confirm(`Effacer pour toujours la demande de ${nomDe(d)} ?`)) c.agir(b, async () => { const r = await c.serveur.supprimer("demandes", d.id); c.noter(r); c.aller("suivi"); }, "Demande effacée."); }, "lien")),
       c.historique(d.numero),
     ];
   }
-  return { afficher: (id) => liste.afficher(c.donnees.demandes.filter((d) => d.edition === c.edition || d.id === id), id), montrer: liste.montrer };
+  return { afficher: ouvrirFiche(page, (id) => c.trouver("demandes", id), rendre), exporter };
 }

@@ -38,6 +38,8 @@ export function ouvrirServeur(adresse) {
     modifier: (tableau, id, changements) => appeler("PATCH", `/${tableau}/${id}`, changements),
     supprimer: (tableau, id) => appeler("DELETE", `/${tableau}/${id}`),
     faire: (tableau, id, action, corps = {}) => appeler("POST", `/${tableau}/${id}/${action}`, corps),
+    /** L'argent reçu d'un relevé de banque → { maj, connus }. */
+    importerReleve: (lignes) => appeler("POST", "/releves", { lignes }),
     changerModele: (genre, valeurs) => appeler("PATCH", `/modeles/${genre}`, valeurs),
     essayerModele: (genre, valeurs) => appeler("POST", `/modeles/${genre}/essai`, valeurs),
     deposerPhoto: async (photo) => (await appeler("POST", "/photos", photo)).adresse,
