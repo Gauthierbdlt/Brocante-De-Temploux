@@ -1,6 +1,7 @@
 ---
 cle: coxa-nostra
 titre: Coxa Nostra
+titre_onglet: "Coxa Nostra, meeting van oude VW | Brocante de Temploux"
 intro: De meeting van luchtgekoelde Volkswagens komt naar de brocante.
 description: Coxa Nostra, meeting van luchtgekoelde VW's in het sportcentrum van Temploux tijdens de brocante. Gratis toegang.
 programme: true

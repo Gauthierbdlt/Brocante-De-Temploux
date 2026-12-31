@@ -1,5 +1,21 @@
 # À faire confirmer par le comité
 
+## Ce que demande le cahier des charges et que le site ne peut pas inventer
+
+- **Accès en chaise roulante** : parking réservé, toilettes adaptées, parcours conseillé ? Le site dit de téléphoner avant de venir.
+- **Chiens** : admis, tenus en laisse ? Aucune réponse sur le site.
+- **Objets perdus** : le site renvoie au stand Info, puis à l'e-mail. Est-ce juste ?
+- **Annulation** : l'exposant est-il remboursé, et jusqu'à quand ? Le site demande seulement de prévenir tôt.
+- **Délai de réponse** aux exposants et aux messages.
+- **Longueur minimale** d'un emplacement.
+- **Prix, règles, calendrier et horaires de 2027.** Ceux de 2026 sont affichés, avec la mention.
+- **Chiffres** : 6 km, 750 exposants, 180.000 à 200.000 visiteurs, 900 bénévoles. À valider chaque année.
+- **Numéro d'entreprise 0435.006.101** et tribunal de Liège, division Namur : trouvés sur un annuaire d'entreprises, à comparer avec les statuts.
+- **Vie privée** : combien de temps garder les demandes, et qui répond aux questions sur les données ?
+- **Photos** : qui en sont les auteurs, et sont-ils d'accord ? La photo des experts d'Affaire conclue vient du site actuel.
+- **Actualités** : les trois premières sont écrites à partir de faits connus, à relire.
+- **Qui relit quelle page** : voir SUIVI-DES-PAGES.md, avec des noms à la place des fonctions.
+
 ## Ce qui se contredit sur le site actuel
 
 - **Nombre d'exposants** : 750 sur l'accueil, « près de 900 » dans la page « A propos de nous ». Les deux ont été gardés, chacun à sa place.
@@ -21,7 +37,7 @@
 - La page « Demander un stand » reprend le formulaire du cahier des charges. Il ne remplit plus le PDF.
 - Les manuels « Je suis brocanteur » et « Je suis chineur », et le plan interactif. Les listes d'objets à emporter et les conseils d'achat sont des conseils généraux, à relire.
 - La FAQ ne contient que des réponses trouvées sur le site actuel, plus l'entrée gratuite, annoncée par la presse.
-- Questions encore sans réponse, à ajouter à la FAQ : chiens, accès en chaise roulante, toilettes, paiement par carte, prix des parkings, parking vélos.
+- Questions encore sans réponse, à ajouter à la FAQ : chiens, prix des parkings, parking vélos.
 
 ## Les stands de nourriture et de boissons
 

@@ -32,6 +32,18 @@ questions:
       - question: Where can I change or feed a baby?
         reponse: |
           At the free [baby stop](baby-stop-at-the-temploux-flea-market.html), Saturday 11 a.m. to 7 p.m. and Sunday 11 a.m. to 5 p.m.
+      - question: How do I pay?
+        reponse: |
+          Each exhibitor decides: bring coins and notes. In 2026, some food stands accepted Visa and Mastercard and let you withdraw cash.
+      - question: Where are the toilets?
+        reponse: |
+          In six places along the circuit, all shown on [the map](map.html).
+      - question: Can I come in a wheelchair?
+        reponse: |
+          The circuit follows the village streets. Please call us before you come to find out what is possible. [Details](contact-and-other-information.html#mobilite-reduite)
+      - question: I have lost something. What should I do?
+        reponse: |
+          During the weekend, go to the Info stand at the foot of the church. After the flea market, [write to us](contact-us.html).
       - question: Where can I stay?
         reponse: |
           At the [campsite](campsite.html), or in a hotel in or around Namur, listed on [namurtourisme.be](http://www.namurtourisme.be).

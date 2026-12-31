@@ -32,6 +32,18 @@ questions:
       - question: Où changer ou nourrir un bébé ?
         reponse: |
           À la [halte-bébé](halte-bebe-a-la-brocante-de-temploux.html), gratuite, le samedi de 11 h à 19 h et le dimanche de 11 h à 17 h.
+      - question: Comment payer ?
+        reponse: |
+          Chaque exposant choisit : prévoyez des pièces et des billets. En 2026, des stands de nourriture acceptaient Visa et Mastercard et permettaient de retirer de l'argent.
+      - question: Où sont les toilettes ?
+        reponse: |
+          À six endroits du circuit, tous indiqués sur [le plan](plan.html).
+      - question: Peut-on venir en chaise roulante ?
+        reponse: |
+          Le circuit suit les rues du village. Téléphonez-nous avant de venir pour savoir ce qui est possible. [Les détails](contact-et-autres-informations.html#mobilite-reduite)
+      - question: J'ai perdu un objet, que faire ?
+        reponse: |
+          Pendant le week-end, passez au stand Info, au pied de l'église. Après la brocante, [écrivez-nous](contact.html).
       - question: Où dormir ?
         reponse: |
           Au [camping](camping.html), ou dans un hôtel de Namur et des environs, à trouver sur [namurtourisme.be](http://www.namurtourisme.be).

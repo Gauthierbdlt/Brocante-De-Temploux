@@ -74,6 +74,15 @@ export default function (config) {
 
   // Agenda : du plus proche au plus lointain, « samedi 1 mai 2027 », et les heures pour le fichier .ics.
   config.addFilter("parDate", (liste) => [...(liste || [])].sort((a, b) => jour(a.date) - jour(b.date) || String(a.debut || "").localeCompare(String(b.debut || ""))));
+  config.addFilter("recentes", (liste, combien) => [...(liste || [])].sort((a, b) => jour(b.date) - jour(a.date)).slice(0, combien));
+  // Le type et le poids d'un fichier à télécharger : « PDF, 260 Ko ». Un fichier absent arrête la construction.
+  config.addFilter("poids", (fichier, langue) => {
+    const chemin = path.join("contenu", fichier.includes("/") ? fichier : `documents/${fichier}`);
+    if (!fs.existsSync(chemin)) throw new Error(`Document introuvable : ${chemin}`);
+    const ko = fs.statSync(chemin).size / 1000, octet = langue === "fr" ? "o" : "B";
+    const nombre = (n, decimales) => new Intl.NumberFormat(LOCALES[langue], { maximumFractionDigits: decimales }).format(n);
+    return `${path.extname(chemin).slice(1).toUpperCase()}, ${ko >= 1000 ? `${nombre(ko / 1000, 1)} M` : `${nombre(ko, 0)} ${langue === "fr" ? "K" : "k"}`}${octet}`;
+  });
   config.addFilter("jourLong", (d, langue) => format(d, langue, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
   config.addFilter("heure", (h, langue) => langue === "fr" ? String(h).replace(/^0?(\d+):00$/, "$1 h").replace(/^0?(\d+):(\d\d)$/, "$1 h $2") : String(h));
   config.addFilter("heureUtc", (d, h) => {

@@ -1,2 +1,2 @@
-{% for g in questions %}<section class="faq"><h2>{{ g.theme }}</h2>
+{% set themes = questions or [("faq" | trouver(lang, collections.pages)).data.questions[faq_theme]] %}{% for g in themes %}<section class="faq"{% if not questions %} id="faq"{% endif %}><h2>{{ faq_titre or g.theme }}</h2>
 <div class="liste">{% for q in g.liste %}<details><summary>{{ q.question }}</summary><div>{{ q.reponse | paragraphes | safe }}</div></details>{% endfor %}</div></section>{% endfor %}

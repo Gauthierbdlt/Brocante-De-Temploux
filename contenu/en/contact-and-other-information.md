@@ -1,21 +1,15 @@
 ---
 cle: venir
-menu: Getting here and contact
+menu: Getting here and parking
 titre: Getting to Temploux
 intro: 10 km from Namur and 60 km from Brussels. The bus drops you close by, and farmers open their meadows to cars.
-description: How to get to the Temploux Flea Market. Bus line 23, car parks, GPS address, circuit maps, accommodation and contact.
-blocs: [formulaire]
-formulaire: contact
+description: How to get to the Temploux Flea Market. Bus line 23, car parks, GPS address, circuit maps, wheelchair access and accommodation.
 ---
 ## By bus
 
 ![TEC takes you to the Temploux flea market](images/venir/pic7e5f.tmp.jpg)
 
 For the flea market, [line 23](https://www.letec.be/News/Detail/8023) Namur-Spy is reinforced between Namur and Temploux. **The bus stop is on rue des Trappes.**
-
-[See the 2026 diversion of line 23 on the TEC website](https://www.letec.be/disruptions/616c17c3-0a44-43de-0164-08dee3f6caca)
-
-![Map of the line 23 diversion during the flea market](images/venir/pic4271.tmp.jpg)
 
 ## By car
 
@@ -41,16 +35,18 @@ Each year, more than 15,000 maps are handed out at the entrances to the circuit.
 
 [See the circuit map](map.html)
 
+<h2 id="mobilite-reduite">In a wheelchair or with a pushchair</h2>
+
+The circuit follows the village streets for 6 km. The committee has not yet published any special arrangements, such as reserved parking, adapted toilets or a recommended route. **Please call before you come** on [+32 (0)81 56 73 17](tel:+3281567317) and we will tell you what is possible.
+
+The first-aid post is next to the church. For the little ones, there is the [baby stop](baby-stop-at-the-temploux-flea-market.html).
+
 ## Staying nearby
 
 There are many hotels in Namur and the surrounding area. You can also view accommodation options on [www.namurtourisme.be](http://www.namurtourisme.be).
 
 [Camping](campsite.html) is also possible.
 
-## Contact us
+## A question?
 
-A.S.B.L. Brocante Temploux, place du 150ème Anniversaire, 5020 Temploux, Belgium
-
-- Phone: [+32 (0)81 56 73 17](tel:+3281567317)
-- Email: [{adresse_general}](mailto:{adresse_general})
-- Bookings: [{adresse_reservation}](mailto:{adresse_reservation})
+Phone, email and form are on the [Contact](contact-us.html) page.

@@ -1,0 +1,5 @@
+<section class="appel">
+  <h2>{{ appel.titre }}</h2>
+  <p>{{ appel.texte }}</p>
+  <p class="boutons"><a class="bouton" href="{{ appel.lien }}">{{ appel.bouton }}</a>{% if appel.lien_2 %}<a href="{{ appel.lien_2 }}">{{ appel.texte_2 }}</a>{% endif %}</p>
+</section>

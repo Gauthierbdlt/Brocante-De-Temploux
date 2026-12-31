@@ -1,21 +1,15 @@
 ---
 cle: venir
-menu: Route en contact
+menu: Route en parking
 titre: Naar Temploux
 intro: Op 10 km van Namen en 60 km van Brussel. De bus stopt vlakbij en de boeren openen hun weiden voor auto's.
-description: Hoe komt u naar de Brocante de Temploux. Buslijn 23, parkings, gps-adres, plan van het circuit, overnachten en contact.
-blocs: [formulaire]
-formulaire: contact
+description: Hoe komt u naar de Brocante de Temploux. Buslijn 23, parkings, gps-adres, plan van het circuit, rolstoel en overnachten.
 ---
 ## Met de bus
 
 ![TEC brengt u naar de brocante van Temploux](images/venir/pic7e5f.tmp.jpg)
 
 Voor de brocante wordt [lijn 23](https://www.letec.be/News/Detail/8023) Namen-Spy versterkt tussen Namen en Temploux. **De halte bevindt zich in de rue des Trappes.**
-
-[Bekijk de omleiding van lijn 23 in 2026 op de site van TEC](https://www.letec.be/disruptions/616c17c3-0a44-43de-0164-08dee3f6caca)
-
-![Plan van de omleiding van lijn 23 tijdens de brocante](images/venir/pic4271.tmp.jpg)
 
 ## Met de auto
 
@@ -41,16 +35,18 @@ Elk jaar worden aan de ingangen meer dan 15.000 plannen van het circuit uitgedee
 
 [Bekijk het plan van het circuit](plan-nl.html)
 
+<h2 id="mobilite-reduite">Met een rolstoel of een kinderwagen</h2>
+
+Het circuit volgt de straten van het dorp, over 6 km. Het comité heeft nog geen bijzondere voorzieningen aangekondigd, zoals een voorbehouden parking, aangepaste toiletten of een aanbevolen route. **Bel voor u komt** naar [+32 (0)81 56 73 17](tel:+3281567317), dan vertellen we u wat mogelijk is.
+
+De medische post is naast de kerk. Voor de allerkleinsten is er de [babyhalte](babyhalte-op-de-vlooienmarkt-van-temploux.html).
+
 ## Overnachten
 
 Er zijn verschillende hotels in en rond Namen. U vindt slaapgelegenheid op [www.namurtourisme.be](http://www.namurtourisme.be).
 
 [Kamperen](camping-nl.html) is ook mogelijk.
 
-## Contact
+## Een vraag?
 
-A.S.B.L. Brocante Temploux, place du 150ème Anniversaire, 5020 Temploux
-
-- Telefoon: [+32 (0)81 56 73 17](tel:+3281567317)
-- E-mail: [{adresse_general}](mailto:{adresse_general})
-- Reservaties: [{adresse_reservation}](mailto:{adresse_reservation})
+Telefoon, e-mail en formulier staan op de pagina [Contact](contact-opnemen.html).

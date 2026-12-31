@@ -1,0 +1,18 @@
+---
+permalink: .htaccess
+eleventyExcludeFromCollections: true
+---
+# Pour un hébergement Apache (temploux.be aujourd'hui, Infomaniak demain). Cloudflare ne lit pas ce fichier.
+# Il envoie les anciennes adresses du site vers les nouvelles. Voir SUIVI-DES-PAGES.md.
+ErrorDocument 404 /{{ site.adresse_web | replace("https://", "") | replace("www.temploux.be/", "") }}404.html
+
+# Une page par affiche ou par photo : elles sont maintenant sur une seule page.
+RedirectMatch 301 "^(.*/)affiches-\d{4}(-jpg)?\.html$" "$1affiches.html"
+RedirectMatch 301 "^(.*/)posters-\d{4}(-jpg)?-nl\.html$" "$1posters-nl.html"
+RedirectMatch 301 "^(.*/)posters-\d{4}(-jpg)?\.html$" "$1posters.html"
+RedirectMatch 301 "^(.*/)photos-\d+-jpg-en\.html$" "$1photos-en.html"
+RedirectMatch 301 "^(.*/)photos-\d+-jpg\.html$" "$1photos.html"
+RedirectMatch 301 "^(.*/)fotos-\d+-jpg\.html$" "$1fotos.html"
+
+# Les PDF ont changé de dossier.
+RedirectMatch 301 "^(.*/)_media/([^/]+\.pdf)$" "$1documents/$2"

@@ -1,6 +1,7 @@
 ---
 cle: brick-mania
 titre: Brick Mania
+titre_onglet: "Brick Mania, blokjes in alle maten | Brocante de Temploux"
 intro: De tentoonstelling rond het beroemde Deense blokje, in het kader van de Brocante de Temploux.
 description: Brick Mania in Temploux, meer dan 1000 m² LEGO-creaties met de club BeLUG. Sportcentrum, gratis toegang.
 programme: true

@@ -1,12 +1,14 @@
 ---
 cle: chineur
 titre: The treasure hunter's manual
-menu: I am a visitor
+menu: Plan my visit
 intro: When to arrive, where to park, what to bring and how to haggle. Slip it into your pocket.
 description: The buyer's manual for the Temploux Flea Market. Times, addresses, car parks, bus, haggling tips, food and a map of useful places.
 imprimer: true
 programme: true
-blocs: [plan]
+blocs: [plan, faq]
+faq_theme: 0
+faq_titre: Visitors' questions
 plan_titre: The pocket map
 plan_genres: [lieux, manger, wc, parking]
 plan_sans_zones: true
@@ -18,7 +20,7 @@ plan_sans_zones: true
 | Saturday, 7 a.m. | The circuit opens. This is when collectors come and the best finds are made. |
 | Saturday, 9 a.m. to 7 p.m. | [Brick Mania](brick-mania-en.html) at the sports centre |
 | Saturday, 11 a.m. to 7 p.m. | Free [baby stop](baby-stop-at-the-temploux-flea-market.html) near the church |
-| Saturday and Sunday, 2 p.m. to 5 p.m. | [Have your objects valued](programme-en.html) by the buyers from Affaire conclue |
+| Saturday and Sunday, 2 p.m. to 5 p.m. | [Have your objects valued](programme-en.html) |
 | Saturday evening | Stands stay open until at least 10 p.m. Music and marquees. |
 | Sunday, 7 a.m. | The circuit reopens |
 | Sunday, 9.30 a.m. to 6 p.m. | Brick Mania, and the [Coxa Nostra](coxa-nostra-en.html) meeting at the same place |
