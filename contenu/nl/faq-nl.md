@@ -63,7 +63,7 @@ questions:
           Nieuwe artikelen (behalve strips), ambachtswerk, fantasiejuwelen, kleding, winkelvoorraad, militaria, eten en drinken. [Alle regels](boeking.html)
       - question: Kan ik maar één dag exposeren?
         reponse: |
-          Ja, in circuit J, voorbehouden aan exposanten voor één dag.
+          Ja, in principe in circuit J. In een ander circuit beslist het comité geval per geval.
       - question: Wanneer mag ik opstellen?
         reponse: |
           Vanaf vrijdag 18 uur. Alle verkoop is verboden op vrijdagavond.

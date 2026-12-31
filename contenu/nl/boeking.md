@@ -82,7 +82,7 @@ Zoals elk jaar zijn er controles, op vraag van de exposanten zelf. Wie de regels
 
 ## Reserveren voor één dag
 
-Om veiligheidsredenen krijgen exposanten die maar één dag komen, op zaterdag of op zondag, een plaats in **circuit J**. Alle andere circuits zijn enkel voor brocanteurs die 2 dagen reserveren.
+Om veiligheidsredenen krijgen exposanten die maar één dag komen, op zaterdag of op zondag, in principe een plaats in **circuit J**, waar ook exposanten voor 2 dagen terechtkunnen. De andere circuits zijn bedoeld voor brocanteurs die 2 dagen reserveren. Wilt u daar maar één dag komen? Vermeld het in uw aanvraag: het comité beslist geval per geval.
 
 Behalve in de tenten maken brocanteurs die enkel voor zaterdag reserveren hun plaats vrij op zaterdag om 19 uur.
 

@@ -82,7 +82,7 @@ As every year, checks are carried out, at the exhibitors' own wish. Exhibitors w
 
 ## Booking for one day only
 
-For safety reasons, exhibitors coming for one day only, either Saturday or Sunday, are placed on **circuit J**. All other circuits are reserved for exhibitors booking for 2 days.
+For safety reasons, exhibitors coming for one day only, either Saturday or Sunday, are normally placed on **circuit J**, which also takes 2-day exhibitors. The other circuits are for exhibitors booking for 2 days. Would you like to come there for one day only? Say so in your request: the committee decides case by case.
 
 Except in the marquees, exhibitors booking only for Saturday must leave their location at 7 p.m.
 

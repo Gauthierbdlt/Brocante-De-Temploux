@@ -4,7 +4,7 @@
 import { ouvrirCourrier } from "./courrier.js";
 import { AU_COMITE } from "./modeles-courrier.js";
 import { montantValable } from "./paiement.js";
-import { CHAMPS_PROFIL, etatsParJour, occupations, refusPlace, semblables, totaux } from "./regles.js";
+import { CHAMPS_PROFIL, etatsParJour, occupations, jourAValider, refusPlace, semblables, totaux } from "./regles.js";
 import { Refus } from "./refus.js";
 import { choix as titres, coteDe } from "./tableaux.js";
 
@@ -242,7 +242,8 @@ export function ouvrirApplication({ base, reglages }) {
   const profil = (entier, changements) => ({ ...changements, nom_complet: `${entier.nom} ${entier.prenom}`.trim() });
 
   // ---------- Comité : la réservation ----------
-  async function changerReservation(brute, changements, qui) {
+  async function changerReservation(brute, changements, qui, jourValide = false) {
+    let valide = false;
     const r = await nommer(brute);
     const brocanteur = r.brocanteur[0] ? await base.lire("brocanteurs", r.brocanteur[0]) : null;
     const finale = { ...r, ...changements };
@@ -254,6 +255,8 @@ export function ouvrirApplication({ base, reglages }) {
         // Une place déjà donnée peut être devenue « pas disponible » : seules les nouvelles sont refusées pour cela.
         const refus = siennes.map((p) => refusPlace(p && r.emplacements.includes(p.id) ? { ...p, statut: "disponible" } : p, finale.duree, prises)).find(Boolean);
         if (refus) throw new Refus(409, refus);
+        valide = Boolean(changements.emplacements || changements.duree) && jourAValider(siennes, finale.duree);
+        if (valide && !jourValide) throw new Refus(409, "Un seul jour hors du circuit J : le comité doit d'abord le valider");
       }
       const calcul = totaux(siennes.filter(Boolean), finale.duree, reglages.prix, brocanteur?.reduction);
       Object.assign(changements, { longueur: calcul.longueur, surface: calcul.surface, ...(!Object.hasOwn(changements, "prix") && { prix: calcul.prix }) });
@@ -279,6 +282,7 @@ export function ouvrirApplication({ base, reglages }) {
     }
     const quoi = [
       changements.emplacements && (changements.emplacements.length ? `${changements.emplacements.length} place(s) donnée(s)` : "Places retirées"),
+      valide && "Un seul jour hors du circuit J, validé",
       statut && `Statut : ${titres("reservations", "statut")[statut]}`, changements.montant_paye != null && `Payé : ${changements.montant_paye} €`,
       Object.hasOwn(changements, "prix") && !changements.emplacements && `Prix : ${changements.prix ?? "à fixer"}`,
     ].filter(Boolean);
@@ -347,10 +351,10 @@ export function ouvrirApplication({ base, reglages }) {
     await noter(`${NOMS[nom]} ajouté : ${valeurs.numero ?? valeurs.nom_complet ?? valeurs.titre ?? valeurs.nom}`, qui, ligne.numero ?? ligne.ref ?? "");
     return { maj: { [nom]: [cacher(ligne)] } };
   }
-  async function modifier(nom, ligne, corps, qui) {
+  async function modifier(nom, ligne, { jour_valide: jourValide, ...corps }, qui) {
     const changements = rangerTva(lirePresents(TABLEAUX_COMITE[nom], corps), ligne.remarques);
     if (!Object.keys(changements).length) throw new Refus(400, "Rien à modifier");
-    if (nom === "reservations") return await changerReservation(ligne, changements, qui);
+    if (nom === "reservations") return await changerReservation(ligne, changements, qui, jourValide === true);
     if (nom === "brocanteurs") Object.assign(changements, profil({ ...ligne, ...changements }, changements));
     if (nom === "demandes") {
       const { numero, ...rangee } = ranger({ ...ligne, ...changements });

@@ -162,6 +162,14 @@
 .comite-chaussee > div { display: grid; gap: 6px; align-content: start; }
 .comite-chaussee .comite-place { width: 100%; }
 .comite-chaussee .impair > * { text-align: right; }
+.comite-jours { display: inline-flex; margin: 16px 0 4px; border: 1px solid var(--bord); border-radius: var(--rond-petit); overflow: hidden; }
+.comite-jours button { min-height: 44px; padding: 8px 18px; border: 0; background: var(--fond); color: var(--encre); font: inherit; font-weight: 600; cursor: pointer; }
+.comite-jours button + button { border-left: 1px solid var(--bord); }
+.comite-jours button:hover { background: var(--doux); }
+.comite-jours [aria-pressed="true"], .comite-jours [aria-pressed="true"]:hover { background: var(--encre); color: #fff; }
+.comite-jours button:focus-visible { outline-offset: -4px; }
+.comite-valider { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--encre); font-weight: 600; }
+.comite-valider input { flex: none; width: 20px; height: 20px; min-height: 0; }
 .comite-rues { margin-top: 24px; }
 .comite-rues .comite-rue + .comite-rue { margin-top: 40px; }
 .comite-stand { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-content: center; min-height: 48px; padding: 5px 10px; border: 1px solid var(--trait); border-right: 6px solid var(--ton); border-radius: var(--rond-petit); color: var(--encre); line-height: 1.3; text-decoration: none; }
@@ -331,7 +339,7 @@
 .comite-page section > p + .boutons { margin-top: 16px; }
 .comite.ouvert > .avis { width: auto; max-width: none; margin: 0; border-radius: 0; }
 @media print {
-  .comite-menu, .comite-liste, .boutons, .bouton, .fiche-suite, .comite-retour, .comite-modifier, .comite-plus, .comite-tri, .comite-message, .comite-onglets { display: none !important; }
+  .comite-menu, .comite-liste, .boutons, .bouton, .fiche-suite, .comite-retour, .comite-modifier, .comite-plus, .comite-tri, .comite-message, .comite-onglets, .comite-jours { display: none !important; }
   .comite-contenu, .comite-demandes { display: block; height: auto; }
   .comite-fiche, .comite-page { padding: 0; overflow: visible; }
   .comite-page > * { max-width: none; }
