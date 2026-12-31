@@ -33,6 +33,9 @@ export function ouvrirServeur(adresse) {
     reprendre: (ancienJeton) => (jeton = ancienJeton),
     // Comité. Chaque écriture répond { maj, efface } : les lignes changées et celles qui ont disparu.
     liste: (tableau) => insister(() => appeler("GET", tableau === "courriers" ? "/courriers" : `/liste/${tableau}`), 2),
+    /** Le compte, les prix et les règles du comité. « quoi » : regles, compte ou tarifs. Répond les réglages à jour. */
+    reglages: () => insister(() => appeler("GET", "/reglages"), 2),
+    changerReglages: (quoi, valeurs) => appeler("PATCH", `/reglages/${quoi}`, valeurs),
     historique: (references) => appeler("GET", `/historique/${encodeURIComponent(references.join("|"))}`),
     creer: (tableau, valeurs) => appeler("POST", `/${tableau}`, valeurs),
     modifier: (tableau, id, changements) => appeler("PATCH", `/${tableau}/${id}`, changements),

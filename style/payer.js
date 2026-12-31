@@ -4,7 +4,7 @@ import { contenuQr, euros, lireCommunication, montantValable } from "./paiement.
 
 const bloc = document.querySelector(".paiement");
 const $ = (s) => bloc.querySelector(s);
-const { compte, beneficiaire } = bloc.dataset;
+let { compte, beneficiaire } = bloc.dataset;
 let demande = null;
 
 function afficher() {
@@ -14,12 +14,13 @@ function afficher() {
   const reference = lireCommunication(parametres.get("communication"), numero); // sans elle, le message « ouvrez le lien » reste affiché
   const pret = Boolean(reference) && montantValable(montant);
   $(".sans-lien").hidden = pret;
-  $(".a-payer").hidden = !pret;
+  $(".pas-ouvert").hidden = !pret || Boolean(compte);
+  $(".a-payer").hidden = !pret || !compte;
   // Changer de langue garde la demande.
   document.querySelectorAll("a[hreflang]").forEach((a) => (a.hash = location.hash));
   demande = null;
   $(".erreur").textContent = "";
-  if (!pret) return;
+  if (!pret || !compte) return;
   // Le nom et le stand sont facultatifs : un ancien lien donne le même PDF, sans eux.
   const lire = (nom) => (parametres.get(nom) ?? "").slice(0, 170);
   demande = {
@@ -36,9 +37,21 @@ function afficher() {
   const enregistrer = $(".enregistrer-qr");
   enregistrer.href = image;
   enregistrer.download = `paiement-${numero.replace(/[^\p{L}\d_-]+/gu, "-")}.gif`;
-  const valeurs = { demande: numero, montant: euros(montant, document.documentElement.lang), communication: reference };
+  const valeurs = { demande: numero, montant: euros(montant, document.documentElement.lang), communication: reference, compte, beneficiaire };
   for (const [nom, valeur] of Object.entries(valeurs)) $(`[data-valeur="${nom}"]`).textContent = valeur;
 }
+/** Le comité écrit son compte dans « Règles et prix » : on demande toujours le dernier. */
+async function demanderCompte() {
+  if (!bloc.dataset.serveur) return;
+  try {
+    const reponse = await fetch(`${bloc.dataset.serveur}/compte`);
+    if (!reponse.ok) throw new Error(`Erreur ${reponse.status}`);
+    const actuel = await reponse.json();
+    [compte, beneficiaire] = actuel.ouvert ? [actuel.compte, actuel.beneficiaire] : ["", ""];
+  } catch (erreur) { console.error(erreur); compte = ""; } // un ancien compte serait pire que pas de compte
+}
+$(".sans-lien").hidden = location.hash.length > 1; // le temps de la réponse
+await demanderCompte();
 addEventListener("hashchange", afficher);
 afficher();
 
@@ -58,7 +71,7 @@ $("[data-pdf-paiement]").addEventListener("click", async (e) => {
   $(".erreur").textContent = "";
   try {
     const { creerPdfPaiement } = await import("./pdf-paiement.js");
-    const fichier = await creerPdfPaiement({ ...demande, edition }, reglages);
+    const fichier = await creerPdfPaiement({ ...demande, edition }, { ...reglages, compte, beneficiaire });
     const lien = Object.assign(document.createElement("a"), { href: URL.createObjectURL(fichier), download: fichier.name });
     lien.click();
     setTimeout(() => URL.revokeObjectURL(lien.href), 60000);

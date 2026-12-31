@@ -2,7 +2,7 @@
 import { $, bouton, choisirJour, definitions, el, euros, fenetre, jour, jourAn, dans, lien, metres, nommerStatuts, ouvrirFiche, pluriel, rue, titreCircuit, aujourdhui, tableau, ligne } from "./comite-outils.js";
 import { chemin, enCash, maintenant, personne, personnesDe, resteDe } from "./comite-etapes.js";
 import { souhaitDe } from "./comite-demandes.js";
-import { conseilPlace, etatDe, jourAValider, joursPris, refusPlace, totaux } from "./regles.js";
+import { conseilPlace, etatDe, jourAValider, joursPris, nouveauPrix, refusPlace, totaux } from "./regles.js";
 import { communication } from "./paiement.js";
 import { CIRCUITS, choix } from "./tableaux.js";
 
@@ -45,7 +45,7 @@ export function ouvrirReservations(c, page) {
     const choisies = e.ids.map((id) => c.trouver("emplacements", id)).filter(Boolean);
     const refus = choisies.map((p) => refusPlace(r.emplacements.includes(p.id) ? { ...p, statut: "disponible" } : p, e.duree, prises)).filter(Boolean);
     const conseils = [...new Set(choisies.map((p) => conseilPlace(p, e.duree)).filter(Boolean))];
-    const total = totaux(choisies, e.duree, c.reglages.prix, brocanteurDe(r)?.reduction);
+    const total = totaux(choisies, e.duree, brocanteurDe(r)?.reduction);
     const basculer = (p) => { e.ids = e.ids.includes(p.id) ? e.ids.filter((x) => x !== p.id) : [...e.ids, p.id]; c.afficher(); };
     const vus = joursPris(e.duree), ceJour = vus.includes(e.jour) ? e.jour : vus[0];
     /** Pourquoi la place est prise, vu du plan affiché : elle peut être libre ce jour-là et prise l'autre. */
@@ -125,12 +125,13 @@ export function ouvrirReservations(c, page) {
     return boite(0, "Réservation annulée", "Les places sont libres.", bouton("Reprendre cette réservation", (b) => c.agir(b, () => c.serveur.modifier("reservations", r.id, { emplacements: [], statut: "a_placer" }), "Réservation reprise. Choisissez une place."), "clair"));
   }
   function rendre(r) {
-    const b = brocanteurDe(r), d = demandeDe(r), places = c.placesDe(r);
+    const b = brocanteurDe(r), d = demandeDe(r), places = c.placesDe(r), changement = nouveauPrix(r, places, b?.reduction);
     if (choixPlaces.reservation !== r.id && modifie !== r.id) modifie = null;
     return [
       el("header", {}, el("h2", {}, nomDe(r)), el("p", { className: "comite-reference" }, `Référence : ${r.numero}`), el("p", {}, `Édition ${r.edition}. ${STATUTS[r.statut]}.`)),
       r.statut !== "annulee" && chemin(c, personne(c, d, r), true),
       suite(r),
+      changement != null && el("p", { className: "avis" }, `Le tableau Emplacements donne maintenant ${euros(changement)}, et cette réservation est notée ${r.prix == null ? "sans prix" : `à ${euros(r.prix)}`}. `, bouton("Prendre le prix du tableau", (x) => c.agir(x, () => c.serveur.modifier("reservations", r.id, { prix: changement }), "Prix mis à jour."), "lien")),
       places.length > 0 && !aPlacer(r) && tableau(["Place", "Circuit", "Taille"], places.map((p) => ligne(lien(p.numero, `#emplacements/${p.id}`), p.circuit, `${metres(p.longueur)} m sur ${metres(p.profondeur)} m`))),
       definitions([["Brocanteur", b && lien(b.nom_complet, `#brocanteurs/${b.id}`)], ["E-mail", b?.email && lien(b.email, `mailto:${encodeURIComponent(b.email)}`)], ["Téléphone", b?.telephone && lien(b.telephone, `tel:${b.telephone.replace(/[^\d+]/g, "")}`)], ["Demande", d && lien(d.numero, `#demandes/${d.id}`)], ["Marchandises", d?.marchandises], ["Remarques de l'exposant", d?.remarques],
         ["Jours", DUREES[r.duree]], ["Longueur et surface", r.longueur ? `${metres(r.longueur)} m, ${metres(r.surface)} m²` : ""], ["Prix", r.prix != null ? euros(r.prix) : places.length ? "À fixer" : ""], ["Communication du paiement", communication(r)], ["Attribuée le", jourAn(r.confirmee_le)], ["Paiement demandé le", jourAn(r.paiement_demande_le)], ["Commentaires", r.commentaires]]),

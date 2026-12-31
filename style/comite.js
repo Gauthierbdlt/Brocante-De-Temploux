@@ -1,5 +1,5 @@
 // Page comite.html : la connexion, le menu et les données. Chaque partie de la page a son fichier :
-// comite-suivi, comite-demandes, comite-reservations, comite-places, comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles.
+// comite-suivi, comite-demandes, comite-reservations, comite-places, comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles, comite-regles.
 // Les règles (états, priorités, prix, doublons) sont dans regles.js, le même fichier que sur le serveur.
 import { ouvrirBenevoles } from "./comite-benevoles.js";
 import { ouvrirBrocanteurs } from "./comite-brocanteurs.js";
@@ -8,6 +8,7 @@ import { ouvrirEmails } from "./comite-emails.js";
 import { $, $$, el, exporter, fenetre, jourCourt, ligne, moment, pluriel, simple } from "./comite-outils.js";
 import { ouvrirPaiements } from "./comite-paiements.js";
 import { ouvrirPlaces } from "./comite-places.js";
+import { ouvrirRegles } from "./comite-regles.js";
 import { ouvrirReservations } from "./comite-reservations.js";
 import { ouvrirSuivi } from "./comite-suivi.js";
 import { ouvrirExemples } from "./exemples.js";
@@ -17,7 +18,6 @@ import { occupations } from "./regles.js";
 import { ouvrirServeur } from "./reservations-serveur.js";
 
 const { adresse, reglages, edition: courante, samedi } = JSON.parse($("#reglages").textContent);
-if (new URLSearchParams(location.search).has("essai") || !adresse) reglages.paiement.provisoire = false; // rien ne part vraiment
 // « comite.html?essai » montre la page avec des personnes inventées, sans toucher aux vraies données.
 const essai = !adresse || new URLSearchParams(location.search).has("essai");
 const serveur = ouvrirServeur((!essai && adresse) || ouvrirExemples(reglages, courante, samedi));
@@ -36,8 +36,11 @@ function noter({ maj = {}, efface = {} }) {
   }
   for (const [nom, ids] of Object.entries(efface)) donnees[nom] = donnees[nom].filter((l) => !ids.includes(l.id));
 }
+/** Le compte, les prix et les règles, tels qu'ils sont dans Baserow. */
+function noterReglages({ paiement, tarifs, regles }) { Object.assign(reglages.paiement, paiement); Object.assign(c, { tarifs, regles }); }
 async function charger() {
-  const listes = await Promise.all(TABLEAUX.map((t) => serveur.liste(t)));
+  const [actuels, ...listes] = await Promise.all([serveur.reglages(), ...TABLEAUX.map((t) => serveur.liste(t))]);
+  noterReglages(actuels);
   TABLEAUX.forEach((t, i) => { donnees[t] = listes[i]; });
 }
 /** Ce que toutes les parties de la page partagent. */
@@ -72,7 +75,7 @@ const c = {
       return false;
     } finally { b.disabled = false; b.textContent = texte; }
   },
-  noter, dire,
+  noter, noterReglages, charger, dire,
   async exporter(b, ...quoi) {
     erreur.textContent = "";
     b.disabled = true;
@@ -248,7 +251,6 @@ $("[data-activer]").addEventListener("click", () => {
   });
   if (essai) { $(".boutons", f).remove(); $(".erreur", f).textContent = "Dans la version d'essai, il n'y a rien à préparer."; }
 });
-$("[data-regles-ouvre]").addEventListener("click", () => $("[data-regles]").showModal());
 for (const b of $$("[data-ferme]")) b.addEventListener("click", () => b.closest("dialog").close());
 for (const b of $$("[data-actualiser]")) b.addEventListener("click", () => contenu.hidden ? location.reload() : c.agir(b, charger, "À jour."));
 $("[data-quitter]").addEventListener("click", () => quitter());
@@ -278,6 +280,7 @@ vues = {
   paiements: ouvrirPaiements(c, page("paiements")),
   emails: ouvrirEmails(c, page("emails")),
   benevoles: equipe,
+  regles: ouvrirRegles(c, page("regles")),
 };
 
 erreur.textContent = sessionStorage.getItem("comite-message") ?? "";

@@ -14,7 +14,7 @@ Bon à savoir :
 
 - Chaque langue a son texte. Si une traduction manque pour un évènement, une annonce ou un lieu, le site montre le français. Les textes des pages sont séparés : changez les trois.
 - Les photos sont réduites toutes seules. Les fichiers retirés du site restent sur GitHub.
-- Les places se règlent dans la page du comité, sous Emplacements. Le compte en banque est dans `reglages/paiement.yml`. Le texte des e-mails est dans Baserow, tableau « Modèles d'e-mails ».
+- Les places se règlent dans la page du comité, sous Emplacements. Le compte en banque et les prix par m² aussi, sous Règles et prix. Le texte des e-mails est dans Baserow, tableau « Modèles d'e-mails ».
 - La page refuse de publier un lien cassé, une date impossible ou un titre vide, et dit où corriger.
 
 ## Mettre la page en service

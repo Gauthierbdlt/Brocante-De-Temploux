@@ -4,6 +4,7 @@ import { ouvrirRelevePaiements } from "./comite-releve.js";
 import { enCash, enRetard, resteDe } from "./comite-etapes.js";
 import { noterPaiement } from "./comite-reservations.js";
 import { communication } from "./paiement.js";
+import { nouveauPrix } from "./regles.js";
 import { choix } from "./tableaux.js";
 
 export function ouvrirPaiements(c, page) {
@@ -13,7 +14,6 @@ export function ouvrirPaiements(c, page) {
   const versFiche = (r) => lien(nomDe(r), `#reservations/${r.id}`);
 
   const releve = ouvrirRelevePaiements(c, () => afficher());
-  const provisoire = c.reglages.paiement.provisoire;
 
   /** Envoie le même e-mail à plusieurs réservations, une par une. Fermer la fenêtre arrête la suite. */
   function envoyerATous(liste, genre, titre) {
@@ -44,11 +44,14 @@ export function ouvrirPaiements(c, page) {
     d.addEventListener("close", () => { arret = true; });
   }
 
+  const prendre = (liste, b) => c.agir(b, async () => { for (const { r, prix } of liste) c.noter(await c.serveur.modifier("reservations", r.id, { prix })); }, liste.length > 1 ? "Prix mis à jour." : `Prix de ${nomDe(liste[0].r)} mis à jour.`);
   function afficher() {
+    const { provisoire } = c.reglages.paiement;
     const actives = c.donnees.reservations.filter((r) => r.edition === c.edition && r.statut !== "annulee");
     const de = (statut) => actives.filter((r) => r.statut === statut).sort((a, b) => nomDe(a).localeCompare(nomDe(b), "fr"));
     const confirmees = de("confirmee"), attendues = de("a_payer"), payees = de("payee");
     const prets = confirmees.filter((r) => resteDe(r) > 0 && brocanteurDe(r)?.email), sansPrix = confirmees.filter((r) => !(r.prix > 0)), sansMail = confirmees.filter((r) => r.prix > 0 && !brocanteurDe(r)?.email);
+    const changes = confirmees.map((r) => ({ r, prix: nouveauPrix(r, c.placesDe(r), brocanteurDe(r)?.reduction) })).filter((x) => x.prix !== null);
     const retards = attendues.filter((r) => enRetard(r) && brocanteurDe(r)?.email);
     const somme = (liste, quoi) => liste.reduce((t, r) => t + (quoi(r) || 0), 0);
     const chiffre = (t, v) => el("div", {}, el("dt", {}, t), el("dd", {}, v));
@@ -59,7 +62,10 @@ export function ouvrirPaiements(c, page) {
       el("section", {}, el("h3", {}, "1. Envoyer les places et les paiements"),
         el("p", {}, confirmees.length ? `${pluriel(confirmees.length, "place attribuée attend", "réservations attribuées attendent")} l'e-mail avec la place et le paiement. Attribuer une place n'envoie rien : tout part d'ici, quand vous le décidez.` : "Aucune réservation n'attend de demande de paiement."),
         c.reglages.paiement.essai && el("p", { className: "avis" }, "Le compte bancaire du site est un compte d'essai. Mettez le vrai avant d'envoyer."),
-        provisoire && el("p", { className: "avis" }, `Aucune demande de paiement ne peut partir : le compte ${c.reglages.paiement.compte} est provisoire. Il faut d'abord mettre celui de la brocante.`),
+        provisoire && el("p", { className: "avis" }, "Aucune demande de paiement ne peut partir : le compte de la brocante n'est pas encore indiqué. ", lien("L'écrire dans « Règles et prix »", "#regles"), "."),
+        changes.length > 0 && el("div", { className: "avis" }, el("p", {}, `${pluriel(changes.length, "réservation n'a pas", "réservations n'ont pas")} le prix du tableau Emplacements : une place ou un prix a changé depuis, ou le comité a fixé ce prix à la main.`),
+          el("ul", { className: "comite-documents" }, changes.map(({ r, prix }) => el("li", {}, versFiche(r), ` ${r.prix == null ? "sans prix" : euros(r.prix)}, tableau : ${euros(prix)} `, bouton("Prendre le prix du tableau", (b) => prendre([{ r, prix }], b), "lien")))),
+          changes.length > 1 && el("p", {}, bouton(`Prendre le prix du tableau pour les ${changes.length}`, (b) => { if (confirm(`Changer le prix de ${changes.length} réservations ? Les prix fixés à la main sont remplacés aussi.`)) prendre(changes, b); }, "clair"))),
         !provisoire && prets.length > 0 && el("p", { className: "boutons" }, bouton(`Envoyer ${pluriel(prets.length, "e-mail")}`, () => envoyerATous(prets, "paiement", "Envoyer les places et les paiements"))),
         sansPrix.length > 0 && el("div", {}, el("p", { className: "comite-souci" }, "Prix à fixer avant l'envoi"), el("ul", { className: "comite-documents" }, sansPrix.map((r) => el("li", {}, versFiche(r))))),
         sansMail.length > 0 && el("div", {}, el("p", { className: "comite-souci" }, "Sans adresse e-mail : à prévenir par téléphone ou par courrier"), el("ul", { className: "comite-documents" }, sansMail.map((r) => el("li", {}, versFiche(r), ` ${euros(r.prix)}`))))),
