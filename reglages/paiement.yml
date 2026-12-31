@@ -4,22 +4,11 @@
 compte: BE83 0636 9246 1615
 beneficiaire: Brocante Temploux ASBL
 
-# L'e-mail qui demande le paiement. Son habillage est dans modeles/mail-paiement.njk.
-# Entre accolades : {prenom}, {numero}, {montant}, {compte}, {beneficiaire} et {communication}.
+# Les textes des e-mails se changent dans Baserow, tableau « Modèles d'e-mails ».
 message:
-  objet: { fr: "Votre stand à la Brocante de Temploux : paiement, demande {numero}", en: "Your stand at the Temploux Flea Market: payment, request {numero}", nl: "Uw standplaats op de Brocante de Temploux: betaling, aanvraag {numero}" }
-  titre: { fr: Votre stand est accepté, en: Your stand has been accepted, nl: Uw standplaats is aanvaard }
-  bonjour: { fr: "Bonjour {prenom},", en: "Hello {prenom},", nl: "Hallo {prenom}," }
-  intro:
-    fr: "Votre demande {numero} est acceptée. Pour réserver votre place, il reste à payer {montant}. La demande de paiement est en pièce jointe."
-    en: "Your request {numero} has been accepted. To book your place, please pay {montant}. The payment request is attached."
-    nl: "Uw aanvraag {numero} is aanvaard. Om uw plaats te reserveren, betaalt u nog {montant}. Het betalingsverzoek vindt u in de bijlage."
-  bouton: { fr: Payer avec un QR code, en: Pay with a QR code, nl: Betalen met een QR-code }
-  virement: { fr: "Ou faites un virement avec ces données :", en: "Or make a bank transfer with these details:", nl: "Of schrijf over met deze gegevens:" }
   recopier: { fr: "Recopiez bien la communication : elle nous permet de retrouver votre paiement.", en: "Please copy the reference exactly: it lets us find your payment.", nl: "Neem de mededeling precies over: zo vinden wij uw betaling terug." }
-  fin: { fr: "Bien à vous,", en: "Kind regards,", nl: "Met vriendelijke groeten," }
 
-# Le PDF joint à l'e-mail. Ce n'est pas une facture : il n'a ni numéro de facture ni TVA.
+# Le PDF que l'exposant télécharge sur la page de paiement. Ce n'est pas une facture : il n'a ni numéro de facture ni TVA.
 document:
   titre: { fr: Demande de paiement, en: Payment request, nl: Betalingsverzoek }
   fichier: { fr: demande-de-paiement, en: payment-request, nl: betalingsverzoek }

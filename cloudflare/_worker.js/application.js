@@ -1,0 +1,416 @@
+// L'application du comité : reçoit les demandes de stand, suit les réservations, les places et les brocanteurs.
+// Les adresses et les réponses sont décrites dans RESERVATIONS.md. Rien ici ne connaît Baserow ni l'hébergeur : « base » vient
+// de base.js, ou de style/exemples.js pour la page d'essai.
+import { ouvrirCourrier } from "./courrier.js";
+import { lireListeOfficielle } from "./liste-places.js";
+import { montantValable } from "./paiement.js";
+import { CHAMPS_PROFIL, occupations, refusPlace, semblables, totaux } from "./regles.js";
+import { Refus } from "./refus.js";
+import { choix as titres } from "./tableaux.js";
+
+const CORPS_MAX = 2_000_000;
+const DELAI_CORRECTION = 24 * 3600 * 1000;
+const DEMANDES_PAR_JOUR = 400; // au-delà, c'est sans doute un robot
+
+// ---------- Ce que chaque champ accepte ----------
+const refuser = (nom) => { throw new Refus(400, `Réponse incorrecte : ${nom}`); };
+const texte = (maximum, obligatoire = false) => (v, nom) => {
+  const t = String(v ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim();
+  return t.length > maximum || (obligatoire && !t) ? refuser(nom) : t;
+};
+const choix = (...possibles) => (v, nom) => possibles.includes(v) ? v : refuser(nom);
+const parmi = (tableau, champ, vide = false) => choix(...Object.keys(titres(tableau, champ)), ...(vide ? [""] : []));
+const nombre = (minimum, maximum) => (v, nom) => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+  return n >= minimum && n <= maximum ? n : refuser(nom);
+};
+const vide = (regle, sinon = null) => (v, nom) => v === null || v === undefined || v === "" ? sinon : regle(v, nom);
+const entier = (minimum, maximum) => (v, nom) => { const n = nombre(minimum, maximum)(v, nom); return Number.isInteger(n) ? n : refuser(nom); };
+const booleen = (v, nom) => typeof v === "boolean" ? v : refuser(nom);
+const email = (v, nom) => {
+  const t = String(v ?? "").trim();
+  return t.length <= 200 && /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(t) ? t : refuser(nom);
+};
+const date = (v, nom) => {
+  const t = String(v);
+  return /^20\d\d-\d\d-\d\d$/.test(t) && new Date(`${t}T00:00:00Z`).toJSON()?.startsWith(t) ? t : refuser(nom);
+};
+const heure = (v, nom) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : refuser(nom);
+const id = (v, nom = "identifiant") => Number.isInteger(v) && v > 0 ? v : refuser(nom);
+const ids = (maximum) => (v, nom) => Array.isArray(v) && v.length <= maximum ? [...new Set(v.map((x) => id(x, nom)))] : refuser(nom);
+const lienWeb = (v, nom) => { const t = texte(300)(v, nom); return !t || /^https:\/\//.test(t) ? t : refuser(nom); };
+
+const PERSONNE = {
+  nom: texte(80, true), prenom: texte(80, true), rue: texte(120, true), numero_maison: texte(20, true), code_postal: texte(12, true), localite: texte(80, true),
+  email, telephone: texte(30, true), societe: texte(120), tva: texte(30),
+};
+const SOUHAIT = {
+  marchandises: texte(1000, true), present: booleen, meme_place: booleen, places_precedentes: texte(200), changer_taille: booleen, circuit: texte(80),
+  longueur: vide(nombre(1, 200)), profondeur: vide(nombre(0.5, 10)), duree: parmi("demandes", "duree"), remarques: texte(1000),
+};
+const DEMANDE = { edition: entier(2026, 2100), langue: choix("fr", "en", "nl"), ...PERSONNE, ...SOUHAIT };
+// À une permanence, une personne peut ne pas avoir d'e-mail, ou ne pas connaître tous les détails.
+const PERSONNE_COMITE = {
+  ...PERSONNE, prenom: texte(80), rue: texte(120), numero_maison: texte(20), code_postal: texte(12), localite: texte(80), telephone: texte(30), email: vide(email, ""),
+  pays: parmi("brocanteurs", "pays", true), riverain: booleen, langue: choix("fr", "en", "nl"),
+};
+const TABLEAUX_COMITE = {
+  demandes: { ...PERSONNE_COMITE, ...SOUHAIT, marchandises: texte(1000), edition: entier(2026, 2100), note: texte(2000), statut: parmi("demandes", "statut") },
+  brocanteurs: { ...PERSONNE_COMITE, reduction: vide(nombre(0, 100)), remarques: texte(2000) },
+  emplacements: {
+    numero: texte(20, true), circuit: parmi("emplacements", "circuit"), longueur: nombre(0, 99), profondeur: nombre(0, 99), adresse: texte(200),
+    statut: parmi("emplacements", "statut"), jours: parmi("emplacements", "jours"), cote: parmi("emplacements", "cote", true), remarques: texte(2000), carte: lienWeb,
+  },
+  reservations: {
+    emplacements: ids(60), duree: parmi("reservations", "duree"), prix: vide(nombre(0, 99999.99)), statut: parmi("reservations", "statut"),
+    montant_paye: vide(nombre(0, 99999.99)), paye_le: vide(date), commentaires: texte(2000),
+  },
+  benevoles: {
+    prenom: texte(80), nom: texte(80, true), email: vide(email, ""), gsm: texte(30), disponible: parmi("benevoles", "disponible", true),
+    statut: parmi("benevoles", "statut"), souhait: texte(500), note: texte(1000),
+  },
+  taches: {
+    titre: texte(100, true), jour: vide(date), debut: vide(heure, ""), fin: vide(heure, ""), lieu: texte(100), besoin: entier(1, 200), responsable: texte(100),
+    detail: texte(1000), inscrits: ids(200),
+  },
+};
+const LISTES = ["emplacements", "brocanteurs", "demandes", "reservations", "benevoles", "taches"];
+const NOMS = { emplacements: "Emplacement", brocanteurs: "Brocanteur", demandes: "Demande", reservations: "Réservation", benevoles: "Bénévole", taches: "Tâche" };
+const lire = (regles, corps) => Object.fromEntries(Object.entries(regles).map(([nom, regle]) => [nom, regle(corps[nom], nom)]));
+const lirePresents = (regles, corps) => Object.fromEntries(Object.entries(corps).map(([nom, v]) => [nom, Object.hasOwn(regles, nom) ? regles[nom](v, nom) : refuser(nom)]));
+
+// ---------- Outils ----------
+const ENTETES = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE",
+  "Cache-Control": "no-store",
+};
+export const repondre = (corps, status = 200) => Response.json(corps, { status, headers: ENTETES });
+async function empreinte(t) {
+  const octets = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+  return [...octets].map((o) => o.toString(16).padStart(2, "0")).join("");
+}
+export async function lireCorps(req) {
+  const brut = await req.text();
+  if (brut.length > CORPS_MAX) throw new Refus(413, "Envoi trop lourd");
+  try {
+    const corps = JSON.parse(brut);
+    if (corps && typeof corps === "object" && !Array.isArray(corps)) return corps;
+  } catch { /* réponse ci-dessous */ }
+  throw new Refus(400, "Envoi illisible");
+}
+// La page de l'exposant garde un secret : lui seul peut corriger sa demande.
+async function lireReference(corps) {
+  if (typeof corps.reference !== "string" || !/^[\w-]{32,64}$/.test(corps.reference)) throw new Refus(400, "Référence absente");
+  return await empreinte(corps.reference);
+}
+const aujourdhui = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date());
+const trouvee = (ligne, nom) => { if (!ligne) throw new Refus(404, `${NOMS[nom] ?? "Ligne"} introuvable. Actualisez la page`); return ligne; };
+/** Les réponses qui n'ont plus de sens sont vidées : un nouvel exposant n'a pas d'ancienne place. */
+function ranger(d) {
+  const meme = d.present && d.meme_place, change = !meme || d.changer_taille;
+  return { ...d, meme_place: meme, places_precedentes: d.present ? d.places_precedentes : "", changer_taille: meme && d.changer_taille,
+    circuit: change ? d.circuit : "", longueur: change ? d.longueur : null, profondeur: change ? d.profondeur : null };
+}
+
+/** « reglages » vient de reglages.js, fabriqué à la publication à partir de reglages/*.yml. */
+export function ouvrirApplication({ base, reglages }) {
+  const courrier = ouvrirCourrier(reglages);
+
+  const cacher = ({ reference, ...ligne }) => ligne;
+  const lister = async (nom) => (await base.lister(nom)).map(cacher);
+  /** Une phrase dans l'historique. Une panne ici ne bloque pas le travail. */
+  const noter = (quoi, qui, numero = "") => base.creer("historique", { quoi: quoi.slice(0, 250), qui, numero, quand: new Date().toISOString() }).catch((e) => console.error(e));
+
+  async function limiter(req, quoi, maximum) {
+    const ip = req.headers.get("CF-Connecting-IP") ?? req.headers.get("X-Forwarded-For") ?? "";
+    if (!await base.sousLaLimite(`${quoi}:${await empreinte(ip)}`, maximum)) throw new Refus(429, "Trop d'essais, réessayez dans une heure");
+  }
+  /** Ajoute l'e-mail à la liste que Baserow envoie. */
+  async function poster(genre, contexte) {
+    const mail = courrier.composer(genre, await base.lister("modeles"), contexte);
+    if (!mail.a) throw new Refus(409, "Cette personne n'a pas d'adresse e-mail");
+    await base.creer("courriers", { ...mail, genre, numero: (contexte.reservation ?? contexte.demande).numero, statut: "a_envoyer", cree_le: new Date().toISOString() });
+  }
+
+  // ---------- Exposants ----------
+  // Le numéro : 261227-001, la date de la demande puis l'ordre du jour. Baserow refuse deux fois le même.
+  async function creerDemande(demande) {
+    const jour = aujourdhui().slice(2).replaceAll("-", "");
+    for (let essai = 0; essai < 10; essai++) {
+      const ordre = Number((await base.derniere("demandes", "numero", `${jour}-`))?.split("-")[1] ?? 0) + 1;
+      if (ordre > DEMANDES_PAR_JOUR) throw new Refus(429, "Trop de demandes aujourd'hui, réessayez demain");
+      try {
+        return await base.creer("demandes", { ...demande, numero: `${jour}-${String(ordre).padStart(3, "0")}`, statut: "nouvelle", recue_le: new Date().toISOString() });
+      } catch (e) {
+        if (e.code !== 409) throw e; // une autre demande vient de prendre ce numéro, ou la même page a envoyé deux fois
+        const deja = demande.reference && await base.trouver("demandes", "reference", demande.reference);
+        if (deja) return deja;
+      }
+    }
+    throw new Error("Aucun numéro libre");
+  }
+  async function recevoir(req) {
+    await limiter(req, "demande", 20);
+    const corps = await lireCorps(req);
+    const reference = await lireReference(corps);
+    if (corps.engagement !== true) throw new Refus(400, "Il faut accepter le règlement de la brocante");
+    const demande = ranger(lire(DEMANDE, corps));
+    // Un habitant de Temploux passe en premier. Le comité peut corriger.
+    demande.riverain = demande.code_postal.replace(/\D/g, "") === "5020" && /temploux/i.test(demande.localite);
+    demande.pays = /^\d{4}$/.test(demande.code_postal) && demande.langue === "fr" ? "Belgique" : "";
+
+    // Même page, réponses corrigées : la demande garde son numéro tant que le comité ne l'a pas traitée.
+    const deja = await base.trouver("demandes", "reference", reference);
+    if (deja && (deja.statut !== "nouvelle" || Date.now() - Date.parse(deja.recue_le) > DELAI_CORRECTION)) throw new Refus(409, "Cette demande est déjà en traitement");
+    const faite = deja ? await base.modifier("demandes", deja.id, demande) : await creerDemande({ ...demande, reference, origine: "site" });
+    // Si un e-mail ne part pas, la demande est quand même enregistrée.
+    const envois = await Promise.allSettled([poster("demande_recue", { demande: faite }), poster("nouvelle_demande", { demande: faite })]);
+    for (const e of envois) if (e.reason) console.error(e.reason);
+    return repondre({ numero: faite.numero, confirmation: envois[0].status === "fulfilled" }, deja ? 200 : 201);
+  }
+  async function inscrireBenevole(req) {
+    await limiter(req, "benevole", 10);
+    const corps = await lireCorps(req), regles = TABLEAUX_COMITE.benevoles;
+    const reference = await lireReference(corps);
+    const benevole = { prenom: "", ...lire({ nom: regles.nom, email, gsm: regles.gsm, disponible: regles.disponible, souhait: regles.souhait }, corps), statut: "nouveau" };
+    const deja = await base.trouver("benevoles", "reference", reference);
+    if (!deja) await base.creer("benevoles", { ...benevole, reference });
+    return repondre({ recu: true }, 201);
+  }
+
+  // ---------- Comité : une demande devient une réservation ----------
+  async function traiter(corps, demande, qui) {
+    if (await base.trouver("reservations", "numero", demande.numero)) throw new Refus(409, "Cette demande a déjà une réservation. Actualisez la page");
+    const maintenant = new Date().toISOString();
+    let brocanteur;
+    if (corps.brocanteur) {
+      brocanteur = trouvee(await base.lire("brocanteurs", id(corps.brocanteur)), "brocanteurs");
+      // Le comité a coché les données à mettre à jour.
+      const champs = (Array.isArray(corps.champs) ? corps.champs : []).filter((c) => Object.hasOwn(CHAMPS_PROFIL, c) && demande[c]);
+      const changements = Object.fromEntries(champs.map((c) => [c, demande[c]]));
+      if (demande.riverain && !brocanteur.riverain) changements.riverain = true;
+      if (Object.keys(changements).length) brocanteur = await base.modifier("brocanteurs", brocanteur.id, profil({ ...brocanteur, ...changements }, changements, maintenant));
+    } else {
+      const doubles = semblables({ ...demande, id: undefined }, await base.lister("brocanteurs")).filter((x) => x.sur);
+      if (doubles.length && corps.malgre_doublon !== true) throw new Refus(409, `Cette personne a sans doute déjà un profil : ${doubles[0].brocanteur.nom_complet}`);
+      const champs = Object.fromEntries([...Object.keys(CHAMPS_PROFIL), "riverain", "langue"].map((c) => [c, demande[c]]));
+      brocanteur = await base.creer("brocanteurs", { ...profil(champs, champs, maintenant), cree_le: maintenant });
+    }
+    const reservation = await base.creer("reservations", {
+      numero: demande.numero, statut: "a_placer", edition: demande.edition, brocanteur: [brocanteur.id], demande: [demande.id], emplacements: [], duree: demande.duree || "deux_jours", creee_le: maintenant,
+    });
+    const faite = await base.modifier("demandes", demande.id, { statut: "en_cours" });
+    await noter(`Demande traitée, profil ${corps.brocanteur ? "existant" : "créé"} : ${brocanteur.nom_complet}`, qui, demande.numero);
+    return { maj: { brocanteurs: [brocanteur], reservations: [reservation], demandes: [cacher(faite)] } };
+  }
+  /** Le nom complet se tient à jour tout seul : c'est lui que Baserow montre dans les liens. */
+  const profil = (entier, changements, maintenant) => ({ ...changements, nom_complet: `${entier.nom} ${entier.prenom}`.trim(), modifie_le: maintenant });
+
+  // ---------- Comité : la réservation ----------
+  async function changerReservation(r, changements, qui) {
+    const brocanteur = r.brocanteur[0] ? await base.lire("brocanteurs", r.brocanteur[0]) : null;
+    const finale = { ...r, ...changements };
+    if (changements.emplacements || changements.duree || (r.statut === "annulee" && changements.statut)) {
+      const [places, reservations] = await Promise.all([base.lister("emplacements"), base.lister("reservations")]);
+      const prises = occupations(reservations, r.edition, r.id);
+      const siennes = finale.emplacements.map((p) => places.find((x) => x.id === p));
+      if (finale.statut !== "annulee") {
+        // Une place déjà donnée peut être devenue « pas disponible » : seules les nouvelles sont refusées pour cela.
+        const refus = siennes.map((p) => refusPlace(p && r.emplacements.includes(p.id) ? { ...p, statut: "disponible" } : p, finale.duree, prises)).find(Boolean);
+        if (refus) throw new Refus(409, refus);
+      }
+      const calcul = totaux(siennes.filter(Boolean), finale.duree, reglages.prix, brocanteur?.reduction);
+      Object.assign(changements, { longueur: calcul.longueur, surface: calcul.surface, ...(!Object.hasOwn(changements, "prix") && { prix: calcul.prix }) });
+      // Sans place, la réservation revient au début.
+      if (!finale.emplacements.length && !["annulee", "a_placer"].includes(finale.statut)) changements.statut = "a_placer";
+    }
+    if (Object.hasOwn(changements, "montant_paye") && !changements.statut) {
+      const prix = Object.hasOwn(changements, "prix") ? changements.prix : r.prix;
+      if (changements.montant_paye > 0 && changements.montant_paye >= prix) changements.statut = "payee";
+      else if (r.statut === "payee") changements.statut = r.paiement_demande_le ? "a_payer" : "confirmee";
+    }
+    const statut = changements.statut;
+    if (statut && !["a_placer", "annulee"].includes(statut) && !finale.emplacements.length) throw new Refus(409, "Choisissez d'abord une place");
+    if (statut === "confirmee" && !r.confirmee_le) changements.confirmee_le = aujourdhui();
+    const faite = await base.modifier("reservations", r.id, changements);
+    const maj = { reservations: [faite] };
+    // La demande est traitée dès que la place est confirmée, et revient en traitement si on recommence.
+    const suite = { a_placer: "en_cours", proposee: "en_cours", confirmee: "traitee", a_payer: "traitee", payee: "traitee", annulee: "traitee" }[statut];
+    if (suite && r.demande[0]) {
+      const demande = await base.modifier("demandes", r.demande[0], { statut: suite });
+      if (demande) maj.demandes = [cacher(demande)];
+    }
+    const quoi = [
+      changements.emplacements && (changements.emplacements.length ? `${changements.emplacements.length} place(s) donnée(s)` : "Places retirées"),
+      statut && `Statut : ${titres("reservations", "statut")[statut]}`, changements.montant_paye != null && `Payé : ${changements.montant_paye} €`,
+      Object.hasOwn(changements, "prix") && !changements.emplacements && `Prix : ${changements.prix ?? "à fixer"}`,
+    ].filter(Boolean);
+    if (quoi.length) await noter(quoi.join(", "), qui, r.numero);
+    return { maj };
+  }
+
+  // Les e-mails d'une réservation, et le statut qu'ils donnent.
+  const APRES = {
+    proposition: { statut: "proposee", depuis: ["a_placer", "proposee"] }, confirmation: { statut: "confirmee", depuis: ["a_placer", "proposee", "confirmee"] },
+    paiement: { statut: "a_payer", depuis: ["confirmee", "a_payer"] }, rappel: { statut: "a_payer", depuis: ["a_payer"] }, paiement_recu: { statut: "payee", depuis: ["payee"] },
+  };
+  async function ecrire(corps, r, qui) {
+    const genre = choix(...Object.keys(APRES))(corps.genre, "e-mail"), { statut, depuis } = APRES[genre];
+    if (!depuis.includes(r.statut)) throw new Refus(409, `Cet e-mail ne convient pas à une réservation « ${titres("reservations", "statut")[r.statut]} »`);
+    if (!r.emplacements.length) throw new Refus(409, "Choisissez d'abord une place");
+    const demandeDate = ["proposition", "paiement", "rappel"].includes(genre);
+    const limite = demandeDate ? date(corps.date, "date limite") : "";
+    if (demandeDate && limite < aujourdhui()) throw new Refus(400, "La date limite est déjà passée");
+    if (["paiement", "rappel"].includes(genre) && !montantValable((r.prix ?? 0) - (r.montant_paye || 0))) throw new Refus(409, "Il n'y a pas de montant à payer");
+    const [brocanteur, places] = await Promise.all([base.lire("brocanteurs", r.brocanteur[0]), r.emplacements.length > 8 ? base.lister("emplacements") : Promise.all(r.emplacements.map((p) => base.lire("emplacements", p)))]);
+    const contexte = { reservation: r, brocanteur: trouvee(brocanteur, "brocanteurs"), places: r.emplacements.map((p) => places.find((x) => x?.id === p)).filter(Boolean), date: limite };
+    if (corps.apercu === true) return courrier.composer(genre, await base.lister("modeles"), contexte);
+    await poster(genre, contexte);
+    const { maj } = await changerReservation(r, {
+      statut, ...(limite && { reponse_avant: limite }), ...(genre === "proposition" && { proposee_le: aujourdhui() }), ...(genre === "paiement" && { paiement_demande_le: aujourdhui() }),
+    }, qui);
+    await noter(`E-mail : ${genre.replace("_", " ")}`, qui, r.numero);
+    return { maj };
+  }
+  async function refuserDemande(corps, d, qui) {
+    if (corps.apercu === true) return courrier.composer("refus", await base.lister("modeles"), { demande: d });
+    if (d.statut !== "nouvelle") throw new Refus(409, "Cette demande est déjà en traitement");
+    if (corps.sans_mail !== true) await poster("refus", { demande: d });
+    const faite = await base.modifier("demandes", d.id, { statut: "refusee" });
+    await noter("Demande refusée", qui, d.numero);
+    return { maj: { demandes: [cacher(faite)] } };
+  }
+
+  // ---------- Comité : les fiches ----------
+  async function creer(nom, corps, qui) {
+    const valeurs = lire(TABLEAUX_COMITE[nom], { ...(nom === "demandes" && { statut: "nouvelle", note: "" }), ...corps });
+    const maintenant = new Date().toISOString();
+    if (nom === "demandes") {
+      const demande = await creerDemande({ ...ranger(valeurs), origine: "permanence" });
+      if (demande.email && corps.prevenir === true) await poster("demande_recue", { demande });
+      await noter("Demande ajoutée par le comité", qui, demande.numero);
+      return { maj: { demandes: [cacher(demande)] } };
+    }
+    if (nom === "brocanteurs") {
+      const doubles = semblables({ ...valeurs, id: undefined }, await base.lister("brocanteurs")).filter((x) => x.sur);
+      if (doubles.length && corps.malgre_doublon !== true) throw new Refus(409, `Cette personne a sans doute déjà un profil : ${doubles[0].brocanteur.nom_complet}`);
+      Object.assign(valeurs, profil(valeurs, valeurs, maintenant), { cree_le: maintenant });
+    }
+    const ligne = await base.creer(nom, valeurs);
+    await noter(`${NOMS[nom]} ajouté : ${valeurs.numero ?? valeurs.nom_complet ?? valeurs.titre ?? valeurs.nom}`, qui);
+    return { maj: { [nom]: [cacher(ligne)] } };
+  }
+  async function modifier(nom, ligne, corps, qui) {
+    const changements = lirePresents(TABLEAUX_COMITE[nom], corps);
+    if (!Object.keys(changements).length) throw new Refus(400, "Rien à modifier");
+    if (nom === "reservations") return await changerReservation(ligne, changements, qui);
+    if (nom === "brocanteurs") Object.assign(changements, profil({ ...ligne, ...changements }, changements, new Date().toISOString()));
+    if (nom === "demandes") {
+      const { numero, ...rangee } = ranger({ ...ligne, ...changements });
+      for (const champ of Object.keys(SOUHAIT)) if (rangee[champ] !== ligne[champ]) changements[champ] = rangee[champ];
+    }
+    const faite = trouvee(await base.modifier(nom, ligne.id, changements), nom);
+    if (nom !== "taches" && nom !== "benevoles") {
+      const quoi = Object.keys(changements).filter((c) => !["nom_complet", "modifie_le"].includes(c) && String(changements[c] ?? "") !== String(ligne[c] ?? "")).map((c) => `${c} : ${String(ligne[c] || "vide").slice(0, 60)} → ${String(changements[c] || "vide").slice(0, 60)}`);
+      if (quoi.length) await noter(`${NOMS[nom]} modifié. ${quoi.join(" ; ")}`, qui, ligne.numero ?? `profil ${ligne.id}`);
+    }
+    return { maj: { [nom]: [cacher(faite)] } };
+  }
+  async function supprimer(nom, ligne, qui) {
+    const maj = {};
+    if (nom === "reservations" && ligne.montant_paye > 0) throw new Refus(409, "Cette réservation contient un paiement. Annulez-la plutôt");
+    if (["demandes", "brocanteurs", "emplacements"].includes(nom)) {
+      const champ = { demandes: "demande", brocanteurs: "brocanteur", emplacements: "emplacements" }[nom];
+      const liees = (await base.lister("reservations")).filter((r) => r[champ].includes(ligne.id));
+      if (liees.length) throw new Refus(409, `Impossible : ${liees.length > 1 ? `${liees.length} réservations utilisent` : `la réservation ${liees[0].numero} utilise`} cette fiche`);
+    }
+    await base.supprimer(nom, ligne.id);
+    if (nom === "reservations" && ligne.demande[0]) {
+      const demande = await base.modifier("demandes", ligne.demande[0], { statut: "nouvelle" });
+      if (demande) maj.demandes = [cacher(demande)];
+    }
+    if (nom === "benevoles") maj.taches = (await base.lister("taches")).map((t) => ({ ...t, inscrits: t.inscrits.filter((b) => b !== ligne.id) }));
+    await noter(`${NOMS[nom]} effacé : ${ligne.numero ?? ligne.nom_complet ?? ligne.titre ?? ligne.nom}`, qui, ligne.numero ?? "");
+    return { maj, efface: { [nom]: [ligne.id] } };
+  }
+  /** Deux profils de la même personne : les réservations passent au premier, le second disparaît. */
+  async function fusionner(corps, garde, qui) {
+    const autre = trouvee(await base.lire("brocanteurs", id(corps.avec)), "brocanteurs");
+    if (autre.id === garde.id) throw new Refus(400, "C'est le même profil");
+    const siennes = (await base.lister("reservations")).filter((r) => r.brocanteur.includes(autre.id)).map((r) => ({ id: r.id, brocanteur: [garde.id] }));
+    if (siennes.length) await base.enregistrer("reservations", siennes);
+    const manque = Object.fromEntries([...Object.keys(CHAMPS_PROFIL), "reduction"].filter((c) => !garde[c] && autre[c]).map((c) => [c, autre[c]]));
+    if (autre.remarques) manque.remarques = [garde.remarques, autre.remarques].filter(Boolean).join("\n");
+    const faite = await base.modifier("brocanteurs", garde.id, profil({ ...garde, ...manque }, manque, new Date().toISOString()));
+    await base.supprimer("brocanteurs", autre.id);
+    await noter(`Profils réunis : ${autre.nom_complet} dans ${garde.nom_complet}`, qui, `profil ${garde.id}`);
+    return { maj: { brocanteurs: [faite], reservations: (await base.lister("reservations")).filter((r) => r.brocanteur.includes(garde.id)) }, efface: { brocanteurs: [autre.id] } };
+  }
+  /** La liste officielle des places. Une place connue est mise à jour, une nouvelle est ajoutée, rien n'est effacé. */
+  async function importer(corps, qui) {
+    if (typeof corps.texte !== "string" || !corps.texte.trim()) throw new Refus(400, "Fichier vide");
+    const { places, remarques } = lireListeOfficielle(corps.texte);
+    const connues = new Map((await base.lister("emplacements")).map((p) => [p.numero, p]));
+    // Une adresse ou un lien ajoutés par le comité restent si le fichier n'en donne pas.
+    const lignes = places.map((p) => {
+      const deja = connues.get(p.numero);
+      return deja ? { ...p, id: deja.id, adresse: p.adresse || deja.adresse, carte: p.carte || deja.carte, cote: p.cote || deja.cote } : p;
+    }).filter((p) => !p.id || Object.entries(p).some(([c, v]) => (v ?? "") !== (connues.get(p.numero)[c] ?? "")));
+    const bilan = { nouvelles: lignes.filter((l) => !l.id).length, modifiees: lignes.filter((l) => l.id).length, total: places.length, remarques };
+    if (corps.apercu === true) return bilan;
+    await base.enregistrer("emplacements", lignes);
+    await noter(`Liste des places importée : ${bilan.nouvelles} ajoutées, ${bilan.modifiees} modifiées`, qui);
+    return { ...bilan, liste: await base.lister("emplacements") };
+  }
+
+  return async function router(req, chemin) {
+    const [, quoi, numero, action] = chemin.split("/");
+    const appel = `${req.method} ${quoi}`;
+    if (!numero) {
+      if (appel === "POST demandes" && !req.headers.get("authorization")) return await recevoir(req);
+      if (appel === "POST benevoles" && !req.headers.get("authorization")) return await inscrireBenevole(req);
+      if (appel === "GET acces") return repondre({ prete: await base.prete() });
+      if (appel === "POST connexion") {
+        await limiter(req, "connexion", 20);
+        const corps = await lireCorps(req);
+        return repondre({ jeton: await base.connecter(String(corps.email ?? ""), String(corps.mot_de_passe ?? "")) });
+      }
+    }
+
+    // À partir d'ici, réservé au comité.
+    const qui = await base.jetonValable(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "");
+    if (!qui) throw new Refus(401, "Connectez-vous");
+    if (appel === "GET liste" && LISTES.includes(numero)) return repondre(await lister(numero));
+    if (appel === "GET historique" && numero) return repondre((await base.lister("historique")).filter((h) => h.numero === decodeURIComponent(numero)).reverse());
+    if (appel === "GET courriers") return repondre((await base.lister("courriers")).slice(-300).map(({ message, ...c }) => c));
+    if (appel === "POST courriers" && /^\d{1,12}$/.test(numero ?? "") && action === "renvoyer") {
+      const { message, ...c } = trouvee(await base.modifier("courriers", Number(numero), { statut: "a_envoyer" }), "courriers");
+      return repondre({ maj: { courriers: [c] } });
+    }
+    if (appel === "POST import") return repondre(await importer(await lireCorps(req), qui));
+    if (!Object.hasOwn(TABLEAUX_COMITE, quoi)) throw new Refus(404, "Adresse inconnue");
+    if (!numero && req.method === "POST") return repondre(await creer(quoi, await lireCorps(req), qui), 201);
+    if (!/^\d{1,12}$/.test(numero ?? "")) throw new Refus(404, "Adresse inconnue");
+    const ligne = trouvee(await base.lire(quoi, Number(numero)), quoi);
+    const faire = { "demandes traiter": traiter, "demandes refuser": refuserDemande, "reservations courrier": ecrire, "brocanteurs fusionner": fusionner }[`${quoi} ${action}`];
+    if (req.method === "POST" && faire) return repondre(await faire(await lireCorps(req), ligne, qui));
+    if (action) throw new Refus(404, "Adresse inconnue");
+    if (req.method === "PATCH") return repondre(await modifier(quoi, ligne, await lireCorps(req), qui));
+    if (req.method === "DELETE") return repondre(await supprimer(quoi, ligne, qui));
+    throw new Refus(404, "Adresse inconnue");
+  };
+}
+
+/** Répond toujours en JSON, avec un message lisible en cas de refus. */
+export async function repondreAvec(req, ouvrir) {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: ENTETES });
+  try {
+    return await ouvrir();
+  } catch (erreur) {
+    if (erreur instanceof Refus) return repondre({ erreur: erreur.message }, erreur.code);
+    console.error(erreur);
+    return repondre({ erreur: "Le serveur a rencontré un problème" }, 500);
+  }
+}

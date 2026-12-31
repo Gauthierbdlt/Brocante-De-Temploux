@@ -1,47 +1,41 @@
 {% set f = formulaires[formulaire] %}{% set adresse = site.adresse_reservation if f.vers == "reservations" else site.adresse_general %}
-{% if f.pdf and site.mode_projet and reservations.serveur %}<p class="avis avis-test">{{ textes.demande_test | tr(lang) }} <a href="{{ site.site_officiel }}">temploux.be/brocante</a></p>{% endif %}
-<form class="formulaire" data-email="{{ adresse }}" data-mail="{{ f | modeleMail(lang, edition, textes) | json }}" data-erreur="{{ textes.erreur_champ | tr(lang) }}" data-erreur-email="{{ textes.erreur_email | tr(lang) }}" action="mailto:{{ adresse }}" method="post" enctype="text/plain" novalidate{% if f.depot and reservations.serveur %} data-depot="{{ f.depot }}" data-serveur="{{ reservations.serveur }}"{% endif %}{% if f.pdf %} data-pdf="{{ formulaire_pdf[lang] | json }}" data-annee="{{ edition.samedi | iso | truncate(4, true, '') }}" data-serveur="{{ reservations.serveur }}"{% endif %}>
+{% set depot = f.depot if reservations.serveur else "" %}{% set demande = depot == "demande" %}
+{% if demande and site.mode_projet %}<p class="avis avis-test">{{ textes.demande_test | tr(lang) }} <a href="{{ site.site_officiel }}">temploux.be/brocante</a></p>{% endif %}
+<form class="formulaire" data-email="{{ adresse }}" data-mail="{{ f | modeleMail(lang, edition, textes) | json }}" data-erreur="{{ textes.erreur_champ | tr(lang) }}" data-erreur-email="{{ textes.erreur_email | tr(lang) }}" action="mailto:{{ adresse }}" method="post" enctype="text/plain" novalidate{% if depot %} data-depot="{{ depot }}" data-serveur="{{ reservations.serveur }}" data-annee="{{ edition.samedi | annee }}"{% endif %}>
   {% for c in f.champs %}
+  {% set obligatoire = (" <small>(" + (textes.obligatoire | tr(lang)) + ")</small>") if c.obligatoire else "" %}{% set si = (' data-si="' + c.si + '"') if c.si else "" %}
   {% if c.groupe %}<h2>{{ c.groupe | tr(lang) }}</h2>
+  {% elif c.type == "case" %}
+  <div class="champ" data-champ{{ si | safe }}><label class="option"><span>{{ c.titre | tr(lang) | completer(edition, lang) }}{{ obligatoire | safe }}</span><input type="checkbox" name="{{ c.nom }}" value="oui" data-code="oui" aria-describedby="erreur-{{ c.nom }}"{% if c.obligatoire %} required{% endif %}></label>
+    <p class="erreur" id="erreur-{{ c.nom }}" role="alert"></p>
+  </div>
   {% elif c.type == "choix" and c.choix.length <= 5 %}
-  <fieldset data-champ{% if c.obligatoire %} data-obligatoire{% endif %}><legend>{{ c.titre | tr(lang) }}{% if c.obligatoire %} <small>({{ textes.obligatoire | tr(lang) }})</small>{% endif %}</legend>
+  <fieldset data-champ{% if c.obligatoire %} data-obligatoire{% endif %}{{ si | safe }}><legend>{{ c.titre | tr(lang) | completer(edition, lang) }}{{ obligatoire | safe }}</legend>
     {% for o in c.choix %}<label class="option"><span>{{ o | tr(lang) }}</span><input type="radio" name="{{ c.nom }}" value="{{ o | tr(lang) }}"{% if c.codes %} data-code="{{ c.codes[loop.index0] }}"{% endif %}{% if c.prix %} data-prix="{{ site.prix[c.prix[loop.index0]] }}"{% endif %}{% if c.obligatoire %} required{% endif %}></label>{% endfor %}
     <p class="erreur" id="erreur-{{ c.nom }}" role="alert"></p>
   </fieldset>
   {% else %}
-  <div class="champ{% if c.moitie %} moitie{% endif %}" data-champ><label for="{{ c.nom }}">{{ c.titre | tr(lang) }}{% if c.obligatoire %} <small>({{ textes.obligatoire | tr(lang) }})</small>{% endif %}</label>
+  <div class="champ{% if c.moitie %} moitie{% endif %}" data-champ{{ si | safe }}><label for="{{ c.nom }}">{{ c.titre | tr(lang) | completer(edition, lang) }}{{ obligatoire | safe }}</label>
     {% if c.type == "textarea" %}<textarea id="{{ c.nom }}" name="{{ c.nom }}" rows="4"{% if c.maximum %} maxlength="{{ c.maximum }}"{% endif %}{% if c.exemple %} placeholder="{{ c.exemple | tr(lang) }}"{% endif %} aria-describedby="erreur-{{ c.nom }}"{% if c.obligatoire %} required{% endif %}></textarea>
-    {% else %}<input id="{{ c.nom }}" name="{{ c.nom }}" type="{{ c.type }}"{% if c.type == "number" %} min="{{ c.min if c.min is defined else 1 }}"{% if c.max %} max="{{ c.max }}"{% endif %}{% if c.pas %} step="{{ c.pas }}"{% endif %} inputmode="decimal"{% endif %}{% if c.exemple %} placeholder="{{ c.exemple | tr(lang) }}"{% endif %} autocomplete="{{ c.auto or 'off' }}" aria-describedby="erreur-{{ c.nom }}"{% if c.type == "email" %} spellcheck="false"{% endif %}{% if c.obligatoire %} required{% endif %}>{% endif %}
+    {% else %}<input id="{{ c.nom }}" name="{{ c.nom }}" type="{{ c.type }}"{% if c.type == "number" %} min="{{ c.min if c.min is defined else 1 }}"{% if c.max %} max="{{ c.max }}"{% endif %}{% if c.pas %} step="{{ c.pas }}"{% endif %} inputmode="decimal"{% elif c.maximum %} maxlength="{{ c.maximum }}"{% endif %}{% if c.exemple %} placeholder="{{ c.exemple | tr(lang) }}"{% endif %} autocomplete="{{ c.auto or 'off' }}" aria-describedby="erreur-{{ c.nom }}"{% if c.type == "email" %} spellcheck="false"{% endif %}{% if c.obligatoire %} required{% endif %}>{% endif %}
     <p class="erreur" id="erreur-{{ c.nom }}" role="alert"></p>
     {% if c.aide_plan %}<p class="aide"><a href="{{ 'plan' | lien(lang, collections.pages) }}">{{ textes.voir_zones | tr(lang) }}</a></p>{% endif %}
   </div>
   {% endif %}
   {% endfor %}
-  {% if f.pdf %}<div class="estimation" hidden aria-live="polite"><span>{{ textes.estimation | tr(lang) }}</span><output></output><small>{{ textes.estimation_note | tr(lang) }}</small></div>{% endif %}
-  {% if f.pdf %}{% set vide = "documents/" + formulaire_pdf[lang].fichier %}
-  <button class="bouton" type="submit">{{ (textes.demande_bouton if reservations.serveur else textes.pdf_bouton) | tr(lang) }}</button>
-  <p class="aide">{{ (textes.demande_explication if reservations.serveur else textes.pdf_explication) | tr(lang) }}{% if reservations.serveur %} <a href="mailto:{{ adresse }}">{{ adresse }}</a>.{% endif %} <a href="{{ vide }}">{{ textes.pdf_vide | tr(lang) }}</a></p>
-  {% if reservations.serveur %}<div class="avis deja-envoyee" hidden tabindex="-1" role="alert">
+  {% if f.depot == "demande" %}<div class="estimation" hidden aria-live="polite"><span>{{ textes.estimation | tr(lang) }}</span><output></output><small>{{ textes.estimation_note | tr(lang) }}</small></div>{% endif %}
+  <button class="bouton" type="submit">{{ (textes.demande_bouton if demande else (textes.depot_bouton if depot else textes.envoyer)) | tr(lang) }}</button>
+  <p class="aide">{{ (textes.demande_explication if demande else (textes.depot_explication if depot else textes.explication_envoi)) | tr(lang) }}{% if demande %} <a href="mailto:{{ adresse }}">{{ adresse }}</a>.{% endif %}{% if f.papier %} <a href="documents/{{ f.papier | tr(lang) }}">{{ textes.formulaire_papier | tr(lang) }}</a>{% endif %}</p>
+  {% if demande %}<div class="avis deja-envoyee" hidden tabindex="-1" role="alert">
     <p>{{ textes.demande_deja | tr(lang) }} <strong></strong></p>
     <p class="boutons"><button class="bouton nouvelle" type="button">{{ textes.demande_nouvelle | tr(lang) }}</button><button class="bouton clair corriger" type="button">{{ textes.demande_corriger | tr(lang) }}</button></p>
   </div>{% endif %}
-  <div role="status"><p class="avis en-cours" hidden><span><strong>{{ (textes.demande_en_cours if reservations.serveur else textes.pdf_en_cours) | tr(lang) }}</strong> {{ textes.en_cours_aide | tr(lang) }}</span></p></div>
-  <div class="pdf-pret" hidden tabindex="-1">
-    <h2 class="titre-pdf">{{ textes.pdf_titre | tr(lang) }}</h2>
-    <h2 class="titre-envoye" hidden>{{ textes.demande_envoyee | tr(lang) }}</h2>
-    <p class="numero-demande" hidden>{{ textes.demande_numero | tr(lang) }} <strong></strong></p>
-    <ol>
-      <li><p>{{ textes.pdf_etape1 | tr(lang) }}</p><p class="boutons"><a class="bouton telecharger">{{ textes.pdf_telecharger | tr(lang) }}</a><button class="bouton clair partager" type="button" hidden>{{ textes.pdf_partager | tr(lang) }}</button></p></li>
-      <li class="etape-mail"><p>{{ textes.pdf_etape2 | tr(lang) }} <strong>{{ adresse }}</strong>.</p><p class="boutons"><a class="bouton clair ecrire" href="mailto:{{ adresse }}">{{ textes.pdf_ecrire | tr(lang) }}</a></p></li>
-      <li><p>{{ textes.pdf_etape3 | tr(lang) }}</p></li>
-    </ol>
-  </div>
-  <p class="avis pdf-echec" hidden role="alert">{{ textes.pdf_echec | tr(lang) }} <a href="{{ vide }}">{{ textes.pdf_vide | tr(lang) }}</a></p>
-  {% else %}
-  {% set depose = f.depot and reservations.serveur %}
-  <button class="bouton" type="submit">{{ (textes.depot_bouton if depose else textes.envoyer) | tr(lang) }}</button>
-  <p class="aide">{{ (textes.depot_explication if depose else textes.explication_envoi) | tr(lang) }}</p>
-  {% if depose %}<div role="status"><p class="avis en-cours" hidden>{{ textes.depot_en_cours | tr(lang) }}</p><p class="avis depot-fait" hidden><strong>{{ textes.depot_merci | tr(lang) }}</strong> {{ textes.depot_suite | tr(lang) }}</p></div>{% endif %}
-  <div class="secours" hidden><p>{{ textes.rien_ouvert | tr(lang) }} <a href="mailto:{{ adresse }}">{{ adresse }}</a></p><p>{{ textes.mail_objet | tr(lang) }} <strong class="objet"></strong></p><textarea readonly rows="12" aria-label="{{ textes.rien_ouvert | tr(lang) }}"></textarea></div>
-  {% endif %}
+  {% if depot %}<div role="status"><p class="avis en-cours" hidden>{% if demande %}<span><strong>{{ textes.demande_en_cours | tr(lang) }}</strong> {{ textes.en_cours_aide | tr(lang) }}</span>{% else %}{{ textes.depot_en_cours | tr(lang) }}{% endif %}</p></div>
+  <div class="depot-fait" hidden tabindex="-1">
+    {% if demande %}<h2>{{ textes.demande_envoyee | tr(lang) }}</h2>
+    <p class="numero-demande">{{ textes.demande_numero | tr(lang) }} <strong></strong></p>
+    <p>{{ textes.demande_suite | tr(lang) }}</p>
+    {% else %}<p><strong>{{ textes.depot_merci | tr(lang) }}</strong> {{ textes.depot_suite | tr(lang) }}</p>{% endif %}
+  </div>{% endif %}
+  <div class="secours" hidden><p>{{ (textes.demande_echec if demande else textes.rien_ouvert) | tr(lang) }} <a class="ecrire" href="mailto:{{ adresse }}">{{ adresse }}</a></p><p>{{ textes.mail_objet | tr(lang) }} <strong class="objet"></strong></p><textarea readonly rows="12" aria-label="{{ textes.rien_ouvert | tr(lang) }}"></textarea></div>
 </form>

@@ -1,35 +1,9 @@
 # LES RÉSERVATIONS DE STANDS
-# « serveur » est l'adresse qui enregistre les demandes.
-# Vide : rien n'est enregistré, l'exposant envoie son PDF lui-même et comite.html montre des exemples inventés.
-# Pour changer de base de données, seule cette adresse change (voir RESERVATIONS.md).
-# Le petit programme est dans cloudflare/_worker.js et range les demandes dans Baserow. Si le site quitte
-# Cloudflare, mettez ici l'adresse complète du programme.
+# « serveur » est l'adresse qui enregistre les demandes : le petit programme de cloudflare/_worker.js, qui les range dans
+# le Baserow du comité. Si le site change d'hébergeur, mettez ici l'adresse complète du programme.
+# Vide : rien n'est enregistré, l'exposant envoie un e-mail et comite.html montre des exemples inventés.
 serveur: /api/reservations
 
-# Mettez « true » quand le serveur sait envoyer les e-mails (compte Brevo réglé, voir RESERVATIONS.md).
-# La page du comité montre alors un bouton « Envoyer ». Sinon, elle prépare l'e-mail et vous l'envoyez.
-envoi_automatique: false
-
-# Le type de réservant et son ordre de priorité, d'après le calendrier de la page « Règles et prix ».
-# Le mot avant « : » est enregistré dans la base : ne le changez pas, changez seulement le titre.
-types:
-  riverain: { titre: Riverain, priorite: 1 }
-  ancien: { titre: "Ancien, même place", priorite: 2 }
-  ancien_change: { titre: "Ancien, autre place", priorite: 3 }
-  nouveau: { titre: Nouveau, priorite: 4, priorite_un_jour: 5 }
-
-# Délais officiels d'attribution ; l'intervalle du 1er au 14 avril n'est pas défini.
-priorites:
-  riverains_et_anciens_meme_place_jusquau: "03-31"
-  anciens_change_et_nouveaux_apartirde: "04-15"
-
-statuts:
-  recu: Reçu
-  incomplet: Incomplet
-  a_payer: À payer
-  paye: Payé
-  place: Placé
-  annule: Annulé
-
-jours: { deux_jours: Deux jours, samedi: Samedi, dimanche: Dimanche }
-genres: { brocante: Brocante, collections: Collections, les_deux: Les deux }
+# Le Baserow du comité, pour les liens de comite.html. L'adresse que le programme utilise est la même par défaut
+# (voir RESERVATIONS.md pour en changer).
+baserow: https://baserow-brocante.srv2194779.hstgr.cloud

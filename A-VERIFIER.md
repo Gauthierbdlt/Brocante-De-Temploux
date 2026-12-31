@@ -34,7 +34,7 @@
 ## Ce qui est nouveau
 
 - Les pages « Partenaires », « Devenir bénévole » et la FAQ. Le comité veut-il recevoir ces demandes par e-mail ?
-- La page « Demander un stand » complète le PDF officiel. L'exposant l'envoie lui-même aux réservations.
+- La page « Demander un stand » reprend le formulaire du cahier des charges. Il ne remplit plus le PDF.
 - Les manuels « Je suis brocanteur » et « Je suis chineur », et le plan interactif. Les listes d'objets à emporter et les conseils d'achat sont des conseils généraux, à relire.
 - La FAQ ne contient que des réponses trouvées sur le site actuel, plus l'entrée gratuite, annoncée par la presse.
 - Questions encore sans réponse, à ajouter à la FAQ : chiens, prix des parkings, parking vélos.
@@ -75,8 +75,7 @@
 - **Lettres K et L** : elles n'existent sur aucun plan. Est-ce voulu ?
 - **Toilettes, bars, parkings, bus** : relevés sur le plan 2026, à quelques dizaines de mètres près. Corriger les positions dans `reglages/plan.yml`.
 - **Entrées des exposants** : ce sont celles de 2024, publiées par la DH. Y a-t-il une entrée conseillée par zone ? Où garer son véhicule après le déchargement ?
-- **Formulaire PDF** : il ne prévoit pas de case pour les chapiteaux ni pour les riverains. Le site demande de l'écrire dans les remarques.
-- **Formulaire 2027** : le site remplit celui de 2026, avec l'année 2027. Remplacer le PDF dès que le nouveau existe.
+- **Formulaire papier** : le lien donne encore celui de 2026.
 
 ## Les newsletters
 
@@ -90,10 +89,11 @@
 ## Les réservations
 
 - **Habitant** : la priorité vaut-elle pour tout Temploux, ou seulement pour les rues du circuit ? Le site actuel dit « riverains » en français et « habitants » en anglais et en néerlandais.
-- **Types et statuts** proposés dans `reglages/reservations.yml` : conviennent-ils ?
+- **Accord de l'exposant** : doit-il accepter la place avant la demande de paiement ? La page le permet, sans l'obliger.
+- **« Samedi seulement »** : huit places portent cette note. La page prévient, elle ne refuse pas les deux jours.
+- **Durée** : le cahier des charges ne la demande qu'à ceux qui changent de place. Le formulaire la demande à tous, car le prix en dépend.
 - **Qui a accès** à la page du comité, et combien de temps garder les demandes ?
-- **E-mails** : quelle adresse envoie, et laquelle reçoit les demandes avec leur PDF ?
-- **temploux.be** : qui gère le serveur, et avec quelle base de données ? RESERVATIONS.md décrit ce qu'il devra faire.
+- **Adresse des réservations** : reservations@temploux.be ou reservations.brocante@temploux.be ? Le cahier des charges donne les deux.
 - **Paiement** : quel compte (IBAN) et quel nom de bénéficiaire ? Le site montre un compte inventé.
 - **Délai de paiement** : combien de jours, et que devient la place sans paiement ?
 - **Facture** : l'ASBL doit-elle faire de vraies factures, surtout aux exposants qui ont un numéro de TVA ? Le site envoie une demande de paiement, sans TVA. À voir avec le comptable.

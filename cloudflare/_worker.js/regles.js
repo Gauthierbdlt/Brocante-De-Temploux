@@ -1,0 +1,113 @@
+// Les règles du comité : priorités, états des places, prix et doublons. Le même calcul pour le serveur et pour la page
+// du comité (ce fichier est copié dans style/ à la publication). Aucun affichage et aucun appel ici.
+export const estChapiteau = (place) => /chapiteau/i.test(place?.circuit ?? "");
+const simple = (t) => String(t ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9@.]+/g, " ").trim();
+const arrondi = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+// ---------- Demandes ----------
+/** « riverain », « ancien » (garde sa place), « ancien_change » ou « nouveau ». */
+export const genreDe = (d) => d.riverain ? "riverain" : !d.present ? "nouveau" : d.meme_place && !d.changer_taille ? "ancien" : "ancien_change";
+export const PRIORITES = {
+  riverain: { rang: 1, titre: "Riverain" }, ancien: { rang: 2, titre: "Ancien, même place" },
+  ancien_change: { rang: 3, titre: "Ancien, place à changer" }, nouveau: { rang: 4, titre: "Nouveau" },
+};
+export const prioriteDe = (d) => PRIORITES[genreDe(d)];
+
+// ---------- Places ----------
+export const JOURS = ["samedi", "dimanche"];
+export const joursPris = (duree) => duree === "samedi" || duree === "dimanche" ? [duree] : JOURS;
+/** Qui occupe chaque place, par jour : Map(id de la place → { samedi, dimanche }), pour une édition. */
+export function occupations(reservations, edition, sauf = null) {
+  const prises = new Map();
+  for (const r of reservations) {
+    if (r.statut === "annulee" || r.edition !== edition || r.id === sauf) continue;
+    for (const place of r.emplacements) {
+      const jours = prises.get(place) ?? {};
+      for (const jour of joursPris(r.duree)) jours[jour] ??= r;
+      prises.set(place, jours);
+    }
+  }
+  return prises;
+}
+export const ETATS = {
+  libre: "Libre", proposee: "Proposée", reservee: "Réservée", a_payer: "À payer", payee: "Payée", bloquee: "Pas disponible",
+};
+/** Un statut vide compte comme disponible : la ligne a pu être ajoutée directement dans Baserow. */
+const disponible = (place) => !place.statut || place.statut === "disponible";
+const ETAT_DE = { a_placer: "reservee", proposee: "proposee", confirmee: "reservee", a_payer: "a_payer", payee: "payee" };
+/** L'état d'une place : { etat, titre, par } où « par » est la liste des réservations qui l'occupent. */
+export function etatDe(place, prises) {
+  const jours = prises.get(place.id) ?? {};
+  const par = [...new Set(JOURS.map((j) => jours[j]).filter(Boolean))];
+  if (!par.length) return disponible(place) ? { etat: "libre", titre: ETATS.libre, par } : { etat: "bloquee", titre: { indisponible: ETATS.bloquee, commercial: "Commercial" }[place.statut] ?? place.statut, par };
+  // Deux exposants, un par jour : l'état le moins avancé demande encore du travail.
+  const etats = par.map((r) => ETAT_DE[r.statut]);
+  const etat = ["proposee", "reservee", "a_payer", "payee"].find((e) => etats.includes(e));
+  const libre = JOURS.find((j) => !jours[j]);
+  return { etat, titre: `${ETATS[etat]}${libre ? `, libre le ${libre}` : ""}`, par, libre };
+}
+/** Ce qui interdit de donner cette place pour ces jours, ou « ». */
+export function refusPlace(place, duree, prises) {
+  if (!place) return "Cette place n'existe pas";
+  const jours = prises.get(place.id) ?? {};
+  const prise = joursPris(duree).find((j) => jours[j]);
+  if (prise) return `La place ${place.numero} est déjà prise${duree === "deux_jours" && !JOURS.every((j) => jours[j]) ? ` le ${prise}` : ""}`;
+  if (!disponible(place)) return `La place ${place.numero} n'est pas disponible`;
+  if (place.jours === "deux_jours" && duree !== "deux_jours") return `La place ${place.numero} ne se loue que pour les deux jours`;
+  return "";
+}
+/** Ce que le comité doit savoir, sans que cela l'empêche de choisir. */
+export function conseilPlace(place, duree) {
+  if (place.jours === "samedi" && duree !== "samedi") return `La place ${place.numero} est notée « samedi seulement »`;
+  if (estChapiteau(place)) return duree === "dimanche" ? "Aucun prix n'existe sous chapiteau pour le dimanche seul : écrivez le prix vous-même" : "";
+  return duree !== "deux_jours" && place.circuit !== "J" ? "D'après les règles, un stand d'un seul jour va dans le circuit J" : "";
+}
+/** Longueur, surface et prix de plusieurs places. « prix » vaut null si un tarif manque. */
+export function totaux(places, duree, tarifs, reduction = 0) {
+  let longueur = 0, surface = 0, prix = 0;
+  for (const p of places) {
+    longueur += p.longueur ?? 0;
+    surface += (p.longueur ?? 0) * (p.profondeur ?? 0);
+    const deux = duree === "deux_jours";
+    // Dans la rue : au m². Sous chapiteau : au mètre de table, sans tarif pour le dimanche seul.
+    const tarif = estChapiteau(p) ? (deux ? tarifs.chapiteau_deux_jours : duree === "samedi" ? tarifs.chapiteau_un_jour : NaN) : deux ? tarifs.deux_jours : tarifs.un_jour;
+    prix += (p.longueur ?? 0) * (estChapiteau(p) ? 1 : p.profondeur ?? 0) * Number(tarif);
+  }
+  prix *= 1 - Math.min(100, Math.max(0, reduction || 0)) / 100;
+  return { longueur: arrondi(longueur), surface: arrondi(surface), prix: places.length && prix > 0 ? arrondi(prix) : null };
+}
+
+// ---------- Doublons ----------
+/** Combien de lettres changent entre deux noms : « Dupont » et « Dupond » donnent 1. */
+function ecart(a, b) {
+  let avant = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const ligne = [i];
+    for (let j = 1; j <= b.length; j++) ligne[j] = Math.min(avant[j] + 1, ligne[j - 1] + 1, avant[j - 1] + (a[i - 1] !== b[j - 1]));
+    avant = ligne;
+  }
+  return avant[b.length];
+}
+const proches = (a, b) => a === b || (Math.min(a.length, b.length) > 3 && ecart(a, b) <= (Math.max(a.length, b.length) > 7 ? 2 : 1));
+/** Compare deux personnes par leur nom, leur prénom et leur e-mail : { sur, pourquoi }, ou null. */
+export function ressemblance(a, b) {
+  const [na, pa, ea, nb, pb, eb] = [a.nom, a.prenom, a.email, b.nom, b.prenom, b.email].map(simple);
+  const memeMail = ea && ea === eb;
+  const memeNom = na && na === nb && pa === pb, inverse = na && pa && na === pb && pa === nb;
+  if (memeNom || inverse) return { sur: true, pourquoi: memeMail ? "Même nom et même e-mail" : inverse ? "Nom et prénom inversés" : "Même nom et même prénom" };
+  if (memeMail) return { sur: true, pourquoi: "Même e-mail, autre nom" };
+  if (na && nb && pa && pb && proches(na, nb) && proches(pa, pb)) return { sur: false, pourquoi: "Nom presque pareil" };
+  return null;
+}
+/** Les profils qui ressemblent à une personne, les plus sûrs d'abord. */
+export const semblables = (personne, brocanteurs) => brocanteurs.filter((b) => b.id !== personne.id || personne.id === undefined)
+  .map((b) => ({ brocanteur: b, ...ressemblance(personne, b) })).filter((x) => x.pourquoi).sort((a, b) => b.sur - a.sur);
+
+export const CHAMPS_PROFIL = {
+  nom: "Nom", prenom: "Prénom", rue: "Rue", numero_maison: "Numéro", code_postal: "Code postal", localite: "Localité", pays: "Pays",
+  email: "E-mail", telephone: "Téléphone", societe: "Société", tva: "N° TVA",
+};
+/** Ce qui a changé entre un profil et une nouvelle demande. Une réponse vide n'efface jamais une donnée. */
+export const misesAJour = (profil, demande) => Object.entries(CHAMPS_PROFIL)
+  .filter(([champ]) => String(demande[champ] ?? "").trim() && String(demande[champ]).trim() !== String(profil[champ] ?? "").trim())
+  .map(([champ, titre]) => ({ champ, titre, avant: profil[champ] ?? "", apres: String(demande[champ]).trim() }));

@@ -1,5 +1,4 @@
 // Crée la demande de paiement d'un stand, en PDF, avec son QR code. Les textes viennent de reglages/paiement.yml.
-// Le script du Google Sheet dessine le même document pour Drive (document_) : changez les deux ensemble.
 import qrcode from "./qrcode.js";
 import { communication, contenuQr, euros } from "./paiement.js";
 import { chargerPdfLib, lisiblePar } from "./pdf-outils.js";

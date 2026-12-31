@@ -27,17 +27,8 @@ eleventyExcludeFromCollections: true
   <p class="en-cours" data-chargement role="status">Ouverture de la page…</p>
   <p class="erreur comite-erreur" role="alert"></p>
 
-  <form class="formulaire connexion" data-connexion="code" hidden>
-    <p>Écrivez votre adresse e-mail. Si elle est dans la liste du comité, vous recevez un code à 6 chiffres.</p>
-    <div class="champ"><label for="email-code">E-mail</label><input id="email-code" name="email" type="email" autocomplete="email" required></div>
-    <button class="bouton" type="submit">Recevoir mon code</button>
-  </form>
-  <form class="formulaire connexion" data-connexion="entrer" hidden>
-    <p>Si <strong data-adresse></strong> est dans la liste du comité, un code vient d'y être envoyé. Regardez aussi dans les courriers indésirables.</p>
-    <div class="champ"><label for="code">Code à 6 chiffres</label><input class="code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\s*([0-9]\s*){6}" title="Les 6 chiffres reçus par e-mail" required></div>
-    <p class="boutons"><button class="bouton" type="submit">Ouvrir</button><button class="lien-efface" type="button" data-autre-adresse>Changer d'adresse ou recevoir un autre code</button></p>
-  </form>
-  <form class="formulaire connexion" data-connexion="mot_de_passe" hidden>
+  <form class="formulaire connexion" data-connexion hidden>
+    <p>Entrez avec l'e-mail et le mot de passe de votre compte Baserow de la brocante, comme pour la page du comité.</p>
     <div class="champ"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required></div>
     <div class="champ"><label for="mot_de_passe">Mot de passe</label><input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required></div>
     <button class="bouton" type="submit">Ouvrir</button>
