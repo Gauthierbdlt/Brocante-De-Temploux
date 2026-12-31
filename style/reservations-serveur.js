@@ -6,8 +6,8 @@ export function ouvrirServeur(adresse) {
   const appeler = async (methode, chemin, corps) => {
     const reponse = await envoyer(chemin, {
       method: methode,
-      headers: { ...(corps && { "Content-Type": "application/json" }), ...(jeton && { Authorization: `Bearer ${jeton}` }) },
-      body: corps && JSON.stringify(corps),
+      headers: { ...(corps && { "Content-Type": corps instanceof Blob ? corps.type : "application/json" }), ...(jeton && { Authorization: `Bearer ${jeton}` }) },
+      body: corps instanceof Blob ? corps : corps && JSON.stringify(corps),
     });
     const contenu = await reponse.json().catch(() => ({}));
     if (!reponse.ok) throw Object.assign(new Error(contenu.erreur || `Erreur ${reponse.status}`), { code: reponse.status });
@@ -38,6 +38,9 @@ export function ouvrirServeur(adresse) {
     modifier: (tableau, id, changements) => appeler("PATCH", `/${tableau}/${id}`, changements),
     supprimer: (tableau, id) => appeler("DELETE", `/${tableau}/${id}`),
     faire: (tableau, id, action, corps = {}) => appeler("POST", `/${tableau}/${id}/${action}`, corps),
+    changerModele: (genre, valeurs) => appeler("PATCH", `/modeles/${genre}`, valeurs),
+    essayerModele: (genre, valeurs) => appeler("POST", `/modeles/${genre}/essai`, valeurs),
+    deposerPhoto: async (photo) => (await appeler("POST", "/photos", photo)).adresse,
     /** À relancer tant que « fini » vaut faux : l'hébergeur limite le nombre d'actions par appel. */
     installer: (email, motDePasse, { envois, arreter, apercu } = {}) => appeler("POST", "/installation", { email, mot_de_passe: motDePasse, envois, arreter, apercu }),
   };

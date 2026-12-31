@@ -1,34 +1,39 @@
 // Les e-mails de départ, d'après le cahier des charges. L'installation les copie dans le tableau « Modèles d'e-mails »
-// de Baserow : c'est là que le comité change les textes. Ceux-ci ne servent plus que si un modèle manque.
+// de Baserow. Le comité les change là, ou dans la page « E-mails » de comite.html, qui montre le résultat. Ceux-ci ne servent plus que si un modèle manque.
 // Entre accolades : {prenom}, {nom}, {numero}, {annee}, {date} et {donnees}, le tableau des informations de l'e-mail.
-// Une ligne vide sépare deux paragraphes. Le logo, le titre, la photo, les étapes et la signature s'ajoutent tout seuls :
-// « titre », « photo » (contenu/images/newsletter/) et « etape » (de 1 à 4, 0 pour ne pas les montrer) se changent ici.
+// Une ligne vide sépare deux paragraphes. **Deux étoiles** mettent en gras. Le logo, les étapes et la signature s'ajoutent tout seuls :
+// « etape » (de 1 à 4, 0 pour ne pas les montrer) se change ici, la signature dans reglages/site.yml.
 const merci = { fr: "Cordialement.", en: "Kind regards.", nl: "Met vriendelijke groeten." };
 
-/** L'avis au comité : son workflow reste arrêté tant que le comité ne l'active pas. */
+/** L'avis au comité : seuls ceux des dernières 24 heures partent, jamais tous les anciens d'un coup. */
 export const AU_COMITE = "nouvelle_demande";
-/** Un workflow de Baserow par e-mail, dans l'ordre où ils servent. */
+/** Un workflow de Baserow par e-mail, dans l'ordre où ils servent. Le site les retrouve par leur début : « VF 1. ». */
 export const ENVOIS = {
-  demande_recue: "1. Demande reçue, accusé à l'exposant", nouvelle_demande: "2. Demande reçue, avis au comité", refus: "3. Demande refusée",
-  paiement: "4. Place attribuée et paiement", rappel: "5. Rappel de paiement", paiement_recu: "6. Paiement reçu",
+  demande_recue: "VF 1. Demande reçue, accusé à l'exposant", nouvelle_demande: "VF 2. Demande reçue, avis au comité", refus: "VF 3. Demande refusée",
+  paiement: "VF 4. Place attribuée et paiement", rappel: "VF 5. Rappel de paiement", paiement_recu: "VF 6. Paiement reçu",
 };
-/** Des noms essayés puis retirés : l'installation remet ceux d'avant. */
-export const NOMS_RETIRES = {
-  demande_recue: "1. Demande reçue : prévenir l'exposant", nouvelle_demande: "2. Demande reçue : prévenir le comité", refus: "3. Demande refusée : prévenir l'exposant",
-  paiement: "4. Place décidée : envoyer la place et le paiement", rappel: "5. Paiement en retard : envoyer un rappel", paiement_recu: "6. Paiement reçu : envoyer la confirmation",
+/** Le titre de chaque étape dans Baserow, 75 caractères au plus. Rien d'autre ne dépend de ces textes. */
+export const ETAPES = {
+  depart: "Toutes les 2 minutes", liste: "Chercher les e-mails de ce type qui attendent", boucle: "Pour chaque e-mail trouvé",
+  debut: "Noter « Envoi en cours », pour ne pas l'envoyer deux fois", envoi: "Envoyer. Texte et photo : page du comité, « E-mails »", fin: "Noter « Envoyé »",
 };
-/** Les titres d'étapes essayés le 31 décembre 2026, puis retirés à la demande du comité : l'installation les efface. */
-export const TITRES_RETIRES = (genre) => {
-  const quoi = { demande_recue: "Demande reçue", nouvelle_demande: "Avis au comité", refus: "Demande refusée", paiement: "Place et paiement", rappel: "Rappel de paiement", paiement_recu: "Paiement reçu" }[genre];
-  return {
-    depart: "Toutes les 2 minutes", liste: `Chercher les e-mails « ${quoi} » qui attendent`, boucle: "Pour chaque e-mail trouvé, un par un",
-    debut: "Noter « Envoi en cours », pour ne pas l'envoyer deux fois", envoi: `Envoyer l'e-mail « ${quoi} » ${genre === AU_COMITE ? "au comité" : "à l'exposant"}`, fin: "Noter « Envoyé »",
-  };
-};
+/** Les photos du site (contenu/images/newsletter/), à choisir dans la page du comité. */
+export const PHOTOS = { "village.jpg": "Le village", "exposants.jpg": "Les exposants", "visiteurs.jpg": "Les visiteurs" };
+export const PHOTO_VALABLE = /^(|[\w-]+\.(jpe?g|png|webp)|https:\/\/[^\s"<>]+)$/i;
+/** Sans ce tableau, l'exposant ne verrait ni le montant ni le compte. */
+export const AVEC_DONNEES = ["paiement", "rappel"];
+/** Une personne inventée, pour l'aperçu et l'essai. */
+export function exemple(genre, edition) {
+  const qui = { nom: "Exemple", prenom: "Camille", email: "camille@example.com", langue: "fr", rue: "Rue de l'Exemple 1", code_postal: "5020", localite: "Temploux", telephone: "0470 00 00 00", societe: "", tva: "" };
+  const numero = `${edition - 1}-12-01_Exemple_Camille`;
+  const demande = { ...qui, numero, edition, marchandises: "Vaisselle, livres", present: false, circuit: "A", longueur: 4, profondeur: 3, duree: "deux_jours", remarques: "" };
+  if (["demande_recue", "nouvelle_demande", "refus"].includes(genre)) return { demande };
+  return { reservation: { id: 999999, numero, edition, duree: "deux_jours", longueur: 4, surface: 12, prix: 114, montant_paye: genre === "paiement_recu" ? 114 : 0 }, brocanteur: qui, places: [{ numero: "A012", longueur: 4, profondeur: 3 }], date: `${edition}-06-15` };
+}
 
 export const MODELES = {
   demande_recue: {
-    titre: { fr: "Votre demande est bien arrivée", en: "We have received your request", nl: "Uw aanvraag is goed aangekomen" }, etape: 1, photo: "village",
+    titre: { fr: "Votre demande est bien arrivée", en: "We have received your request", nl: "Uw aanvraag is goed aangekomen" }, etape: 1, photo: "village.jpg",
     quand: "Quand un exposant envoie le formulaire",
     objet: { fr: "Nous avons bien reçu votre demande {numero}", en: "We have received your request {numero}", nl: "We hebben uw aanvraag {numero} ontvangen" },
     texte: {
@@ -44,7 +49,7 @@ export const MODELES = {
     texte: { fr: "Une nouvelle demande d'emplacement est arrivée.\n\n{donnees}\n\nElle attend dans la page du comité, sous « Demandes à traiter »." },
   },
   paiement: {
-    titre: { fr: "Votre emplacement est attribué", en: "Your stand is ready", nl: "Uw standplaats is toegewezen" }, etape: 3, photo: "exposants",
+    titre: { fr: "Votre emplacement est attribué", en: "Your stand is ready", nl: "Uw standplaats is toegewezen" }, etape: 3, photo: "exposants.jpg",
     quand: "Quand le comité demande les paiements : la place et le paiement",
     objet: { fr: "Brocante de Temploux {annee} : votre emplacement et le paiement, réservation {numero}", en: "Temploux Flea Market {annee}: your stand and payment, booking {numero}", nl: "Brocante de Temploux {annee}: uw standplaats en betaling, reservering {numero}" },
     texte: {
@@ -64,7 +69,7 @@ export const MODELES = {
     },
   },
   paiement_recu: {
-    titre: { fr: "Merci, votre emplacement est réservé", en: "Thank you, your stand is booked", nl: "Bedankt, uw standplaats is gereserveerd" }, etape: 4, photo: "visiteurs",
+    titre: { fr: "Merci, votre emplacement est réservé", en: "Thank you, your stand is booked", nl: "Bedankt, uw standplaats is gereserveerd" }, etape: 4, photo: "visiteurs.jpg",
     quand: "Automatique, quand le comité note un paiement complet",
     objet: { fr: "Paiement bien reçu, réservation {numero}", en: "Payment received, booking {numero}", nl: "Betaling ontvangen, reservering {numero}" },
     texte: {
@@ -94,6 +99,6 @@ export const ANCIENS = { paiement: {
   texte_nl: `Hallo,\n\nHier is het betalingsverzoek voor uw standplaats op de Brocante de Temploux {annee}. Betaal vóór {date}.\n\n{donnees}\n\nNeem de mededeling precies over: zo vinden wij uw betaling terug.\n\n${merci.nl}`,
 } };
 /** Les mêmes, comme des lignes du tableau « Modèles d'e-mails ». */
-export const lignesModeles = () => Object.entries(MODELES).map(([cle, { quand, objet, texte }]) => ({
-  cle, quand, ...Object.fromEntries(["fr", "en", "nl"].flatMap((l) => [[`objet_${l}`, objet[l] ?? ""], [`texte_${l}`, texte[l] ?? ""]])),
+export const lignesModeles = () => Object.entries(MODELES).map(([cle, { quand, titre, photo, objet, texte }]) => ({
+  cle, quand, photo, ...Object.fromEntries(["fr", "en", "nl"].flatMap((l) => [[`titre_${l}`, titre[l] ?? ""], [`objet_${l}`, objet[l] ?? ""], [`texte_${l}`, texte[l] ?? ""]])),
 }));

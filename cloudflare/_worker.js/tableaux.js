@@ -98,6 +98,7 @@ export const TABLEAUX = {
   modeles: { nom: "Modèles d'e-mails", champs: {
     cle: ["Modèle", unique], quand: ["Quand", texte], objet_fr: ["Objet", texte], texte_fr: ["Texte", long],
     objet_en: ["Objet (anglais)", texte], texte_en: ["Texte (anglais)", long], objet_nl: ["Objet (néerlandais)", texte], texte_nl: ["Texte (néerlandais)", long],
+    titre_fr: ["Titre", texte], titre_en: ["Titre (anglais)", texte], titre_nl: ["Titre (néerlandais)", texte], photo: ["Photo", texte],
   } },
   benevoles: { nom: "Bénévoles", champs: {
     nom: ["Nom", texte], prenom: ["Prénom", texte], email: ["E-mail", texte], gsm: ["GSM", texte],

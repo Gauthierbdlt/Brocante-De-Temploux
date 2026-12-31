@@ -16,6 +16,9 @@ const tableau = (lignes) => `<table width="100%" cellpadding="0" cellspacing="0"
 
 const boutonVers = (adresse, texte) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;"><tr><td bgcolor="#cf2a1e" style="border-radius:99px;background:#cf2a1e;"><a href="${proteger(adresse)}" style="display:inline-block;padding:15px 28px;border-radius:99px;color:#ffffff;font-weight:700;line-height:1.2;text-decoration:none;">${texte}</a></td></tr></table>`;
 
+/** Le texte du comité : **gras** et adresses de sites. Les valeurs entre accolades s'ajoutent après, sans mise en forme. */
+const mettreEnForme = (t) => proteger(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/https:\/\/[^\s<]*[^\s<.,;:!?)]/g, (a) => `<a href="${a}" style="color:#cf2a1e;">${a}</a>`);
+
 /** « reglages » vient de reglages/*.yml, à la publication du site. */
 export function ouvrirCourrier(reglages) {
   const { site, paiement } = reglages;
@@ -62,7 +65,7 @@ export function ouvrirCourrier(reglages) {
     const blanc = 'bgcolor="#ffffff" style="padding:28px 28px 20px;background:#ffffff;"';
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f1f8" style="background:#f4f1f8;"><tr><td align="center"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.6;color:#51445a;">
 <tr><td bgcolor="#e3f3f4" style="padding:26px 28px 24px;background:#e3f3f4;"><img src="${images}logo/logo-horizontal.png" width="144" height="52" alt="${proteger(site.nom)}" style="display:block;border:0;"><h1 style="margin:26px 0 0;font-family:'Trebuchet MS',Arial,sans-serif;font-size:32px;line-height:1.12;font-weight:700;letter-spacing:-0.5px;color:#2b1b33;">${proteger(titre)}</h1></td></tr>
-${photo ? `<tr><td bgcolor="#e3f3f4" style="background:#e3f3f4;"><img src="${images}newsletter/${photo}.jpg" width="600" alt="" style="display:block;width:100%;height:auto;border:0;"></td></tr>` : ""}
+${photo ? `<tr><td bgcolor="#e3f3f4" style="background:#e3f3f4;"><img src="${/^https:/i.test(photo) ? proteger(photo) : `${images}newsletter/${proteger(photo)}`}" width="600" alt="" style="display:block;width:100%;height:auto;border:0;"></td></tr>` : ""}
 ${etape ? chemin(etape, t) : ""}
 <tr><td ${blanc}>${corps}</td></tr>
 <tr><td bgcolor="#2b1b33" style="padding:26px 28px 28px;background:#2b1b33;font-size:14px;line-height:1.6;color:#e2dce9;"><strong style="color:#ffffff;">${proteger(site.association)}</strong><br>${t.equipe}<br>${proteger(site.rue)}, ${proteger(site.code_postal)} ${proteger(site.localite)}<br><a href="mailto:${proteger(site.adresse_reservation)}" style="color:#ffffff;">${proteger(site.adresse_reservation)}</a><br>${proteger(site.telephone)}<br>${t.permanence}</td></tr>
@@ -84,11 +87,11 @@ ${etape ? chemin(etape, t) : ""}
       prenom: qui.prenom, nom: qui.nom, numero: (reservation ?? demande).numero, annee: String((reservation ?? demande).edition),
       date: date ? new Intl.DateTimeFormat(LOCALES[langue], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(date)) : "",
     };
-    const remplir = (texte) => texte.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] ?? tout);
+    const remplir = (texte, mettre = (v) => v) => texte.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] == null ? tout : mettre(valeurs[nom]));
     const donnees = !reservation ? donneesDemande(demande, t, nombre) + (pourComite && demande.id ? boutonVers(`${site.adresse}comite.html#demandes/${demande.id}`, t.ouvrir) : "")
       : ["paiement", "rappel"].includes(genre) ? donneesPaiement(reservation, qui, places, t, nombre, langue) : donneesReservation(reservation, qui, places, t, nombre, langue);
-    const corps = dire("texte").trim().split(/\n\s*\n/).map((p) => p.trim() === "{donnees}" ? donnees : `<p style="margin:0 0 16px;">${proteger(remplir(p.trim()))}</p>`).join("");
-    return { a: pourComite ? site.adresse_reservation : qui.email, objet: remplir(dire("objet")).replace(/\s+/g, " ").slice(0, 200), message: habiller(corps, t, { titre: depart.titre[langue] ?? depart.titre.fr, photo: depart.photo, etape: depart.etape }) };
+    const corps = dire("texte").replace(/\s*\{donnees\}\s*/g, "\n\n{donnees}\n\n").trim().split(/\n\s*\n/).map((p) => p.trim() === "{donnees}" ? donnees : `<p style="margin:0 0 16px;">${remplir(mettreEnForme(p.trim()), proteger)}</p>`).join("");
+    return { a: pourComite ? site.adresse_reservation : qui.email, objet: remplir(dire("objet")).replace(/\s+/g, " ").slice(0, 200), message: habiller(corps, t, { titre: remplir(dire("titre")), photo: choisi.titre_fr?.trim() ? choisi.photo?.trim() : depart.photo, etape: depart.etape }) };
   }
   return { composer };
 }

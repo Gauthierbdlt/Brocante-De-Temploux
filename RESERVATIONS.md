@@ -44,7 +44,9 @@ L'état se calcule d'après les réservations, pour chaque jour : une place peut
 
 ### Changer le texte des e-mails
 
-Dans Baserow, tableau **Modèles d'e-mails**. Gardez les mots entre accolades : `{prenom}`, `{nom}`, `{numero}`, `{annee}`, `{date}` et `{donnees}`, seul sur sa ligne, qui devient le tableau des données. Un texte vide reprend celui du site.
+Dans `comite.html`, page **E-mails** : le titre, la photo, l'objet et le texte de chaque e-mail, en trois langues, avec le résultat à côté. « M'envoyer un essai » l'envoie à votre adresse avec une personne inventée. Un changement enregistré sert dès le prochain envoi, sans toucher aux workflows.
+
+Les mêmes textes se changent aussi dans Baserow, tableau **Modèles d'e-mails**. Une photo y est un nom (`village.jpg`) ou une adresse en `https://` ; une case vide veut dire « sans photo ». Gardez les mots entre accolades : `{prenom}`, `{nom}`, `{numero}`, `{annee}`, `{date}` et `{donnees}`, seul sur sa ligne, qui devient le tableau des données. `**mot**` met en gras. Un texte vide reprend celui du site.
 
 ### Donner accès à une personne
 
@@ -55,8 +57,8 @@ Dans Baserow, invitez-la dans l'espace de la brocante. Elle ouvre `comite.html` 
 1. **La clé du site.** Dans Baserow : votre nom en haut à gauche, « Mes réglages », « Jetons de base de données », créez un jeton pour l'espace de la brocante, avec tous les droits. Copiez-le.
 2. **Dans Cloudflare** : le projet du site, « Settings », « Variables and secrets », ajoutez le secret `BASEROW_JETON`. Il y en a un pour l'aperçu (Preview) et un pour le site en ligne (Production). Jamais dans un e-mail ni dans ce dépôt.
 3. **Ouvrez `comite.html`.** S'il manque des colonnes ou des tableaux, la page en montre d'abord la liste, avec le compte d'un administrateur de l'espace. Un second clic les ajoute. Vos tableaux et leurs données ne changent pas.
-4. **Bouton « Préparer Baserow »**, en bas du menu. Il montre les anciens workflows encore actifs, qui envoient un second e-mail ou recréent un profil juste après une fusion : laissez-les cochés pour les arrêter. Ils restent dans Baserow.
-5. **Les e-mails** : au même endroit, une case par e-mail. Une case cochée publie son workflow et de vrais e-mails partent, y compris ceux de ce type qui attendent dans le tableau « E-mails ». L'avis au comité est décoché au départ ; quand vous l'activez, seuls les avis des dernières 24 heures partent.
+4. **Bouton « Préparer Baserow »**, en bas du menu. Il crée les workflows « VF », arrête ceux que le site avait faits avant, et montre les anciens workflows encore actifs, qui envoient un second e-mail ou recréent un profil juste après une fusion : laissez-les cochés pour les arrêter. Ils restent dans Baserow.
+5. **Les e-mails** : au même endroit, une case par e-mail. Une case cochée publie son workflow et de vrais e-mails partent, y compris ceux qui attendent : la page en montre la liste avant. Toutes les cases sont cochées au départ. Pour l'avis au comité, seuls ceux des dernières 24 heures partent.
 
 « Préparer Baserow » peut être relancé autant de fois que vous voulez, pour changer les cases.
 
@@ -79,20 +81,20 @@ Le site utilise les tableaux que le comité avait déjà. Il n'en change ni les 
 
 ### Comment partent les e-mails
 
-Le site écrit l'e-mail mis en forme dans une ligne du tableau **E-mails**, avec le statut « À envoyer ». Dans Baserow, l'automatisation « E-mails de la brocante » contient un workflow par e-mail :
+Le site écrit l'e-mail mis en forme dans une ligne du tableau **E-mails**, avec le statut « À envoyer ». Dans Baserow, l'automatisation « E-mails de la brocante VF » contient un workflow par e-mail :
 
 | Workflow | Ce qui le déclenche |
 |---|---|
-| 1. Demande reçue, accusé à l'exposant | le formulaire du site |
-| 2. Demande reçue, avis au comité | le formulaire du site, arrêté au départ |
-| 3. Demande refusée | « Refuser » dans la page du comité |
-| 4. Place attribuée et paiement | « Envoyer les places et les paiements », page Paiements |
-| 5. Rappel de paiement | « Envoyer un rappel » |
-| 6. Paiement reçu | un paiement complet noté |
+| VF 1. Demande reçue, accusé à l'exposant | le formulaire du site |
+| VF 2. Demande reçue, avis au comité | le formulaire du site |
+| VF 3. Demande refusée | « Refuser » dans la page du comité |
+| VF 4. Place attribuée et paiement | « Envoyer les places et les paiements », page Paiements |
+| VF 5. Rappel de paiement | « Envoyer un rappel » |
+| VF 6. Paiement reçu | un paiement complet noté |
 
 Chaque workflow regarde le tableau toutes les deux minutes et envoie jusqu'à vingt e-mails de son type avec la boîte réglée sur le serveur (SMTP). Un e-mail resté « Envoi en cours » a été refusé : la vue d'ensemble le montre, avec un bouton pour réessayer.
 
-Vous pouvez changer le nom des workflows, mais gardez le numéro au début du nom : le site s'en sert pour les retrouver.
+Vous pouvez effacer toutes les autres automatisations : rien ne les recrée. Vous pouvez aussi changer le nom des workflows VF, mais gardez le début, « VF 1. » : le site s'en sert pour les retrouver.
 
 Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `cloudflare/_worker.js/tableaux.js`.
 
@@ -135,12 +137,14 @@ Réglages, dans les secrets de l'hébergeur : `BASEROW_JETON` (obligatoire), `BA
 | `POST /demandes` | le formulaire, avec `reference` et `engagement` → `{ "numero", "confirmation" }` |
 | `POST /benevoles` | le formulaire des bénévoles |
 | `POST /installation` | `email`, `mot_de_passe`, `envois`, `arreter`, `apercu` → `{ "fini", "fait", "autres", "envois" }`, à relancer tant que `fini` est faux. `apercu` montre ce qui manque sans rien ajouter |
-| `GET /liste/{tableau}` | emplacements, brocanteurs, demandes, reservations, benevoles, taches |
+| `GET /liste/{tableau}` | emplacements, brocanteurs, demandes, reservations, benevoles, taches, modeles |
 | `POST`, `PATCH`, `DELETE /{tableau}[/{id}]` | ajouter, changer, effacer |
 | `POST /demandes/{id}/traiter` | `brocanteur` et `champs` à mettre à jour, ou rien pour un nouveau profil |
 | `POST /demandes/{id}/refuser` | `apercu` ou `sans_mail` |
 | `POST /reservations/{id}/courrier` | `genre`, `date`, `apercu` |
 | `POST /brocanteurs/{id}/fusionner` | `avec` : le profil qui disparaît, `choix` : pour chaque information, `ancien`, `nouveau` ou `deux` |
+| `PATCH /modeles/{genre}`, `POST /modeles/{genre}/essai` | changer un e-mail ; l'envoyer à `a`, dans `langue`, avec une personne inventée |
+| `POST /photos` | une photo JPEG, déposée dans Baserow → `{ "adresse" }` |
 | `GET /courriers`, `POST /courriers/{id}/renvoyer` | l'état des e-mails |
 | `GET /historique/{references}` | qui a fait quoi ; plusieurs références se séparent par `\|` |
 

@@ -1,10 +1,11 @@
 // Page comite.html : la connexion, le menu et les données. Chaque partie de la page a son fichier :
-// comite-accueil, comite-demandes, comite-reservations, comite-places, comite-brocanteurs, comite-paiements, comite-benevoles.
+// comite-accueil, comite-demandes, comite-reservations, comite-places, comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles.
 // Les règles (états, priorités, prix, doublons) sont dans regles.js, le même fichier que sur le serveur.
 import { ouvrirAccueil } from "./comite-accueil.js";
 import { ouvrirBenevoles } from "./comite-benevoles.js";
 import { ouvrirBrocanteurs } from "./comite-brocanteurs.js";
 import { ouvrirDemandes } from "./comite-demandes.js";
+import { ouvrirEmails } from "./comite-emails.js";
 import { $, $$, el, exporter, fenetre, jourCourt, ligne, moment, pluriel, simple } from "./comite-outils.js";
 import { ouvrirPaiements } from "./comite-paiements.js";
 import { ouvrirPlaces } from "./comite-places.js";
@@ -20,7 +21,7 @@ const essai = !adresse || new URLSearchParams(location.search).has("essai");
 const serveur = ouvrirServeur((!essai && adresse) || ouvrirExemples(reglages, courante, samedi));
 const contenu = $(".comite-contenu"), erreur = $(".comite-erreur");
 const SESSION = "comite-jeton";
-const TABLEAUX = ["emplacements", "brocanteurs", "demandes", "reservations", "benevoles", "taches", "courriers"];
+const TABLEAUX = ["emplacements", "brocanteurs", "demandes", "reservations", "benevoles", "taches", "courriers", "modeles"];
 
 const donnees = Object.fromEntries(TABLEAUX.map((t) => [t, []]));
 let edition = courante, vue = "", vues = {};
@@ -49,7 +50,7 @@ const c = {
   afficher: () => afficher(),
   /** Bloque le bouton, fait l'action, met la page à jour. L'erreur s'affiche là où la personne regarde. */
   async agir(b, action, message) {
-    const texte = b.textContent, ici = $(".erreur", b.closest("dialog, .fiche-suite, .comite-fiche") ?? document.createElement("p")) ?? erreur;
+    const texte = b.textContent, ici = $(".erreur", b.closest("dialog, .fiche-suite, .comite-fiche, .comite-emails") ?? document.createElement("p")) ?? erreur;
     ici.textContent = "";
     $(".comite-message").hidden = true;
     b.disabled = true;
@@ -180,7 +181,7 @@ function ouvrirPreparation(etat) {
   return async (bouton, email, secret, choix) => {
     if (!vu) {
       etat.textContent = "Je compare avec Baserow…";
-      const { fait, autres, envois } = await serveur.installer(email, secret, { apercu: true });
+      const { fait, autres, envois, anciens = [], attente = [] } = await serveur.installer(email, secret, { apercu: true });
       // Une ligne par tableau : ses colonnes sont réunies.
       const parTableau = {};
       for (const f of fait) { const [nom, quoi] = f.split(" : "); (parTableau[nom] ??= []).push(quoi?.replace(/^colonne /, "")); }
@@ -190,8 +191,11 @@ function ouvrirPreparation(etat) {
         lignes.length && el("ul", { className: "comite-manque" }, ...lignes.map((f) => el("li", {}, f))),
         choix && autres.length && el("fieldset", { className: "comite-reglages" }, el("legend", {}, "Anciens workflows à arrêter"), el("p", { className: "aide" }, "Ils sont actifs dans Baserow et refont ce que le site fait déjà : un second e-mail part, ou un profil réuni revient en double. Ils restent dans Baserow, où vous pouvez les relancer."),
           autres.map((w) => caseA(choix.arreter, w.id, w.nom, true))),
-        choix && el("fieldset", { className: "comite-reglages" }, el("legend", {}, "E-mails à activer"), el("p", { className: "aide" }, "Chaque e-mail a son workflow dans Baserow. Une case cochée envoie de vrais e-mails, y compris ceux de ce type qui attendent déjà."),
-          Object.entries(ENVOIS).map(([genre, nom]) => caseA(choix.envois, genre, nom, envois[genre])))].filter(Boolean));
+        choix && el("fieldset", { className: "comite-reglages" }, el("legend", {}, "E-mails à activer"), el("p", { className: "aide" }, "Chaque e-mail a son workflow dans Baserow, dans l'automatisation « E-mails de la brocante VF ». Une case cochée envoie de vrais e-mails."),
+          Object.entries(ENVOIS).map(([genre, nom]) => caseA(choix.envois, genre, nom, envois[genre])),
+          el("p", { className: "aide" }, `L'avis au comité part à ${reglages.site.adresse_reservation}.`),
+          anciens.length > 0 && el("p", { className: "aide" }, `${pluriel(anciens.length, "ancien workflow du site s'arrête", "anciens workflows du site s'arrêtent")} en même temps, pour que rien ne parte deux fois.`),
+          attente.length ? el("div", { className: "comite-souci" }, `${pluriel(attente.length, "e-mail attend et partira", "e-mails attendent et partiront")} dès l'activation :`, el("ul", {}, attente.map((m) => el("li", {}, `${ENVOIS[m.genre]?.slice(6) ?? m.genre} : ${m.a}`)))) : el("p", {}, "Aucun e-mail n'attend."))].filter(Boolean));
       vu = true;
       bouton.dataset.texte = choix ? "Enregistrer" : fait.length ? "Ajouter ce qui manque" : "Continuer";
       return null;
@@ -253,6 +257,7 @@ vues = {
   emplacements: ouvrirPlaces(c, page("emplacements")),
   brocanteurs: ouvrirBrocanteurs(c, page("brocanteurs")),
   paiements: ouvrirPaiements(c, page("paiements")),
+  emails: ouvrirEmails(c, page("emails")),
   benevoles: equipe,
 };
 

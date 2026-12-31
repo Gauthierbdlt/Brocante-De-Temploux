@@ -24,8 +24,8 @@ export function ouvrirAppels(env) {
     for (let essai = 0; ; essai++) {
       const reponse = await fetch(`${adresse}/api${chemin}`, {
         method: methode,
-        headers: { ...(autorisation && { Authorization: autorisation }), ...(corps && { "Content-Type": "application/json" }) },
-        body: corps && JSON.stringify(corps),
+        headers: { ...(autorisation && { Authorization: autorisation }), ...(corps && !(corps instanceof FormData) && { "Content-Type": "application/json" }) },
+        body: corps instanceof FormData ? corps : corps && JSON.stringify(corps),
       });
       // Baserow n'accepte que quelques appels à la fois : on réessaie un peu plus tard.
       if (reponse.status === 429 && essai < 3) { await pause(300 * 2 ** essai); continue; }
@@ -157,6 +157,15 @@ export function ouvrirBase(env, { edition } = {}) {
       const reponse = await appeler("DELETE", await chemin(nom, `${id}/`));
       if (reponse.code !== 404) exiger(reponse);
       return reponse.code !== 404;
+    },
+
+    /** Dépose une photo dans Baserow et donne son adresse publique. */
+    async deposer(photo, nom) {
+      const formulaire = new FormData();
+      formulaire.append("file", new Blob([photo], { type: "image/jpeg" }), nom);
+      const reponse = await appels("POST", "/user-files/upload-file/", formulaire, `Token ${cle}`);
+      const { url } = exiger(reponse);
+      return /^https:/.test(url) ? url : (env.BASEROW_ADRESSE || ADRESSE).trim().replace(/\/$/, "") + new URL(url).pathname;
     },
 
     /** Vrai quand rien ne manque dans Baserow. */

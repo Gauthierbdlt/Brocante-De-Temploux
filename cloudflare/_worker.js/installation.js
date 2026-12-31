@@ -2,20 +2,21 @@
 // Se lance depuis comite.html, avec le compte Baserow d'un administrateur de l'espace. Le mot de passe n'est jamais gardé.
 // Rien n'est effacé : on ajoute ce qui manque. Les workflows du comité ne s'arrêtent que si la personne l'a demandé.
 import { connecterCompte, ouvrirAppels } from "./base.js";
-import { ANCIENS, AU_COMITE, ENVOIS, lignesModeles, NOMS_RETIRES, TITRES_RETIRES } from "./modeles-courrier.js";
+import { ANCIENS, AU_COMITE, ENVOIS, ETAPES, lignesModeles } from "./modeles-courrier.js";
 import { Refus } from "./refus.js";
 import { TABLEAUX } from "./tableaux.js";
 
 const ESPACE = 161; // l'espace du comité, sauf si BASEROW_ESPACE en donne un autre
-const AUTOMATISATION = "E-mails de la brocante", ANCIEN_ENVOI = "Envoi des e-mails";
-/** Le workflow d'un e-mail se reconnaît à son numéro : le comité peut changer la suite du nom. */
-const trouverEnvoi = (workflows, nom) => workflows?.find((w) => w.name === nom) ?? workflows?.find((w) => w.name.startsWith(nom.slice(0, 2)));
+// Les workflows définitifs ont leur propre automatisation : le comité peut effacer toutes les autres, rien ne les recrée.
+const AUTOMATISATION = "E-mails de la brocante VF", ANCIENNE = "E-mails de la brocante";
+/** Le workflow d'un e-mail se reconnaît à son début, « VF 1. » : le comité peut changer la suite du nom. */
+const trouverEnvoi = (workflows, nom) => workflows?.find((w) => w.name.startsWith(nom.slice(0, 5)));
 const APPELS_MAX = 40; // un hébergeur limite le nombre d'appels : la page relance jusqu'à ce que tout soit fini
 
 class PasFini extends Error {}
 
 /**
- * Donne { fini, fait, autres, envois } : relancez tant que « fini » est faux. « apercu » dit ce qui manque sans rien ajouter.
+ * Donne { fini, fait, autres, envois, anciens, attente } : relancez tant que « fini » est faux. « apercu » dit ce qui manque sans rien ajouter.
  * « envois » dit quels e-mails activer ou arrêter, par exemple { paiement: true } ; « arreter » contient les numéros des workflows du comité à mettre en pause. */
 export async function installer(env, { email, motDePasse, envois, arreter = [], apercu }) {
   const appels = ouvrirAppels(env);
@@ -96,6 +97,10 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
       await appeler("POST", `/database/rows/table/${tables.modeles}/batch/?user_field_names=true`, { items: manquants.map((l) => Object.fromEntries(Object.entries(l).map(([c, v]) => [TABLEAUX.modeles.champs[c][0], v]))) });
       fait.push("Modèles d'e-mails");
     }
+    // Le titre et la photo se sont ajoutés après les textes. Sans titre, la ligne n'a pas encore été remplie.
+    const [titre, ...plus] = ["titre_fr", "titre_en", "titre_nl", "photo"].map((c) => [c, TABLEAUX.modeles.champs[c][0]]);
+    const vides = modeles.results.flatMap((m) => { const depart = !m[titre[1]] && lignesModeles().find((l) => l.cle === m[TABLEAUX.modeles.champs.cle[0]]); return depart ? [{ id: m.id, ...Object.fromEntries([titre, ...plus].map(([c, nom]) => [nom, depart[c]])) }] : []; });
+    if (vides.length) await appeler("PATCH", `/database/rows/table/${tables.modeles}/batch/?user_field_names=true`, { items: vides });
     // Les textes de départ qui ont changé depuis, seulement s'ils sont encore tels quels.
     for (const [cle, anciens] of Object.entries(ANCIENS)) {
       const ligne = modeles.results.find((m) => m[TABLEAUX.modeles.champs.cle[0]] === cle), nouveaux = lignesModeles().find((l) => l.cle === cle);
@@ -103,6 +108,15 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
       if (change.length) { await appeler("PATCH", `/database/rows/table/${tables.modeles}/${ligne.id}/?user_field_names=true`, Object.fromEntries(change)); fait.push(`Texte de l'e-mail « ${cle} »`); }
     }
     return { tables, champs };
+  }
+
+  /** Les e-mails qui partiraient dès l'activation : { genre, a }. */
+  async function enAttente() {
+    const { nom, champs } = TABLEAUX.courriers, table = trouverBase().tables.find((t) => t.name === nom), hier = Date.now() - 864e5;
+    if (!table) return [];
+    const { results } = await appeler("GET", `/database/rows/table/${table.id}/?user_field_names=true&size=200&order_by=${encodeURIComponent(`-${champs.cree_le[0]}`)}`);
+    return results.map((l) => ({ genre: l[champs.genre[0]], a: l[champs.a[0]], statut: l[champs.statut[0]]?.value, quand: new Date(l[champs.cree_le[0]]).getTime() }))
+      .filter((l) => l.genre === AU_COMITE ? !l.statut && l.quand > hier : l.statut === champs.statut[1].choix.a_envoyer).map(({ genre, a }) => ({ genre, a }));
   }
 
   // ---------- Les workflows des e-mails ----------
@@ -132,17 +146,10 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
       let workflow = trouverEnvoi(app.workflows, nom);
       if (!workflow) { workflow = await appeler("POST", `/automation/${app.id}/workflows/`, { name: nom }); fait.push(`Workflow « ${nom} »`); }
       if (!actif(workflow)) await remplir(workflow, genre, champ, base);
-      // Remettre les noms d'avant ne change pas le workflow actif : aucun e-mail ne part ou ne repart pour cela.
-      if (workflow.name === NOMS_RETIRES[genre]) {
-        await retirerTitres(workflow, genre);
-        workflow = { ...workflow, ...await appeler("PATCH", `/automation/workflows/${workflow.id}/`, { name: nom }) };
-        fait.push(`Workflow « ${nom} » : comme avant`);
-      }
       etat[genre] = workflow;
     }
-    // L'ancien workflow unique s'arrête avant que les nouveaux partent : chaque e-mail ne part qu'une fois.
-    const ancien = app.workflows?.find((w) => w.name === ANCIEN_ENVOI);
-    if (actif(ancien)) { await changerEtat(ancien, "paused"); fait.push(`Workflow « ${ANCIEN_ENVOI} » arrêté, remplacé par les nouveaux`); }
+    // Les anciens workflows du site s'arrêtent avant que les nouveaux partent : chaque e-mail ne part qu'une fois.
+    for (const w of anciens.filter(actif)) { await changerEtat(w, "paused"); fait.push(`Workflow « ${w.name} » arrêté, remplacé par les VF`); }
     // Publier fait partir de vrais e-mails : seulement ceux que la personne a cochés.
     const envoi = {};
     for (const [genre, w] of Object.entries(etat)) {
@@ -153,25 +160,20 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
     }
     return envoi;
   }
-  /** Efface les titres d'étapes que le site avait écrits. Un titre écrit par le comité reste. */
-  async function retirerTitres(workflow, genre) {
-    const titres = Object.values(TITRES_RETIRES(genre));
-    for (const n of await appeler("GET", `/automation/workflow/${workflow.id}/nodes/`)) if (titres.includes(n.label)) await appeler("PATCH", `/automation/node/${n.id}/`, { label: "" });
-  }
   /** Les étapes d'un workflow. Une étape déjà réglée n'est pas changée : le comité a pu la modifier. */
   async function remplir(workflow, genre, champ, base) {
     const reste = (await appeler("GET", `/automation/workflow/${workflow.id}/nodes/`)).sort((x, y) => x.id - y.id);
     // Les étapes se créent dans l'ordre : une installation interrompue reprend à la première qui manque.
-    const noeud = async (type, avant, service, position = "south") => {
+    const noeud = async (cle, type, avant, service, position = "south") => {
       const rang = reste.findIndex((n) => n.type === type);
       const deja = rang < 0 ? null : reste.splice(rang, 1)[0];
       const n = deja ?? await appeler("POST", `/automation/workflow/${workflow.id}/nodes/`, { type, ...(avant && { reference_node_id: avant.id, position, output: "" }) });
       const { interval, table_id: tableau, source, to_emails: a } = deja?.service ?? {};
-      if (!(interval || tableau || source?.formula || a?.formula)) await appeler("PATCH", `/automation/node/${n.id}/`, { service: { type: n.service.type, ...service } });
+      if (!(interval || tableau || source?.formula || a?.formula)) await appeler("PATCH", `/automation/node/${n.id}/`, { label: ETAPES[cle], service: { type: n.service.type, ...service } });
       return n;
     };
-    const depart = await noeud("periodic", null, { interval: "MINUTE", minute: 2, timezone: "Europe/Brussels" });
-    const liste = await noeud("local_baserow_list_rows", depart, {
+    const depart = await noeud("depart", "periodic", null, { interval: "MINUTE", minute: 2, timezone: "Europe/Brussels" });
+    const liste = await noeud("liste", "local_baserow_list_rows", depart, {
       ...base, default_result_count: 20, filter_type: "AND", filters: [
         { field: champ.genre.id, type: "equal", value: formule(`'${genre}'`) },
         // L'avis au comité n'a pas de statut, et seuls ceux des dernières 24 heures partent.
@@ -179,25 +181,26 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
           : [{ field: champ.statut.id, type: "single_select_equal", value: formule(`'${champ.statut.select_options.find((o) => o.value === "À envoyer").id}'`) }]),
       ],
     });
-    const boucle = await noeud("iterator", liste, { source: formule(`get('previous_node.${liste.id}')`) });
+    const boucle = await noeud("boucle", "iterator", liste, { source: formule(`get('previous_node.${liste.id}')`) });
     // Dans une boucle, Baserow désigne les colonnes par leur nom : les renommer arrêterait les envois.
     const valeur = (cle) => formule(`get('current_iteration.${boucle.id}.item.${cle}')`);
     const statut = (nom) => ({ ...base, row_id: valeur("id"), field_mappings: [{ field_id: champ.statut.id, value: formule(`'${nom}'`), enabled: true }] });
-    const debut = await noeud("local_baserow_update_row", boucle, statut("Envoi en cours"), "child");
-    const envoi = await noeud("smtp_email", debut, { use_instance_smtp_settings: true, to_emails: valeur(champ.a.name), subject: valeur(champ.objet.name), body: valeur(champ.message.name), body_type: "html" });
-    await noeud("local_baserow_update_row", envoi, statut("Envoyé"));
+    const debut = await noeud("debut", "local_baserow_update_row", boucle, statut("Envoi en cours"), "child");
+    const envoi = await noeud("envoi", "smtp_email", debut, { use_instance_smtp_settings: true, to_emails: valeur(champ.a.name), subject: valeur(champ.objet.name), body: valeur(champ.message.name), body_type: "html" });
+    await noeud("fin", "local_baserow_update_row", envoi, statut("Envoyé"));
   }
 
+  const anciens = applications.find((a) => a.type === "automation" && a.name === ANCIENNE)?.workflows ?? [];
   // Les workflows du comité qui font déjà le même travail : un second e-mail partirait, et un profil réuni ou déjà créé reviendrait en double.
-  const autres = applications.filter((a) => a.type === "automation" && a.name !== AUTOMATISATION).flatMap((a) => a.workflows ?? []).filter(actif).map(({ id, name }) => ({ id, nom: name }));
+  const autres = applications.filter((a) => a.type === "automation" && ![AUTOMATISATION, ANCIENNE].includes(a.name)).flatMap((a) => a.workflows ?? []).filter(actif).map(({ id, name }) => ({ id, nom: name }));
   try {
     const structure = await tableaux();
     if (apercu) {
-      const workflows = applications.find((a) => a.type === "automation" && a.name === AUTOMATISATION)?.workflows ?? [], de = (nom) => workflows.find((w) => w.name === nom);
-      for (const [genre, nom] of Object.entries(ENVOIS)) { const w = trouverEnvoi(workflows, nom); if (!w) fait.push(`Workflows des e-mails : ${nom}`); else if (w.name === NOMS_RETIRES[genre]) fait.push(`Nom et étapes comme avant : le workflow ${w.name.slice(0, 1)}`); }
-      // Au premier passage, les e-mails qui partaient déjà restent actifs, sauf l'avis au comité.
-      const etats = Object.fromEntries(Object.entries(ENVOIS).map(([genre, nom]) => [genre, trouverEnvoi(workflows, nom) ? actif(trouverEnvoi(workflows, nom)) : actif(de(ANCIEN_ENVOI)) && genre !== AU_COMITE]));
-      return { fini: true, fait, autres, envois: etats };
+      const workflows = applications.find((a) => a.type === "automation" && a.name === AUTOMATISATION)?.workflows;
+      for (const nom of Object.values(ENVOIS)) if (!trouverEnvoi(workflows, nom)) fait.push(`Workflows des e-mails : ${nom}`);
+      // Au premier passage, tous les e-mails sont cochés.
+      const etats = Object.fromEntries(Object.entries(ENVOIS).map(([genre, nom]) => { const w = trouverEnvoi(workflows, nom); return [genre, w ? actif(w) : true]; }));
+      return { fini: true, fait, autres, envois: etats, anciens: anciens.filter(actif).map((w) => w.name), attente: await enAttente() };
     }
     for (const w of autres.filter((x) => arreter.includes(x.id))) { await changerEtat(w, "paused"); fait.push(`Workflow « ${w.nom} » arrêté`); }
     return { fini: true, fait, autres, envois: await automatisation(structure) };

@@ -1,6 +1,7 @@
 // La page du comité sans serveur, pour l'essayer : la même application, avec une base dans la mémoire du navigateur.
 // Toutes les personnes sont inventées. Rien n'est enregistré ni envoyé.
 import { ouvrirApplication, repondreAvec } from "./application.js";
+import { Refus } from "./refus.js";
 
 const JOUR = 864e5;
 // Dans Baserow, ces références sont des formules.
@@ -28,6 +29,7 @@ function ouvrirMemoire() {
     trouver: async (nom, champ, valeur) => copie(table(nom).find((l) => l[champ] === valeur)) ?? null,
     creer, modifier,
     enregistrer: async (nom, liste) => Promise.all(liste.map(({ id, ...l }) => modifier(nom, id, l))),
+    deposer: async () => { throw new Refus(409, "Dans la version d'essai, choisissez une photo du site"); },
     supprimer: async (nom, id) => { lignes[nom] = table(nom).filter((l) => l.id !== id); },
   };
 }
