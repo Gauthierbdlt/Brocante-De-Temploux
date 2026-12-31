@@ -32,7 +32,7 @@ Dans Baserow, tableau **Modèles d'e-mails**. Gardez les mots entre accolades : 
 
 ### Donner accès à une personne
 
-Dans Baserow, invitez-la dans l'espace de la brocante. Elle ouvre `comite.html` avec son e-mail et son mot de passe Baserow. Retirée de l'espace, elle n'entre plus : une session déjà ouverte dure 12 heures au plus.
+Dans Baserow, invitez-la dans l'espace de la brocante. Elle ouvre `comite.html` avec son e-mail et son mot de passe Baserow. Retirée de l'espace, elle n'entre plus : une session déjà ouverte dure 4 heures au plus.
 
 ## Installer
 

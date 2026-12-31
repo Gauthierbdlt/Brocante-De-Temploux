@@ -280,7 +280,7 @@ const VUES = {
     return [titre("Contact et prix"),
       el("h3", {}, "Contact"), el("div", { className: "formulaire admin-champs" },
         champ({ titre: "Téléphone", valeur: s.telephone, change: (v) => { f.ecrire(["telephone"], v, true); f.ecrire(["telephone_lien"], v.replace(/\(0\)/g, "").replace(/(?!^\+)\D/g, ""), true); } }),
-        t("adresse_general", "E-mail général", { type: "email" }), t("adresse_reservation", "E-mail des réservations", { type: "email", indication: "L'onglet Paramètres du Google Sheet a la sienne : changez les deux." }),
+        t("adresse_general", "E-mail général", { type: "email" }), t("adresse_reservation", "E-mail des réservations", { type: "email", indication: "Elle reçoit aussi les nouvelles demandes de stand." }),
         t("association", "Association"), t("rue", "Rue"), t("code_postal", "Code postal", { moitie: true }), t("localite", "Localité", { moitie: true }), t("facebook", "Page Facebook", { type: "url" })),
       el("h3", {}, "Prix des stands, en euros"), aide("Ils servent à calculer le montant sur le formulaire et sur la page du comité. Le tableau des prix est un texte à changer aussi, en trois langues : ", el("a", { href: "#pages", onclick: (e) => { e.preventDefault(); ouvrirPage("reservations"); } }, "Règles et prix"), "."),
       el("div", { className: "formulaire admin-champs" }, n("prix", "un_jour", "Rue, un jour, par m²"), n("prix", "deux_jours", "Rue, deux jours, par m²"), n("prix", "chapiteau_un_jour", "Chapiteau, un jour, par mètre"), n("prix", "chapiteau_deux_jours", "Chapiteau, deux jours, par mètre"))];
@@ -437,7 +437,7 @@ function vueZones() {
     if (nouvelle) f.ecrire(["zones", z], { couleur: Object.keys(circuits).length % 5, rue: nouvelle.rue, limites: { fr: "" } });
     circuits[z] = { trace: enTrace(ligne), longueur, latitude: 0, longitude: 0 };
     poserLettre(z, milieu);
-    if (nouvelle) dire(`Zone ${z} ajoutée. Écrivez ses limites, puis ajoutez-la dans le Google Sheet.`);
+    if (nouvelle) dire(`Zone ${z} ajoutée. Écrivez ses limites, puis importez ses places dans la page du comité.`);
     zoneChoisie = z; ligne = nouvelle = null;
     marquer(); tout();
   };
@@ -470,9 +470,9 @@ function vueZones() {
         champ({ titre: "Rue", valeur: i.rue, change: (v) => f.ecrire(["zones", z, "rue"], v, true) }), langues(f, ["zones", z, "limites"], "D'où à où"), langues(f, ["zones", z, "note"], "Remarque, facultative"),
         champ({ titre: "Couleur", valeur: i.couleur, choix: COULEURS, change: (v) => { f.ecrire(["zones", z, "couleur"], Number(v)); carte.dessiner({ traces: traces() }); } }),
         champ({ titre: "Limite à confirmer par le comité", type: "checkbox", valeur: i.a_confirmer, change: (v) => f.ecrire(["zones", z, "a_confirmer"], v || null) }),
-        aide(`Le nombre de places se règle dans le Google Sheet, onglet Paramètres, ligne « Zone ${z} : ${i.rue} ».`),
+        aide("Les places se règlent dans la page du comité, sous Emplacements."),
         el("p", { className: "boutons" }, bouton("Voir toutes les zones", () => { zoneChoisie = ""; tout(); }, "lien-efface"), bouton("Retirer cette zone", async () => {
-          if (!await demander({ titre: `Retirer la zone ${z} ?`, oui: "Retirer la zone", corps: el("p", {}, "Elle disparaîtra du plan quand vous publierez. Les exposants déjà placés dans cette zone la gardent dans le Google Sheet : déplacez-les d'abord.") })) return;
+          if (!await demander({ titre: `Retirer la zone ${z} ?`, oui: "Retirer la zone", corps: el("p", {}, "Elle disparaîtra du plan quand vous publierez. Les exposants déjà placés dans cette zone la gardent dans la page du comité : déplacez-les d'abord.") })) return;
           delete circuits[z]; f.ecrire(["zones", z], null); zoneChoisie = ""; marquer(); tout();
         }, "lien-efface")))]
       : [el("p", { className: "boutons" }, bouton("Ajouter une zone", ajouter, "bouton petit")), aide("Choisissez une zone ici ou sur le plan."),
@@ -735,22 +735,20 @@ async function rattraper() {
 
 // ---------- Connexion ----------
 const comite = serveur && ouvrirServeur(serveur);
-let acces = "code";
-const coffre = () => acces === "code" ? localStorage : sessionStorage;
-const montrer = (nom) => { for (const f of $$("[data-connexion]")) f.hidden = f.dataset.connexion !== nom; };
+const formulaire = $("[data-connexion]");
 function quitter(message = "") {
-  coffre().removeItem(SESSION);
+  sessionStorage.removeItem(SESSION);
   jeton = "";
   $(".comite").classList.remove("ouvert");
   $(".comite-contenu").hidden = true;
-  montrer(acces);
+  formulaire.hidden = false;
   erreur.textContent = message;
 }
 async function entrer() {
   $("[data-chargement]").hidden = false;
   try {
     if (!essai && !contenu.changes().length) await rattraper();
-    montrer("");
+    formulaire.hidden = true;
     $(".comite-contenu").hidden = false;
     $(".comite").classList.add("ouvert");
     ouvrir(location.hash.slice(1));
@@ -758,21 +756,18 @@ async function entrer() {
   } catch (e) { if (e.code === 401) quitter("Connectez-vous pour modifier le site."); else erreur.textContent = `La page ne s'est pas ouverte. ${e.message}`; }
   $("[data-chargement]").hidden = true;
 }
-const soumettre = (nom, action) => {
-  const f = $(`[data-connexion="${nom}"]`), b = $("[type=submit]", f), texte = b.textContent;
-  f.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    b.disabled = true; b.textContent = "Un instant…"; erreur.textContent = "";
-    try { await action(f.elements); } catch (x) { erreur.textContent = x.message; }
-    b.disabled = false; b.textContent = texte;
-  });
-  return f;
-};
-const connecter = async (email, secret) => { jeton = await comite.connecter(email, secret); coffre().setItem(SESSION, jeton); await entrer(); };
-const parCode = soumettre("code", async ({ email }) => { await comite.demanderCode(email.value.trim()); $("[data-adresse]").textContent = email.value.trim(); montrer("entrer"); $("#code").focus(); });
-soumettre("entrer", async ({ code }) => { await connecter(parCode.elements.email.value.trim(), code.value.replace(/\s/g, "")); code.value = ""; });
-soumettre("mot_de_passe", async ({ email, mot_de_passe: secret }) => { await connecter(email.value, secret.value); secret.value = ""; });
-$("[data-autre-adresse]").addEventListener("click", () => { erreur.textContent = ""; montrer("code"); });
+formulaire.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const b = $("[type=submit]", formulaire), texte = b.textContent, { email, mot_de_passe: secret } = formulaire.elements;
+  b.disabled = true; b.textContent = "Un instant…"; erreur.textContent = "";
+  try {
+    jeton = await comite.connecter(email.value, secret.value);
+    sessionStorage.setItem(SESSION, jeton);
+    secret.value = "";
+    await entrer();
+  } catch (x) { erreur.textContent = x.message; }
+  b.disabled = false; b.textContent = texte;
+});
 $("[data-quitter]").addEventListener("click", async () => {
   if (contenu.changes().length && !await demander({ titre: "Se déconnecter ?", oui: "Se déconnecter", corps: el("p", {}, "Vos modifications ne sont pas publiées. Elles seront perdues si vous fermez la page.") })) return;
   quitter();
@@ -791,9 +786,8 @@ try {
   $("[data-quitter]").hidden = essai;
   if (essai) await entrer();
   else {
-    acces = await comite.acces().catch(() => "mot_de_passe");
-    jeton = coffre().getItem(SESSION) ?? "";
-    if (jeton) await entrer(); else montrer(acces);
+    jeton = sessionStorage.getItem(SESSION) ?? "";
+    if (jeton) await entrer(); else formulaire.hidden = false;
   }
 } catch (e) { erreur.textContent = `La page ne s'est pas ouverte. ${e.message}`; }
 $("[data-chargement]").hidden = true;

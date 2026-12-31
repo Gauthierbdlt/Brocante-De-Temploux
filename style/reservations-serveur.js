@@ -27,7 +27,7 @@ export function ouvrirServeur(adresse) {
     deposer: (demande) => insister(() => appeler("POST", "/demandes", demande), 3),
     inscrireBenevole: (benevole) => insister(() => appeler("POST", "/benevoles", benevole), 2),
     // Connexion, pour comite.html et administration.html
-    acces: async () => "mot_de_passe",
+  
     prete: async () => (await insister(() => appeler("GET", "/acces"), 2)).prete,
     connecter: async (email, motDePasse) => (jeton = (await appeler("POST", "/connexion", { email, mot_de_passe: motDePasse })).jeton),
     reprendre: (ancienJeton) => (jeton = ancienJeton),
