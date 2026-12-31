@@ -16,6 +16,8 @@ const lien = (vers, plusieurs = true) => ({ type: "link_row", vers, link_row_mul
 const unique = { ...texte, unique: true };
 /** Une colonne d'origine du comité. */
 const deja = (type) => ({ ...type, deja: true });
+/** Une référence que Baserow écrit lui-même, d'après les autres colonnes. */
+const formule = { ...texte, deja: true, seul: true };
 /** Une valeur calculée à la lecture : elle n'a pas de colonne. */
 const calcul = (type, calculer) => [null, { ...type, calculer }];
 
@@ -40,6 +42,8 @@ const LANGUES = { fr: "Français", en: "Anglais", nl: "Néerlandais" };
 // DISPONIBILITE dit seulement si la place existe cette année (un échafaudage peut la bloquer). Elle ne dépend pas des réservations.
 /** L'état d'une place pour un jour : la page du comité l'écrit d'après les réservations. */
 const parJour = { ...deja(liste({ libre: "Libre", proposee: "Proposé", reservee: "Réservé", a_payer: "À payer", payee: "Payé" })), completer: true };
+/** « pair » ou « impair », d'après le premier nombre : A012b est du côté pair. */
+export const coteDe = (numero) => { const n = /\d+/.exec(numero)?.[0]; return n ? (Number(n) % 2 ? "impair" : "pair") : ""; };
 /** Certaines places ne se louent que pour certains jours : c'est écrit dans leurs remarques. */
 const joursDe = ({ remarques }) => /(2|deux) jours?/i.test(remarques) ? "deux_jours" : /samedi seulement/i.test(remarques) ? "samedi" : "tous";
 
@@ -56,9 +60,11 @@ export const TABLEAUX = {
     adresse: ["ADRESSE", deja(texte)], statut: ["DISPONIBILITE", deja(liste({ disponible: "Disponible", indisponible: "Pas disponible", commercial: "Commercial" }))],
     cote: ["PAIR", deja(cote)], remarques: ["REMARQUES", deja(long)], samedi: ["STATUT_RESERVATION_SAMEDI", parJour], dimanche: ["STATUT_RESERVATION_DIMANCHE", parJour],
     carte: ["LIEN_GOOGLE_MAPS", texte], jours: calcul(liste({ tous: "Tous", deux_jours: "Deux jours seulement", samedi: "Samedi seulement" }), joursDe),
-  } },
+  },
+  // Le côté de la rue se lit dans le numéro. La case PAIR est parfois oubliée : elle ne sert que si le numéro n'a pas de chiffre.
+  apres: (p) => ({ ...p, cote: coteDe(p.numero) || p.cote }) },
   brocanteurs: { nom: "Brocanteurs", deja: true, champs: {
-    ...personne, reduction: ["REDUCTION", nombre], remarques: ["REMARQUES", long], nom_complet: calcul(texte, (b) => `${b.nom} ${b.prenom}`.trim()),
+    ref: ["REF_BROCANTEUR", formule], ...personne, reduction: ["REDUCTION", nombre], remarques: ["REMARQUES", long], nom_complet: calcul(texte, (b) => `${b.nom} ${b.prenom}`.trim()),
   } },
   demandes: { nom: "Demandes", deja: true, champs: {
     recue_le: ["DATE_DEMANDE", { ...deja(texte), seul: true }], statut: ["STATUT_DEMANDE", { ...deja(liste({ nouvelle: "A traiter", en_cours: "En cours", traitee: "Terminée", refusee: "Refusée" })), completer: true }],
@@ -66,7 +72,7 @@ export const TABLEAUX = {
     changer_taille: ["MODIFIER_EMPLACEMENT", deja(modifier)], description: ["DESCRIPTION_EMPLACEMENT", deja(long)],
     duree: ["NOMBRE_JOURS", deja(liste({ deux_jours: "2 jours", samedi: "1 jour - Samedi", dimanche: "1 jour - Dimanche" }))], remarques: ["REMARQUES", deja(long)],
     brocanteur: ["Brocanteurs", deja(lien("brocanteurs"))], copie: ["STATUT_COPIE", deja(liste({ a_traiter: "A traiter", copie: "Copié", doublon: "Doublon détecté", ignore: "Ignoré" }))],
-    numero: ["NUMERO_DEMANDE", unique], edition: ["EDITION", entier], meme_place: ["MEME_EMPLACEMENT", oui], circuit: ["CIRCUIT", texte], longueur: ["LONGUEUR_DESIREE", nombre], profondeur: ["PROFONDEUR_DESIREE", nombre],
+    numero: ["REF_DEMANDE", formule], edition: ["EDITION", entier], meme_place: ["MEME_EMPLACEMENT", oui], circuit: ["CIRCUIT", texte], longueur: ["LONGUEUR_DESIREE", nombre], profondeur: ["PROFONDEUR_DESIREE", nombre],
     note: ["NOTE_COMITE", long], origine: ["ORIGINE", liste({ site: "Site", permanence: "Permanence" })], reference: ["REFERENCE", unique],
   },
   // MODIFIER_EMPLACEMENT vaut NON pour garder exactement sa place, OUI pour changer de taille ou de place. MEME_EMPLACEMENT dit lequel des deux.
@@ -78,8 +84,8 @@ export const TABLEAUX = {
     return { ...d, statut: d.statut || "nouvelle", langue: d.langue || "fr", duree: d.duree || "deux_jours", meme_place: meme, changer_taille: meme && d.changer_taille === "OUI", edition: d.edition ?? (mois > 8 ? annee + 1 : annee) };
   } },
   reservations: { nom: "Réservations", deja: true, champs: {
-    nom: ["Nom", deja(texte)], brocanteur: ["BROCANTEUR", deja(lien("brocanteurs"))], emplacements: ["EMPLACEMENTS", deja(lien("emplacements"))],
-    numero: ["NUMERO_RESERVATION", unique], statut: ["STATUT", liste({ a_placer: "À placer", proposee: "Proposée", confirmee: "Confirmée", a_payer: "À payer", payee: "Payée", annulee: "Annulée" })],
+    numero: ["Nom", deja(texte)], brocanteur: ["BROCANTEUR", deja(lien("brocanteurs"))], emplacements: ["EMPLACEMENTS", deja(lien("emplacements"))],
+    statut: ["STATUT", liste({ a_placer: "À placer", proposee: "Proposée", confirmee: "Confirmée", a_payer: "À payer", payee: "Payée", annulee: "Annulée" })],
     edition: ["EDITION", entier], demande: ["DEMANDE", lien("demandes", false)], duree: ["DUREE", liste(DUREES)], longueur: ["LONGUEUR_TOTALE", nombre], surface: ["SURFACE_TOTALE", nombre], prix: ["PRIX", nombre],
     creee_le: ["DATE_RESERVATION", moment], proposee_le: ["DATE_PROPOSITION", jour], reponse_avant: ["DATE_LIMITE", jour], confirmee_le: ["DATE_CONFIRMATION", jour],
     paiement_demande_le: ["DATE_DEMANDE_PAIEMENT", jour], montant_paye: ["MONTANT_PAYE", nombre], paye_le: ["DATE_PAIEMENT", jour], commentaires: ["COMMENTAIRES", long],

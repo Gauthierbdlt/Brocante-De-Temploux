@@ -95,7 +95,7 @@ en_cours_aide: { fr: "Cela prend quelques secondes. Gardez cette page ouverte.",
 demande_deja: { fr: "Vous avez déjà envoyé une demande depuis cette page. Que voulez-vous faire ? Demande déjà envoyée :", en: "You have already sent a request from this page. What would you like to do? Request already sent:", nl: "U hebt vanaf deze pagina al een aanvraag verstuurd. Wat wilt u doen? Al verstuurde aanvraag:" }
 demande_nouvelle: { fr: Envoyer une nouvelle demande, en: Send a new request, nl: Een nieuwe aanvraag versturen }
 demande_corriger: { fr: Corriger la demande déjà envoyée, en: Correct the request already sent, nl: De verstuurde aanvraag verbeteren }
-demande_numero: { fr: "Votre numéro de demande :", en: "Your request number:", nl: "Uw aanvraagnummer:" }
+demande_numero: { fr: "Votre référence :", en: "Your reference:", nl: "Uw referentie:" }
 demande_suite:
   fr: "Vous allez recevoir un e-mail avec vos réponses. Le comité choisit les places dans l'ordre d'arrivée et des priorités, puis vous écrit. Le paiement se demande à la fin du mois de mai. Tant que vous n'avez pas reçu la confirmation du comité, rien n'est réservé."
   en: "You will receive an email with your answers. The committee allocates places by order of arrival and priority, then writes to you. Payment is requested at the end of May. Until you receive the committee's confirmation, nothing is booked."

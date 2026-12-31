@@ -145,7 +145,7 @@
 .comite-saisie label :is(input, select) { display: block; margin-top: 6px; }
 .fiche-suite details select { max-width: 280px; margin-bottom: 8px; }
 .comite-places-liste { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.comite-places-liste.haute { max-height: 380px; overflow-y: auto; }
+.fiche-suite .haute { max-height: 380px; overflow-y: auto; }
 .comite-place { min-width: 84px; min-height: 48px; padding: 5px 10px; border: 1px solid #1f7a4a; border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; font-weight: 650; line-height: 1.25; text-align: left; cursor: pointer; }
 .comite-place small { display: block; color: var(--texte); font-size: .8125rem; font-weight: 400; }
 .comite-place:hover { background: #eef6f1; }
@@ -312,3 +312,15 @@
 }
 .comite-manque { margin: 0 0 1rem; padding-left: 1.2rem; list-style: disc; overflow-wrap: anywhere; }
 .comite-manque li { margin-bottom: .4rem; }
+.comite-reference { font-size: .95rem; overflow-wrap: anywhere; }
+.comite-groupe th { padding-top: 24px; color: var(--encre); font-size: 1rem; text-align: left; }
+.fiche-suite .haute h4 { margin: 14px 0 8px; }
+.comite-comparer { display: grid; gap: 14px; }
+.comite-comparer-titres, .comite-comparer fieldset > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.comite-comparer-titres { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--fond); }
+.comite-comparer-titres :is(strong, small) { display: block; color: var(--encre); }
+.comite-comparer fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.comite-comparer legend { padding: 0; margin-bottom: 6px; color: var(--encre); font-weight: 600; }
+.comite-comparer .comite-option { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.comite-comparer .comite-option:nth-child(3) { grid-column: 1 / -1; }
+.fiche-demande.large { width: min(860px, calc(100vw - 24px)); }

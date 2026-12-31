@@ -23,7 +23,7 @@ document:
 
 # Les textes de la page de paiement
 page:
-  sans_lien: { fr: "Ouvrez cette page avec le lien reçu de l'organisation : il contient votre numéro de demande et le montant.", en: "Open this page with the link you received from the organisers: it contains your request number and the amount.", nl: "Open deze pagina via de link van de organisatie: die bevat uw aanvraagnummer en het bedrag." }
+  sans_lien: { fr: "Ouvrez cette page avec le lien reçu de l'organisation : il contient votre référence et le montant.", en: "Open this page with the link you received from the organisers: it contains your reference and the amount.", nl: "Open deze pagina via de link van de organisatie: die bevat uw referentie en het bedrag." }
   essai: { fr: "Page en test, avec un compte inventé. Ne payez rien.", en: "Test page, with a made-up account. Do not pay anything.", nl: "Testpagina, met een verzonnen rekening. Betaal niets." }
   scanner: { fr: "Scannez avec votre application bancaire", en: "Scan with your banking app", nl: "Scan met uw bankapp" }
   scanner_aide: { fr: "Le montant et la communication se remplissent tout seuls. Vérifiez, puis confirmez.", en: "The amount and the reference fill in by themselves. Check, then confirm.", nl: "Het bedrag en de mededeling worden vanzelf ingevuld. Controleer en bevestig." }

@@ -33,7 +33,7 @@ export function ouvrirServeur(adresse) {
     reprendre: (ancienJeton) => (jeton = ancienJeton),
     // Comité. Chaque écriture répond { maj, efface } : les lignes changées et celles qui ont disparu.
     liste: (tableau) => insister(() => appeler("GET", tableau === "courriers" ? "/courriers" : `/liste/${tableau}`), 2),
-    historique: (numero) => appeler("GET", `/historique/${encodeURIComponent(numero)}`),
+    historique: (references) => appeler("GET", `/historique/${encodeURIComponent(references.join("|"))}`),
     creer: (tableau, valeurs) => appeler("POST", `/${tableau}`, valeurs),
     modifier: (tableau, id, changements) => appeler("PATCH", `/${tableau}/${id}`, changements),
     supprimer: (tableau, id) => appeler("DELETE", `/${tableau}/${id}`),

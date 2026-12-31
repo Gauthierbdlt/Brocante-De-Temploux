@@ -6,14 +6,28 @@ L'exposant remplit le formulaire « Demander un stand ». Le comité suit tout d
 
 ### Une année, étape par étape
 
-1. **La demande arrive.** Elle reçoit un numéro, `261231-001` : la première du 31 décembre 2026. L'exposant et l'équipe des réservations reçoivent chacun un e-mail. À une permanence, le bouton « Ajouter » de la page Demandes fait la même chose.
-2. **Qui est-ce ?** La page compare le nom, le prénom et l'e-mail avec les profils connus. Choisissez le bon profil, cochez les données à mettre à jour, ou créez un nouveau profil.
+1. **La demande arrive.** Baserow lui donne sa référence, `2026-12-31_Nom_Prénom`. L'exposant et l'équipe des réservations reçoivent chacun un e-mail. À une permanence, le bouton « Ajouter » de la page Demandes fait la même chose.
+2. **Qui est-ce ?** La page compare le nom, le prénom et l'e-mail avec les profils connus. Choisissez le bon profil. S'il est différent de la demande, l'ancien et le nouveau s'affichent côte à côte et vous gardez ce que vous voulez, ligne par ligne. Sinon, créez un nouveau profil.
 3. **Le comité choisit les places** : par numéro, ou dans la liste d'un circuit. La page montre leur état et calcule le prix. Elle ne propose rien et refuse seulement une place déjà prise, pas disponible, ou réservée aux deux jours.
 4. **« Attribuer ces places »** montre l'e-mail, puis l'envoie. Aucun paiement n'est demandé. Si vous voulez l'accord de l'exposant avant, choisissez « Demander d'abord l'accord de l'exposant ».
 5. **Fin mai, page Paiements** : « Demander les paiements » écrit à tout le monde en une fois. Les personnes sans prix ou sans e-mail sont dans une liste à part.
 6. **Quand l'argent arrive**, « Noter le paiement ». Les retards ont leur bouton de rappel.
 
 Pour vous exercer, ouvrez `comite.html?essai` : les personnes sont inventées et rien n'est enregistré.
+
+### Les références
+
+| Quoi | Référence | Qui l'écrit |
+|---|---|---|
+| Une demande | `AAAA-MM-JJ_Nom_Prénom`, colonne `REF_DEMANDE` | la formule de Baserow |
+| Un profil | `Nom_Prénom_adresse-mail`, colonne `REF_BROCANTEUR` | la formule de Baserow |
+| Une réservation | celle de sa demande, colonne `Nom`. La seconde du même jour finit par `_2` | le site |
+
+La **communication du paiement** reste un numéro, parce qu'une banque n'accepte que des chiffres dans une communication structurée. Elle est dans la fiche de la réservation, la page Paiements et leurs fichiers Excel. Tapez-la dans la recherche des réservations pour retrouver la personne.
+
+### Deux profils pour une personne
+
+Ouvrez un des deux profils, puis « Comparer et réunir » ou « Réunir avec un autre profil ». Pour chaque information différente, choisissez celle de l'ancien ou du nouveau. Les réservations, les demandes et l'historique se retrouvent dans un seul profil.
 
 ### États d'une place
 
@@ -113,13 +127,13 @@ Réglages, dans les secrets de l'hébergeur : `BASEROW_JETON` (obligatoire), `BA
 | `POST /demandes/{id}/traiter` | `brocanteur` et `champs` à mettre à jour, ou rien pour un nouveau profil |
 | `POST /demandes/{id}/refuser` | `apercu` ou `sans_mail` |
 | `POST /reservations/{id}/courrier` | `genre`, `date`, `apercu` |
-| `POST /brocanteurs/{id}/fusionner` | `avec` : le profil qui disparaît |
+| `POST /brocanteurs/{id}/fusionner` | `avec` : le profil qui disparaît, `choix` : pour chaque information, `ancien`, `nouveau` ou `deux` |
 | `GET /courriers`, `POST /courriers/{id}/renvoyer` | l'état des e-mails |
-| `GET /historique/{numero}` | qui a fait quoi |
+| `GET /historique/{references}` | qui a fait quoi ; plusieurs références se séparent par `\|` |
 
 Les écritures répondent `{ "maj": { tableau: [lignes] }, "efface": { tableau: [ids] } }`.
 
-`reference` est un secret tiré au hasard par la page de l'exposant : la même référence, dans les 48 heures et avant le traitement, corrige la demande et garde son numéro.
+`reference` est un secret tiré au hasard par la page de l'exposant : la même référence, dans les 48 heures et avant le traitement, corrige la demande au lieu d'en créer une autre.
 
 ### L'ancienne version
 

@@ -1,6 +1,6 @@
 // Crée la demande de paiement d'un stand, en PDF, avec son QR code. Les textes viennent de reglages/paiement.yml.
 import qrcode from "./qrcode.js";
-import { communication, contenuQr, euros } from "./paiement.js";
+import { contenuQr, euros } from "./paiement.js";
 import { chargerPdfLib, lisiblePar } from "./pdf-outils.js";
 
 const GAUCHE = 56;
@@ -66,7 +66,7 @@ export async function creerPdfPaiement(d, { t, compte, beneficiaire, essai, asso
   ecrire(t.comment, GAUCHE, 432, { corps: 15, ...fort });
   const qr = qrcode(0, "M");
   qrcode.stringToBytes = (texte) => [...new TextEncoder().encode(texte)];
-  qr.addData(contenuQr({ compte, beneficiaire, montant: d.montant, numero: d.numero }), "Byte");
+  qr.addData(contenuQr({ compte, beneficiaire, montant: d.montant, communication: d.communication }), "Byte");
   qr.make();
   const n = qr.getModuleCount();
   const point = 168 / n;
@@ -74,7 +74,7 @@ export async function creerPdfPaiement(d, { t, compte, beneficiaire, essai, asso
     if (qr.isDark(l, c)) page.drawRectangle({ x: GAUCHE + c * point, y: 842 - 458 - (l + 1) * point, width: point + 0.1, height: point + 0.1, color: rgb(0, 0, 0) });
   }
   ecrire(t.scanner, GAUCHE, 648, { corps: 10, largeur: 168 });
-  [[t.montant, montant], [t.compte, compte], [t.beneficiaire, beneficiaire], [t.communication, communication(d.numero)]].forEach(([titre, valeur], i) => {
+  [[t.montant, montant], [t.compte, compte], [t.beneficiaire, beneficiaire], [t.communication, d.communication]].forEach(([titre, valeur], i) => {
     ecrire(titre, 276, 470 + i * 46, { corps: 10 });
     ecrire(valeur, 276, 487 + i * 46, { corps: 14, ...fort });
   });
@@ -83,5 +83,5 @@ export async function creerPdfPaiement(d, { t, compte, beneficiaire, essai, asso
   filet(760);
   ecrire(t.mention, GAUCHE, 780, { corps: 9 });
   pdf.setTitle(`${t.titre} ${d.numero}`);
-  return new File([await pdf.save()], `${t.fichier}-${d.numero}.pdf`, { type: "application/pdf" });
+  return new File([await pdf.save()], `${t.fichier}-${d.numero.replace(/[^\p{L}\d_-]+/gu, "-")}.pdf`, { type: "application/pdf" });
 }

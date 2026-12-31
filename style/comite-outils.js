@@ -30,6 +30,8 @@ export const jourAn = ecrire({ day: "numeric", month: "long", year: "numeric" })
 export const jourCourt = ecrire({ day: "numeric", month: "short" });
 export const moment = ecrire({ day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 export const dans = (jours) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date(Date.now() + jours * 864e5));
+/** Les deux côtés de la rue, dans l'ordre des listes. */
+export const COTES = { impair: "Côté impair", pair: "Côté pair" };
 export const parNumero = (a, b) => String(a.numero).localeCompare(String(b.numero), "fr", { numeric: true });
 
 // ---------- Formulaires dans une fenêtre ----------
@@ -69,6 +71,31 @@ const lire = (f, champs) => Object.fromEntries(champs.filter(Boolean).map(({ nom
   const e = f.elements[nom], v = type === "checkbox" ? e.checked : e.value.trim();
   return [nom, type === "number" ? (v === "" ? null : Number(v)) : type === "date" ? v || null : v];
 }));
+
+// ---------- Comparer deux profils ----------
+/**
+ * L'ancien et le nouveau côte à côte : pour chaque information différente, on choisit laquelle garder.
+ * « lignes » : [{ champ, titre, ancien, nouveau }], « choix » : { champ: "ancien" | "nouveau" | "deux" }, rempli ici au fil des clics.
+ */
+export function comparer({ lignes, choix, titres, deux = [] }) {
+  const texte = (v) => String(v ?? "").trim() || "Rien";
+  const differentes = lignes.filter((l) => texte(l.ancien) !== texte(l.nouveau)), pareilles = lignes.filter((l) => texte(l.ancien) === texte(l.nouveau) && texte(l.ancien) !== "Rien");
+  const groupe = `choix-${Math.random().toString(36).slice(2, 8)}`;
+  const boutons = [];
+  const radio = (l, cote, contenu) => {
+    const input = el("input", { type: "radio", name: `${groupe}-${l.champ}`, checked: choix[l.champ] === cote, onchange: () => { choix[l.champ] = cote; } });
+    boutons.push([l.champ, cote, input]);
+    return el("label", { className: "comite-option" }, input, el("span", {}, contenu));
+  };
+  const tout = (cote) => bouton(cote === "ancien" ? "Tout garder de l'ancien" : "Tout garder du nouveau", () => { for (const [champ, c, input] of boutons) if (c === cote) { input.checked = true; choix[champ] = cote; } }, "lien");
+  for (const l of differentes) choix[l.champ] ??= texte(l.nouveau) === "Rien" ? "ancien" : "nouveau";
+  return el("div", { className: "comite-comparer" },
+    el("div", { className: "comite-comparer-titres" }, ["ancien", "nouveau"].map((cote) => el("div", {}, el("strong", {}, cote === "ancien" ? "Ancien" : "Nouveau"), el("small", {}, titres[cote]), differentes.length > 1 && tout(cote)))),
+    differentes.map((l) => el("fieldset", {}, el("legend", {}, l.titre), el("div", {}, radio(l, "ancien", texte(l.ancien)), radio(l, "nouveau", texte(l.nouveau)),
+      deux.includes(l.champ) && texte(l.ancien) !== "Rien" && texte(l.nouveau) !== "Rien" && radio(l, "deux", "Garder les deux textes")))),
+    !differentes.length && el("p", {}, "Toutes les informations sont identiques."),
+    pareilles.length > 0 && el("p", { className: "aide" }, `Identique : ${pareilles.map((l) => l.titre.toLowerCase()).join(", ")}.`));
+}
 
 // ---------- Listes ----------
 /** Une liste à gauche, une fiche à droite. « rendre » dessine la fiche d'une ligne ; l'adresse garde la fiche ouverte. */

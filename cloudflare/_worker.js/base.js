@@ -131,11 +131,6 @@ export function ouvrirBase(env, { edition } = {}) {
       const { results } = await page(nom, { [`filter__${colonne(nom, champ)}__equal`]: valeur, size: 1 });
       return results[0] ? lire(nom, results[0]) : null;
     },
-    /** La valeur la plus grande qui commence ainsi, par exemple le dernier numéro du jour. */
-    async derniere(nom, champ, debut) {
-      const { results } = await page(nom, { [`filter__${colonne(nom, champ)}__contains`]: debut, order_by: `-${colonne(nom, champ)}`, size: 1 });
-      return results[0] ? lire(nom, results[0])[champ] : null;
-    },
     async lire(nom, id) {
       const reponse = await appeler("GET", await chemin(nom, `${id}/?user_field_names=true`));
       return reponse.code === 404 ? null : lire(nom, exiger(reponse));
