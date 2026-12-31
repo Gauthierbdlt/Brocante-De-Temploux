@@ -22,6 +22,7 @@ export function ouvrirPaiements(c, page) {
     const d = fenetre({
       titre, oui: `Envoyer ${pluriel(liste.length, "e-mail")}`, champs: [{ nom: "date", titre: "À payer avant le", type: "date", valeur: dans(genre === "rappel" ? 7 : 21), min: aujourdhui(), required: true }],
       contenu: [el("p", {}, `${pluriel(liste.length, "exposant va recevoir sa place, le montant et le lien pour payer", "exposants vont recevoir leur place, le montant et le lien pour payer")}. Total : ${euros(liste.reduce((t, r) => t + resteDe(r), 0))}.`),
+        c.reglages.paiement.essai && el("p", { className: "comite-souci" }, "TEST : ces e-mails partent vraiment, avec un compte d'essai. Vérifiez que ce sont vos propres adresses."),
         el("p", { className: "aide" }, "Baserow envoie ensuite les e-mails par groupes de vingt, toutes les deux minutes."), bouton("Voir le premier e-mail", () => c.courrier({ titre: "Aperçu", oui: "Fermer", preparer: () => c.serveur.faire("reservations", liste[0].id, "courrier", { genre, date: d.querySelector("[name=date]").value, apercu: true }), envoyer: async () => null }), "lien"), progres, etat, rates],
       async envoyer(v, b) {
         progres.hidden = false; b.disabled = true; b.textContent = "Envoi en cours…";
@@ -61,7 +62,7 @@ export function ouvrirPaiements(c, page) {
       el("dl", { className: "comite-totaux" }, chiffre("Total des places attribuées", euros(somme([...confirmees, ...attendues, ...payees], (r) => r.prix))), chiffre("Reçu", euros(somme(actives, (r) => r.montant_paye))), chiffre("Encore à recevoir", euros(somme([...confirmees, ...attendues], resteDe)))),
       el("section", {}, el("h3", {}, "1. Envoyer les places et les paiements"),
         el("p", {}, confirmees.length ? `${pluriel(confirmees.length, "place attribuée attend", "réservations attribuées attendent")} l'e-mail avec la place et le paiement. Attribuer une place n'envoie rien : tout part d'ici, quand vous le décidez.` : "Aucune réservation n'attend de demande de paiement."),
-        c.reglages.paiement.essai && el("p", { className: "avis" }, "Le compte bancaire du site est un compte d'essai. Mettez le vrai avant d'envoyer."),
+        c.reglages.paiement.essai && el("p", { className: "avis" }, "TEST : le compte est celui d'essai. Les e-mails partent vraiment, avec la mention « ESSAI, NE PAS PAYER ». Écrivez le vrai compte avant d'écrire aux exposants : ", lien("Règles et prix", "#regles"), "."),
         provisoire && el("p", { className: "avis" }, "Aucune demande de paiement ne peut partir : le compte de la brocante n'est pas encore indiqué. ", lien("L'écrire dans « Règles et prix »", "#regles"), "."),
         changes.length > 0 && el("div", { className: "avis" }, el("p", {}, `${pluriel(changes.length, "réservation n'a pas", "réservations n'ont pas")} le prix du tableau Emplacements : une place ou un prix a changé depuis, ou le comité a fixé ce prix à la main.`),
           el("ul", { className: "comite-documents" }, changes.map(({ r, prix }) => el("li", {}, versFiche(r), ` ${r.prix == null ? "sans prix" : euros(r.prix)}, tableau : ${euros(prix)} `, bouton("Prendre le prix du tableau", (b) => prendre([{ r, prix }], b), "lien")))),

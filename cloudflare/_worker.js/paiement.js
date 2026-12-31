@@ -30,6 +30,8 @@ export function compteValable(compte) {
   return BigInt(chiffres) % 97n === 1n;
 }
 export const COMPTE_ESSAI = "BE00 0000 0000 0000";
+/** Le compte d'essai du comité : rien que des zéros, avec « BE » ou « B ». Les banques le refusent. */
+export const estCompteEssai = (compte) => /^BE?0{14}$/i.test(compte.replace(/\s/g, ""));
 
 /** Le texte du QR code de virement européen (norme EPC069-12, version 2, sans BIC). */
 export const contenuQr = ({ compte, beneficiaire, montant, communication: texte }) =>

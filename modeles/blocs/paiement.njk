@@ -1,6 +1,6 @@
 {% set p = paiement.page %}
-<section class="paiement" data-serveur="{{ reservations.serveur }}" data-compte="{{ '' if paiement.provisoire else paiement.compte }}" data-beneficiaire="{{ paiement.beneficiaire }}" data-copie="{{ p.copie | tr(lang) }}">
-  {% if paiement.compte | compteEssai %}<p class="avis">{{ p.essai | tr(lang) }}</p>{% endif %}
+<section class="paiement" data-serveur="{{ reservations.serveur }}" data-compte="{{ '' if paiement.provisoire else paiement.compte }}" data-beneficiaire="{{ paiement.beneficiaire }}"{% if paiement.compte | compteEssai %} data-essai{% endif %} data-copie="{{ p.copie | tr(lang) }}">
+  <p class="avis compte-essai" hidden>{{ p.essai | tr(lang) }}</p>
   <p class="sans-lien">{{ p.sans_lien | tr(lang) }} <a href="mailto:{{ site.adresse_reservation }}">{{ site.adresse_reservation }}</a></p>
   <p class="avis pas-ouvert" role="status" hidden>{{ p.pas_ouvert | tr(lang) }} <a href="mailto:{{ site.adresse_reservation }}">{{ site.adresse_reservation }}</a></p>
   <div class="a-payer" hidden>
@@ -24,7 +24,7 @@
 </section>
 {% set d = paiement.document %}
 <script type="application/json" id="reglages-pdf">{{ {
-  essai: (paiement.compte | compteEssai), edition: (edition.samedi | annee),
+  edition: (edition.samedi | annee),
   association: [site.association, site.rue, site.code_postal + " " + site.localite, site.adresse_reservation],
   t: {
     demande: (p.demande | tr(lang)), montant: (p.montant | tr(lang)), compte: (p.compte | tr(lang)), beneficiaire: (p.beneficiaire | tr(lang)),

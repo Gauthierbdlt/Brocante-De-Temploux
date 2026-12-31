@@ -91,7 +91,7 @@ ${etape ? chemin(etape, t) : ""}
     const donnees = !reservation ? donneesDemande(demande, t, nombre) + (pourComite && demande.id ? boutonVers(`${site.adresse}comite.html#demandes/${demande.id}`, t.ouvrir) : "")
       : ["paiement", "rappel"].includes(genre) ? donneesPaiement(reservation, qui, places, t, nombre, langue, paiement) : donneesReservation(reservation, qui, places, t, nombre, langue);
     const corps = dire("texte").replace(/\s*\{donnees\}\s*/g, "\n\n{donnees}\n\n").trim().split(/\n\s*\n/).map((p) => p.trim() === "{donnees}" ? donnees : `<p style="margin:0 0 16px;">${remplir(mettreEnForme(p.trim()), proteger)}</p>`).join("");
-    return { a: pourComite ? site.adresse_reservation : qui.email, objet: remplir(dire("objet")).replace(/\s+/g, " ").slice(0, 200), message: habiller(corps, t, { titre: remplir(dire("titre")), photo: choisi.titre_fr?.trim() ? choisi.photo?.trim() : depart.photo, etape: depart.etape }) };
+    return { a: pourComite ? site.adresse_reservation : qui.email, objet: ((paiement.essai && ["paiement", "rappel"].includes(genre) ? `[${t.essai}] ` : "") + remplir(dire("objet"))).replace(/\s+/g, " ").slice(0, 200), message: habiller(corps, t, { titre: remplir(dire("titre")), photo: choisi.titre_fr?.trim() ? choisi.photo?.trim() : depart.photo, etape: depart.etape }) };
   }
   return { composer };
 }
