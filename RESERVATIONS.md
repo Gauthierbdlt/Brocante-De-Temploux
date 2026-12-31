@@ -36,6 +36,8 @@ Il faut le tableau « Relevé bancaire » : « Préparer Baserow » l'ajoute, av
 
 Il s'écrit dans `comite.html`, page **Règles et prix**, avec votre mot de passe Baserow. Il sert aussitôt dans l'e-mail, le QR code et le PDF, et le changement est noté dans l'historique. Tant qu'il manque, aucune demande de paiement ni aucun rappel ne part, et la page de paiement ne montre aucun compte.
 
+Pour essayer, écrivez `BE00 0000 0000 0000` : les e-mails partent vraiment, avec « ESSAI, NE PAS PAYER » dans l'objet, le message, la page de paiement et le PDF.
+
 Celui de `reglages/paiement.yml` est un compte d'attente (`provisoire: true`) : le site ne le montre pas et refuse qu'on l'écrive à la place de celui de la brocante.
 
 ### Les prix et les règles

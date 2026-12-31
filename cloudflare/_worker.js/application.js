@@ -3,7 +3,7 @@
 // de base.js, ou de style/exemples.js pour la page d'essai.
 import { ouvrirCourrier } from "./courrier.js";
 import { AU_COMITE, AVEC_DONNEES, exemple, MODELES, PHOTO_VALABLE } from "./modeles-courrier.js";
-import { compteValable, montantValable, presenterCompte } from "./paiement.js";
+import { COMPTE_ESSAI, compteValable, estCompteEssai, montantValable, presenterCompte } from "./paiement.js";
 import { CHAMPS_PROFIL, etatsParJour, occupations, jourAValider, refusPlace, semblables, totaux } from "./regles.js";
 import { Refus } from "./refus.js";
 import { choix as titres, coteDe } from "./tableaux.js";
@@ -161,6 +161,7 @@ export function ouvrirApplication({ base, reglages }) {
   /** Le compte où les exposants paient : celui du comité, sinon celui de reglages/paiement.yml. « provisoire » : personne ne peut payer. */
   async function paiementActuel(ecrits) {
     const { compte = "", beneficiaire = "" } = ecrits ?? await reglagesDuComite(), base = reglages.paiement;
+    if (estCompteEssai(compte)) return { ...base, compte: COMPTE_ESSAI, beneficiaire: beneficiaire || base.beneficiaire, essai: true, provisoire: false };
     if (compteValable(compte) && !refuse(compte)) return { ...base, compte: presenterCompte(compte), beneficiaire: beneficiaire || base.beneficiaire, essai: false, provisoire: false };
     return base.provisoire ? { ...base, compte: "" } : base;
   }
@@ -185,8 +186,8 @@ export function ouvrirApplication({ base, reglages }) {
     await limiter(req, "connexion", 20);
     const motDePasse = String(corps.mot_de_passe ?? "");
     if (quoi === "compte") {
-      const compte = String(corps.compte ?? ""), beneficiaire = texte(70, true)(corps.beneficiaire, "bénéficiaire");
-      if (!compteValable(compte)) throw new Refus(400, "Ce numéro de compte n'est pas correct. Recopiez-le depuis un relevé de la banque");
+      const compte = estCompteEssai(String(corps.compte ?? "")) ? COMPTE_ESSAI : String(corps.compte ?? ""), beneficiaire = texte(70, true)(corps.beneficiaire, "bénéficiaire");
+      if (compte !== COMPTE_ESSAI && !compteValable(compte)) throw new Refus(400, `Ce numéro de compte n'est pas correct. Recopiez-le depuis un relevé de la banque, ou écrivez ${COMPTE_ESSAI} pour un essai`);
       if (refuse(compte)) throw new Refus(409, "C'est le compte provisoire, pas celui de la brocante");
       await avecMotDePasse(() => base.connecter(qui, motDePasse));
       const avant = await paiementActuel();
@@ -563,7 +564,7 @@ export function ouvrirApplication({ base, reglages }) {
       if (appel === "POST benevoles" && !req.headers.get("authorization")) return await inscrireBenevole(req);
       if (appel === "GET acces") return repondre({ prete: await base.prete() });
       // La page de paiement, ouverte par les exposants, demande où payer.
-      if (appel === "GET compte") { const { compte, beneficiaire, provisoire } = await paiementActuel(); return repondre(provisoire ? { ouvert: false } : { ouvert: true, compte, beneficiaire }); }
+      if (appel === "GET compte") { const { compte, beneficiaire, provisoire, essai } = await paiementActuel(); return repondre(provisoire ? { ouvert: false } : { ouvert: true, compte, beneficiaire, essai: Boolean(essai) }); }
       if (appel === "POST connexion") {
         await limiter(req, "connexion", 20);
         const corps = await lireCorps(req);

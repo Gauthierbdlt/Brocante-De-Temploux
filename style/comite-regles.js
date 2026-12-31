@@ -61,9 +61,9 @@ export function ouvrirRegles(c, page) {
   const changerCompte = () => fenetre({
     titre: "Le compte de la brocante", classe: "etroite", oui: "Enregistrer le compte",
     contenu: [el("p", {}, "Les exposants paieront sur ce compte : il sera dans l'e-mail, le QR code et le PDF. Recopiez-le depuis un relevé de la banque.")],
-    champs: [{ nom: "compte", titre: "Numéro de compte (IBAN)", valeur: c.reglages.paiement.compte, required: true, maxLength: 42, placeholder: "BE00 0000 0000 0000", autocomplete: "off", spellcheck: false },
+    champs: [{ nom: "compte", titre: "Numéro de compte (IBAN)", valeur: c.reglages.paiement.compte, required: true, maxLength: 42, aide: "Pour essayer les e-mails : BE00 0000 0000 0000.", autocomplete: "off", spellcheck: false },
       { nom: "beneficiaire", titre: "Nom du titulaire", valeur: c.reglages.paiement.beneficiaire, required: true, maxLength: 70 }, SECRET],
-    envoyer: (v, b) => changer("compte", v, b, "Compte enregistré. Les demandes de paiement l'utilisent dès maintenant."),
+    envoyer: (v, b) => changer("compte", v, b, "Compte enregistré."),
   });
   const changerPartie = (rang) => {
     const toutes = parties(), p = toutes[rang];
@@ -77,7 +77,7 @@ export function ouvrirRegles(c, page) {
   };
 
   function afficher() {
-    const { tarifs: t } = c, { compte, beneficiaire, provisoire } = c.reglages.paiement;
+    const { tarifs: t } = c, { compte, beneficiaire, provisoire, essai } = c.reglages.paiement;
     page.replaceChildren(
       el("div", { className: "comite-barre" }, el("h2", {}, "Règles et prix"), el("p", { className: "boutons" }, bouton("Imprimer", () => print(), "clair"))),
       el("section", {}, el("div", { className: "comite-barre" }, el("h3", {}, "Prix"), t && bouton("Modifier les prix", changerPrix, "clair")),
@@ -86,7 +86,8 @@ export function ouvrirRegles(c, page) {
         el("p", { className: "aide" }, "Le prix d'une réservation est celui de ses places dans le tableau Emplacements : longueur × profondeur × prix, moins la réduction de la personne. Sous chapiteau, aucun prix n'existe pour le dimanche seul."),
         el("p", { className: "aide" }, "Les prix montrés aux visiteurs se changent à part, dans ", lien("Modifier le site", "administration.html"), ".")),
       el("section", {}, el("div", { className: "comite-barre" }, el("h3", {}, "Compte de la brocante"), bouton(provisoire ? "Indiquer le compte" : "Changer le compte", changerCompte, provisoire ? "" : "clair")),
-        provisoire ? el("p", { className: "avis" }, "Aucun compte n'est indiqué. Tant qu'il manque, aucune demande de paiement ne part.") : el("p", { className: "comite-chiffre" }, el("strong", {}, compte), el("span", {}, beneficiaire))),
+        provisoire ? el("p", { className: "avis" }, "Aucun compte n'est indiqué. Tant qu'il manque, aucune demande de paiement ne part.") : el("p", { className: "comite-chiffre" }, el("strong", {}, compte), el("span", {}, beneficiaire)),
+        essai && el("p", { className: "avis" }, "TEST : ce compte n'existe pas. Les demandes de paiement partent, avec la mention « ESSAI, NE PAS PAYER ». Mettez le vrai compte avant d'écrire aux exposants.")),
       el("section", { className: "comite-regles" }, el("div", { className: "comite-barre" }, el("h3", {}, "Règles du comité"), bouton("Ajouter une partie", () => changerPartie(-1), "clair")),
         el("p", { className: "aide" }, "Un aide-mémoire pour le comité. Changer ces textes ne change pas ce que la page permet ou refuse."),
         parties().map((p, i) => {
