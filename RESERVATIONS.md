@@ -83,16 +83,16 @@ Le site écrit l'e-mail mis en forme dans une ligne du tableau **E-mails**, avec
 
 | Workflow | Ce qui le déclenche |
 |---|---|
-| 1. Demande reçue : prévenir l'exposant | le formulaire du site |
-| 2. Demande reçue : prévenir le comité | le formulaire du site, arrêté au départ |
-| 3. Demande refusée : prévenir l'exposant | « Refuser » dans la page du comité |
-| 4. Place décidée : envoyer la place et le paiement | « Envoyer les places et les paiements », page Paiements |
-| 5. Paiement en retard : envoyer un rappel | « Envoyer un rappel » |
-| 6. Paiement reçu : envoyer la confirmation | un paiement complet noté |
+| 1. Demande reçue, accusé à l'exposant | le formulaire du site |
+| 2. Demande reçue, avis au comité | le formulaire du site, arrêté au départ |
+| 3. Demande refusée | « Refuser » dans la page du comité |
+| 4. Place attribuée et paiement | « Envoyer les places et les paiements », page Paiements |
+| 5. Rappel de paiement | « Envoyer un rappel » |
+| 6. Paiement reçu | un paiement complet noté |
 
 Chaque workflow regarde le tableau toutes les deux minutes et envoie jusqu'à vingt e-mails de son type avec la boîte réglée sur le serveur (SMTP). Un e-mail resté « Envoi en cours » a été refusé : la vue d'ensemble le montre, avec un bouton pour réessayer.
 
-Chaque étape porte un titre en français. Vous pouvez changer ces titres et le nom des workflows, mais gardez le numéro au début du nom : le site s'en sert pour les retrouver.
+Vous pouvez changer le nom des workflows, mais gardez le numéro au début du nom : le site s'en sert pour les retrouver.
 
 Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `cloudflare/_worker.js/tableaux.js`.
 
