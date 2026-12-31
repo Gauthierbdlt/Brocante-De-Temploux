@@ -13,6 +13,8 @@ L'exposant remplit le formulaire « Demander un stand ». Le comité suit tout d
 5. **Fin mai, page Paiements** : « Demander les paiements » écrit à tout le monde en une fois. Les personnes sans prix ou sans e-mail sont dans une liste à part.
 6. **Quand l'argent arrive**, « Noter le paiement ». Les retards ont leur bouton de rappel.
 
+Pour vous exercer, ouvrez `comite.html?essai` : les personnes sont inventées et rien n'est enregistré.
+
 ### États d'une place
 
 | État | Ce que cela veut dire |

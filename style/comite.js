@@ -14,8 +14,9 @@ import { occupations } from "./regles.js";
 import { ouvrirServeur } from "./reservations-serveur.js";
 
 const { adresse, reglages, edition: courante, samedi } = JSON.parse($("#reglages").textContent);
-const essai = !adresse;
-const serveur = ouvrirServeur(adresse || ouvrirExemples(reglages, courante, samedi));
+// « comite.html?essai » montre la page avec des personnes inventées, sans toucher aux vraies données.
+const essai = !adresse || new URLSearchParams(location.search).has("essai");
+const serveur = ouvrirServeur((!essai && adresse) || ouvrirExemples(reglages, courante, samedi));
 const contenu = $(".comite-contenu"), erreur = $(".comite-erreur");
 const SESSION = "comite-jeton";
 const TABLEAUX = ["emplacements", "brocanteurs", "demandes", "reservations", "benevoles", "taches", "courriers"];
@@ -224,6 +225,7 @@ vues = {
 erreur.textContent = sessionStorage.getItem("comite-message") ?? "";
 sessionStorage.removeItem("comite-message");
 $("[data-quitter]").hidden = essai;
+$("[data-avis-essai]").hidden = !essai;
 try {
   if (essai || sessionStorage.getItem(SESSION)) { serveur.reprendre(sessionStorage.getItem(SESSION) ?? "essai"); await entrer(); }
   else (await serveur.prete() ? connexion : route).hidden = false;

@@ -22,7 +22,7 @@ eleventyExcludeFromCollections: true
     <h1>Page du comité</h1>
   </header>
   <noscript><p class="avis">Activez JavaScript pour ouvrir cette page.</p></noscript>
-  {% if not reservations.serveur %}<p class="avis">Version d'essai : les personnes sont inventées. Rien n'est enregistré ni envoyé, tout revient au départ quand vous rechargez la page.</p>{% endif %}
+  <p class="avis" data-avis-essai hidden>Version d'essai : les personnes sont inventées. Rien n'est enregistré ni envoyé, tout revient au départ quand vous rechargez la page.</p>
   <p class="en-cours" data-chargement role="status" hidden>Ouverture de la page…</p>
   <p class="erreur comite-erreur" role="alert"></p>
   <p class="boutons" data-reessayer hidden><button class="bouton clair petit" type="button" data-actualiser>Réessayer</button></p>
@@ -32,6 +32,7 @@ eleventyExcludeFromCollections: true
     <div class="champ"><label for="mot_de_passe">Mot de passe</label><input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required></div>
     <p class="aide">Utilisez votre compte du <a href="{{ reservations.baserow }}">Baserow de la brocante</a>. Vous y demandez aussi un nouveau mot de passe.</p>
     <button class="bouton" type="submit">Ouvrir</button>
+    <p class="aide"><a href="comite.html?essai">Découvrir la page avec des personnes inventées</a></p>
   </form>
 
   <form class="formulaire connexion" data-installation hidden>
