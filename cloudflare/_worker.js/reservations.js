@@ -2,7 +2,8 @@
 import { ouvrirBase } from "./base.js";
 import { ouvrirSheet } from "./base-sheet.js";
 import { ouvrirCourrier } from "./courrier.js";
-import { empechement, lireZones, placesDe, zoneDe } from "./zones.js";
+import { lireListeOfficielle } from "./liste-places.js";
+import { choixDe, empechement, lireZones, zoneDe } from "./zones.js";
 import { Refus } from "./refus.js";
 
 const PDF_MAX = 3_000_000; // caractères, soit environ 2 Mo
@@ -46,7 +47,7 @@ const DEMANDE = {
 };
 const SUIVI = {
   situation, statut: choix("recu", "incomplet", "a_payer", "paye", "place", "annule"),
-  zone: texte(10), emplacement: texte(60), contiguite_confirmee: booleen, note: texte(2000),
+  zone: texte(10), emplacement: texte(200), contiguite_confirmee: booleen, note: texte(2000),
   montant: (v, nom) => v === null || v === "" ? null : nombre(0, 99999)(v, nom),
   paiement_demande_le: date, paye_le: date,
 };
@@ -63,7 +64,7 @@ const lire = (regles, corps) => Object.fromEntries(Object.entries(regles).map(([
 
 // ---------- Outils ----------
 const PDF = /^JVBER[A-Za-z0-9+/]+=*$/; // « %PDF » en base64
-const DANS_LE_SHEET = ["POST demandes/n/courrier", "POST demandes/n/recu", "POST demandes/n/annuler-recu", "POST demandes/n/dossier", "POST releve", "POST classer",
+const DANS_LE_SHEET = ["POST demandes/n/courrier", "POST demandes/n/recu", "POST demandes/n/annuler-recu", "POST demandes/n/dossier", "POST releve", "POST classer", "POST places",
   "POST benevole", "POST benevole-effacer", "POST tache", "POST tache-effacer"];
 const ENTETES = {
   "Access-Control-Allow-Origin": "*",
@@ -111,7 +112,7 @@ function ouvrir(env) {
       page = resultat.suite;
     }
     zones = lireZones({ zones, emplacements: zones ? [] : await base.listerEmplacements() });
-    const refus = empechement(demande, zoneDe(demande, zones), placesDe(demande), demandes);
+    const refus = empechement(demande, zoneDe(demande, zones), choixDe(demande, zoneDe(demande, zones)), demandes);
     if (refus) throw new Refus(409, refus);
   }
 
@@ -213,7 +214,12 @@ function ouvrir(env) {
     if (action === "tache") return repondre(await base.tache({ ...id, ...lire(TACHE, corps) }));
     if (action === "tache-effacer") return repondre(await base.effacerTache(identifiant(corps.id)));
     if (action === "classer") return repondre(await base.classer(texte(300, true)(corps.id, "opération"), choixNumero(corps.numero)));
-    if (typeof corps.texte !== "string" || !corps.texte.trim()) throw new Refus(400, "Relevé vide");
+    if (typeof corps.texte !== "string" || !corps.texte.trim()) throw new Refus(400, "Fichier vide");
+    if (action === "places") {
+      const { places, remarques } = lireListeOfficielle(corps.texte);
+      const reponse = await base.importerPlaces(places);
+      return repondre({ ...reponse, bilan: [`${places.length} places enregistrées.`, ...remarques, ...reponse.remarques ?? []].join("\n") });
+    }
     return repondre(await base.releve(corps.texte, texte(120)(corps.fichier, "fichier")));
   }
 

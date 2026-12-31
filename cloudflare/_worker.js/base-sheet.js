@@ -84,6 +84,7 @@ export function ouvrirSheet(env) {
     recu: (numero, { montant, moyen, date }) => changer("recu", { numero, montant, moyen, date }),
     annulerRecu: (numero) => changer("annuler_recu", { numero }),
     releve: (texte, fichier) => changer("releve", { texte, fichier }),
+    importerPlaces: (places) => changer("places", { places }),
     classer: (id, numero) => changer("classer", { id, numero }),
     inscrireBenevole: (benevole, reference) => appeler("benevole", { benevole, reference }),
     benevole: (benevole) => changer("benevole_noter", { benevole }),

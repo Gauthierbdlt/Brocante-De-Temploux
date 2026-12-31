@@ -6,8 +6,8 @@ import { ouvrirExemples } from "./reservations-exemples.js";
 import { ouvrirRegles } from "./comite-regles.js";
 import { communication, euros as enEuros, lienPaiement, montantValable } from "./paiement.js";
 import { ouvrirBenevoles } from "./comite-benevoles.js";
-import { proposer, zonesPossibles } from "./placer-comite.js";
-import { empechement, enPlaces, estChapiteau, libres, lireZones, placesDe, placesPour, prises, zoneDe } from "./zones.js";
+import { choisirPlaces, cotesDe, enEmplacement, parNumeroDePlace, proposer, zonesPossibles } from "./placer-comite.js";
+import { empechement, enPlaces, estChapiteau, libres, lireZones, numerosDe, occupants, placesDe, placesPour, prises, refusPlace } from "./zones.js";
 
 const $ = (s, ou = document) => ou.querySelector(s);
 const $$ = (s, ou = document) => [...ou.querySelectorAll(s)];
@@ -41,9 +41,10 @@ const PAR_PAGE = 40;
 let visibles = PAR_PAGE;
 let demandeChoisie = "";
 let zoneChoisie = ""; // cliquée sur le plan
+let numeros = []; // les places choisies dans la liste officielle de cette zone
 
 const regles = ouvrirRegles({ reservations: r, prix, edition, zones: () => zones });
-const { saZone, parti, listeCodes, estimer, detailTarif, prioriteInfo, comparerArrivee, comparerPriorite, zonesDemandees, euros, metres, quand, simple, placee, estPayee, demandeeLe, etape } = regles;
+const { saZone, tailleDe, parti, listeCodes, estimer, detailTarif, prioriteInfo, comparerArrivee, comparerPriorite, zonesDemandees, euros, metres, quand, simple, placee, estPayee, demandeeLe, etape } = regles;
 
 const ETAPES = {
   placer: "Place à choisir", demander: "Paiement à demander", attendre: "Paiement attendu",
@@ -73,8 +74,16 @@ const ilYA = (n) => n === 0 ? "aujourd'hui" : n === 1 ? "hier" : `il y a ${n} jo
 const mesure = (d) => `${metres(d.facade)} m sur ${metres(d.profondeur)} m`;
 const joursDe = (d) => r.jours[d.jours] || "Jours à vérifier";
 const taille = (d) => `${mesure(d)}, ${joursDe(d).toLowerCase()}`;
-/** « Zone A », ou « Zone A, 2 places ». */
-const placeEn = (d) => placee(d) ? `Zone ${saZone(d).zone}${placesDe(d) > 1 ? `, ${enPlaces(placesDe(d))}` : ""}` : "";
+/** « A018 », « A018 et A020 » ou « A018, A020 et A022 ». */
+const enListe = (mots) => mots.length > 1 ? `${mots.slice(0, -1).join(", ")} et ${mots.at(-1)}` : mots[0] ?? "";
+/** Ce que l'on donne : « la place A018 » avec la liste officielle, sinon « une place » ou « 2 places ». */
+const quoiEn = (choix) => Array.isArray(choix) ? `${choix.length > 1 ? "les places" : "la place"} ${enListe(choix)}` : choix > 1 ? enPlaces(choix) : "une place";
+const numerosEn = (d) => numerosDe(d, saZone(d)).map((p) => p.code).join(", ");
+const placesParCode = (z, choix) => z.liste ? choix.map((c) => z.liste.find((p) => p.code === c)).filter(Boolean) : undefined;
+const mesurePlaces = (d, z, choix) => { const t = tailleDe(d, z, placesParCode(z, choix)); return `${metres(t.facade)} m sur ${metres(t.profondeur)} m`; };
+const prixDe = (d, z, choix) => estimer(d, z, placesParCode(z, choix));
+/** « A018 (zone A) » avec la liste officielle, sinon « Zone A » ou « Zone A, 2 places ». */
+const placeEn = (d) => !placee(d) ? "" : saZone(d).liste ? `${placesDe(d) > 1 ? "Places" : "Place"} ${enListe(numerosDe(d, saZone(d)).map((p) => p.code))}` : `Zone ${saZone(d).zone}${placesDe(d) > 1 ? `, ${enPlaces(placesDe(d))}` : ""}`;
 /** Ce qu'il reste dans une zone : « 9 places libres sur 12 ». */
 const resteEn = (z, reste) => z.places == null ? "nombre de places à remplir" : reste > 0 ? `${enPlaces(reste)} libre${reste > 1 ? "s" : ""} sur ${z.places}` : reste < 0 ? `complète, ${enPlaces(-reste)} de trop` : "complète";
 const actives = () => demandes.filter((d) => d.statut !== "annule");
@@ -138,16 +147,17 @@ const boutonPour = (texte, action, principal = true) =>
   el("button", { type: "button", className: `bouton petit${principal ? "" : " clair"}`, textContent: texte, onclick: (e) => action(e.currentTarget) });
 
 /** Le nombre de places proposé, d'après la façade du stand. Le comité peut le changer sur le plan. */
+const aListe = () => zones.some((z) => z.liste);
 const metresParPlace = () => sheet?.facade_place || 2;
 const combien = (d) => placesPour(d, metresParPlace());
 const raisonDuNombre = (d) => `${metres(d.facade)} m de façade = ${enPlaces(combien(d))} de ${metres(metresParPlace())} m`;
 /** Les zones voulues, en commençant par celle que le comité a déjà notée. */
 const voulues = (d) => [...listeCodes(d.zone), ...zonesDemandees(d)];
 const propositions = () => proposer(demandes, zones, actives().filter((d) => !placee(d)).sort(comparerPriorite), voulues, combien);
-const attribuer = (d, zone, nombre) => {
-  const montant = estimer(d, zone);
+const attribuer = (d, zone, choix) => {
+  const montant = prixDe(d, zone, choix);
   if (montant == null) throw new Error("Le prix ne peut pas être calculé : vérifiez les jours et la taille du stand.");
-  return modifier(d, { zone: zone.zone, emplacement: enPlaces(nombre), montant });
+  return modifier(d, { zone: zone.zone, emplacement: enEmplacement(choix), montant });
 };
 function versLaCarte(d) {
   choisirDemande(d.numero);
@@ -167,19 +177,22 @@ function suiteDe(d, proposee) {
   if (ou === "placer") {
     const notee = listeCodes(d.zone)[0];
     if (proposee) {
-      titre("Zone proposée");
-      chiffre(`Zone ${proposee.zone}`, proposee.rue, el("br"), `${resteEn(proposee, proposee.libres)}, ${euros(estimer(d, proposee))}`);
-      if (proposee.zone === notee) dit("C'est la zone déjà notée. Il manque le nombre de places.");
+      const { choix, liste } = proposee, quoi = quoiEn(choix), prixPlace = euros(prixDe(d, proposee, choix));
+      titre(liste ? choix.length > 1 ? "Places proposées" : "Place proposée" : "Zone proposée");
+      if (liste) chiffre(enListe(choix), `${proposee.rue}, zone ${proposee.zone}`, el("br"), `${mesurePlaces(d, proposee, choix)}, ${prixPlace}`);
+      else chiffre(`Zone ${proposee.zone}`, proposee.rue, el("br"), `${resteEn(proposee, proposee.libres)}, ${prixPlace}`);
+      if (proposee.zone === notee) dit(`C'est la zone déjà notée. Il manque ${liste ? "le numéro de la place" : "le nombre de places"}.`);
       else if (zonesDemandees(d).length) dit(proposee.souhaitee ? "C'est une zone demandée." : "Il n'y a plus de place dans les zones demandées.");
-      const nombre = combien(d), quoi = nombre > 1 ? enPlaces(nombre) : "une place";
-      dit(`${raisonDuNombre(d)}.`);
-      boutons.push(boutonPour(`Donner ${quoi} en zone ${proposee.zone}`, (b) => agir(b, () => attribuer(d, proposee, nombre), `${nomDe(d)} a ${quoi} en zone ${proposee.zone}.`)));
+      dit(liste ? `L'exposant demande ${mesure(d)}.` : `${raisonDuNombre(d)}.`);
+      const enZone = liste ? "" : ` en zone ${proposee.zone}`;
+      boutons.push(boutonPour(`Donner ${quoi}${enZone}`, (b) => agir(b, () => attribuer(d, proposee, choix), `${nomDe(d)} a ${quoi}${enZone}.`)));
     } else {
       titre("Aucune zone ne convient");
-      dit(`Il faut ${enPlaces(combien(d))}, et aucune zone possible pour ce stand n'en a assez de libres. Le plan montre où il en reste.`);
+      dit(aListe() ? `Aucune place libre ne convient seule pour ${metres(d.facade)} m, ${joursDe(d).toLowerCase()}. Ouvrez le plan pour choisir vous-même.`
+        : `Il faut ${enPlaces(combien(d))}, et aucune zone possible pour ce stand n'en a assez de libres. Le plan montre où il en reste.`);
     }
     if (notee && !zones.some((z) => z.zone === notee)) lignes.push(el("p", { className: "comite-souci" }, `La zone ${notee} n'existe pas dans la liste des zones.`));
-    boutons.push(boutonPour(proposee ? "Autre zone, ou autre nombre de places" : "Ouvrir le plan", () => versLaCarte(d), !proposee));
+    boutons.push(boutonPour(proposee ? aListe() ? "Choisir une autre place" : "Autre zone, ou autre nombre de places" : "Ouvrir le plan", () => versLaCarte(d), !proposee));
   }
   if (ou === "demander") {
     if (!montantValable(d.montant)) {
@@ -325,6 +338,7 @@ function choisirDemande(numero) {
   const d = parNumero(numero);
   zoneChoisie = (d && placee(d) && saZone(d).zone) || "";
   nombreVoulu.value = (d && (placesDe(d) || combien(d))) || 1;
+  numeros = zoneChoisie ? numerosDe(d, saZone(d)).map((p) => p.code) : [];
   afficherPlaces();
 }
 /** Amène au milieu du plan la zone choisie, ou la première qui convient. */
@@ -336,7 +350,34 @@ function montrerSurLePlan() {
 }
 function basculer(zone) {
   zoneChoisie = zoneChoisie === zone ? "" : zone;
+  // La zone s'ouvre avec les places de la demande, ou avec celles qui conviennent le mieux.
+  const d = parNumero(demandeChoisie), z = zones.find((x) => x.zone === zoneChoisie);
+  numeros = !d || !z?.liste ? [] : placee(d) && saZone(d) === z ? numerosDe(d, z).map((p) => p.code) : choisirPlaces(d, z, demandes);
   afficherPlaces();
+  $("[aria-pressed=true]", $("[data-numeros]"))?.scrollIntoView({ block: "nearest" });
+}
+/** Les places d'une zone, un côté de la rue par colonne. Sans demande choisie, la liste montre seulement qui est où. */
+function afficherNumeros(z, d) {
+  const boite = $("[data-numeros]");
+  boite.hidden = !z?.liste;
+  if (!z?.liste) return boite.replaceChildren();
+  const qui = occupants(z, demandes, d?.jours, d?.numero), haut = $(".comite-cotes", boite)?.scrollTop ?? 0;
+  const place = (p) => {
+    const pris = qui.get(p.code), refus = d ? refusPlace(d, z, p, qui) : "";
+    const infos = [`${metres(p.facade)} × ${metres(p.profondeur)} m`, pris ? pris.map((x) => x.nom + (x.jours === "deux_jours" ? "" : `, ${joursDe(x).toLowerCase()}`)).join(" et ") : !p.actif && "Pas disponible", p.remarque];
+    const contenu = [el("strong", {}, p.code), ...infos.filter(Boolean).map((t) => el("small", {}, t))];
+    if (!d) return el("li", { className: pris ? "prise" : p.actif ? "" : "bloquee" }, ...(pris ? [el("button", { type: "button", onclick: () => ouvrir(pris[0]) }, ...contenu)] : contenu));
+    const bouton = el("button", { type: "button", disabled: Boolean(refus) && !numeros.includes(p.code), title: refus, onclick: () => {
+      numeros = numeros.includes(p.code) ? numeros.filter((c) => c !== p.code) : [...placesParCode(z, numeros), p].sort(parNumeroDePlace).map((x) => x.code);
+      afficherPlaces();
+      $(`[data-numero="${p.code}"]`)?.focus({ preventScroll: true }); // la liste vient d'être redessinée
+    } }, ...contenu);
+    bouton.dataset.numero = p.code;
+    bouton.setAttribute("aria-pressed", numeros.includes(p.code));
+    return el("li", { className: pris ? "prise" : refus ? "bloquee" : "" }, bouton);
+  };
+  boite.replaceChildren(el("div", { className: "comite-cotes" }, ...cotesDe(z).map((c) => el("div", {}, el("h3", {}, c.nom), el("ul", {}, ...c.places.map(place))))));
+  boite.firstChild.scrollTop = haut;
 }
 const occupantsDe = (z) => actives().filter((d) => placee(d) && saZone(d) === z).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
 function afficherPlaces() {
@@ -354,7 +395,7 @@ function afficherPlaces() {
   // Avec une demande choisie, le reste se compte pour ses jours, sans elle-même.
   const reste = (z) => libres(z, demandes, d?.jours, d?.numero);
   $("[data-recommandations]").replaceChildren(...(zoneChoisie ? [] : possibles.slice(0, 3).map((z) =>
-    el("button", { type: "button", onclick: () => basculer(z.zone) }, el("strong", {}, `Zone ${z.zone}`), el("span", {}, z.rue, el("small", {}, `${resteEn(z, z.libres)}, ${euros(estimer(d, z))}`))))));
+    el("button", { type: "button", onclick: () => basculer(z.zone) }, el("strong", {}, `Zone ${z.zone}`), el("span", {}, z.rue, el("small", {}, z.liste ? `${enListe(z.choix)}, ${mesurePlaces(d, z, z.choix)}, ${euros(prixDe(d, z, z.choix))}` : `${resteEn(z, z.libres)}, ${euros(prixDe(d, z, z.choix))}`))))));
 
   const ns = "http://www.w3.org/2000/svg", carte = $(".attribution-emplacements"), positions = JSON.parse(carte.dataset.positions);
   carte.replaceChildren(...zones.filter((z) => positions[z.zone]).map((z) => {
@@ -380,30 +421,36 @@ function afficherPlaces() {
     return g;
   }));
 
+  $("[data-liste-officielle]").hidden = sheet?.liste_places === undefined;
+  $("[data-liste-date]").textContent = sheet?.liste_places ? `Liste enregistrée le ${jour(sheet.liste_places)}.` : "Aucune liste officielle n'est encore enregistrée.";
   $("[data-nombre-places]").textContent = enPlaces(zones.reduce((n, z) => n + (z.places ?? 0), 0));
   $("[data-inventaire]").replaceChildren(...zones.map((z) => {
     const qui = occupantsDe(z);
-    return ligne([el("button", { type: "button", className: "nom-demande", textContent: `Zone ${z.zone}`, onclick: () => { zoneChoisie = z.zone; afficherPlaces(); $(".comite-choix").scrollIntoView({ block: "center" }); } }), estChapiteau(z) && el("small", {}, "Sous chapiteau")],
+    return ligne([el("button", { type: "button", className: "nom-demande", textContent: `Zone ${z.zone}`, onclick: () => { if (zoneChoisie !== z.zone) basculer(z.zone); $(".comite-choix").scrollIntoView({ block: "center" }); } }), estChapiteau(z) && el("small", {}, "Sous chapiteau")],
       [z.rue, el("small", {}, resteEn(z, libres(z, demandes)))],
-      qui.length ? el("ul", { className: "comite-occupants" }, ...qui.map((x) => el("li", {}, boutonNom(x), (placesDe(x) > 1 || x.jours !== "deux_jours") && el("small", {}, [placesDe(x) > 1 && enPlaces(placesDe(x)), x.jours !== "deux_jours" && joursDe(x)].filter(Boolean).join(", "))))) : "Personne");
+      qui.length ? el("ul", { className: "comite-occupants" }, ...qui.map((x) => el("li", {}, boutonNom(x), (z.liste || placesDe(x) > 1 || x.jours !== "deux_jours") && el("small", {}, [z.liste ? placeEn(x) : placesDe(x) > 1 && enPlaces(placesDe(x)), x.jours !== "deux_jours" && joursDe(x)].filter(Boolean).join(", "))))) : "Personne");
   }));
 
-  const z = zones.find((x) => x.zone === zoneChoisie), nombre = Number(nombreVoulu.value);
-  const souci = d && z ? empechement(d, z, nombre, demandes) : "";
-  const pareil = d && z && placee(d) && saZone(d) === z && placesDe(d) === nombre;
-  $("[data-nombre-wrap]").hidden = !d || !z;
+  const z = zones.find((x) => x.zone === zoneChoisie), choix = z?.liste ? numeros : Number(nombreVoulu.value);
+  const souci = d && z ? empechement(d, z, choix, demandes) : "";
+  const pareil = d && z && placee(d) && saZone(d) === z && (z.liste ? numerosDe(d, z).map((p) => p.code).sort().join() === [...numeros].sort().join() : placesDe(d) === choix);
+  $("[data-nombre-wrap]").hidden = !d || !z || Boolean(z.liste);
+  afficherNumeros(z, d);
   const valider = $("[data-valider-attribution]");
   valider.hidden = !d || !z || pareil;
   valider.disabled = Boolean(souci);
-  valider.textContent = nombre > 1 ? `Donner ${enPlaces(nombre)} en zone ${z?.zone}` : `Donner une place en zone ${z?.zone}`;
+  valider.textContent = z?.liste ? numeros.length ? `Donner ${quoiEn(numeros)}` : "Choisissez une place" : `Donner ${quoiEn(choix)} en zone ${z?.zone}`;
   const etat = $("[data-attribution-etat]");
   if (z && !d) {
     const qui = occupantsDe(z);
     etat.replaceChildren(`Zone ${z.zone}, ${z.rue} : ${resteEn(z, reste(z))}.`, qui.length ? " Avec " : "", ...qui.flatMap((x, i) => [i ? ", " : "", boutonNom(x)]), qui.length ? "." : "");
   } else etat.textContent = !d ? "Choisissez une demande, ou cliquez sur une zone pour voir qui s'y trouve."
-    : !z ? possibles.length ? `${raisonDuNombre(d)}. Prenez une de ces zones, ou cliquez sur le plan.` : "Aucune zone ne convient : celles qui sont possibles pour ce stand n'ont pas assez de places libres."
-    : pareil ? `${nomDe(d)} a déjà ${enPlaces(nombre)} en zone ${z.zone}. Changez le nombre, ou cliquez sur une autre zone.`
-    : souci ? `${souci}.` : `Zone ${z.zone}, ${z.rue} : ${resteEn(z, reste(z))}. Prix : ${euros(estimer(d, z))}.`;
+    : !z ? possibles.length ? `${aListe() ? `L'exposant demande ${mesure(d)}` : raisonDuNombre(d)}. Prenez une de ces zones, ou cliquez sur le plan.` : aListe() ? "Aucune place libre ne convient seule. Cliquez sur une zone pour choisir vous-même." : "Aucune zone ne convient : celles qui sont possibles pour ce stand n'ont pas assez de places libres."
+    : z.liste ? pareil ? `${nomDe(d)} a déjà ${quoiEn(numeros)}. Choisissez d'autres places, ou une autre zone.`
+      : !numeros.length ? `Zone ${z.zone}, ${z.rue} : ${resteEn(z, reste(z))}. Choisissez une ou plusieurs places. L'exposant demande ${mesure(d)}.`
+      : souci ? `${souci}.` : `${enListe(numeros)} : ${mesurePlaces(d, z, numeros)}, ${euros(prixDe(d, z, numeros))}. L'exposant demande ${mesure(d)}.${numeros.some((c) => z.liste.find((p) => p.code === c)?.aVerifier) ? " Lisez la remarque de cette place." : ""}`
+    : pareil ? `${nomDe(d)} a déjà ${enPlaces(choix)} en zone ${z.zone}. Changez le nombre, ou cliquez sur une autre zone.`
+    : souci ? `${souci}.` : `Zone ${z.zone}, ${z.rue} : ${resteEn(z, reste(z))}. Prix : ${euros(prixDe(d, z, choix))}.`;
 }
 
 // ---------- Places vendues ----------
@@ -459,6 +506,11 @@ function afficherPaiements() {
       el("div", {}, select, el("p", { className: "boutons" }, boutonPour("C'est ce paiement", (b) => select.value ? agir(b, () => serveur.classer(o.id, select.value), "Paiement vérifié.") : select.focus()))));
   }));
 }
+/** Un fichier CSV vient souvent d'Excel, avec un ancien codage des accents. */
+async function lireTexte(fichier) {
+  const octets = await fichier.arrayBuffer(), texte = new TextDecoder("utf-8").decode(octets);
+  return texte.includes("\ufffd") ? new TextDecoder("windows-1252").decode(octets) : texte;
+}
 $("[data-fichier-releve]").addEventListener("change", async (e) => {
   const [fichier] = e.target.files;
   if (!fichier) return;
@@ -468,16 +520,36 @@ $("[data-fichier-releve]").addEventListener("change", async (e) => {
   e.target.disabled = true;
   erreur.textContent = "";
   try {
-    const octets = await fichier.arrayBuffer();
-    let texte = new TextDecoder("utf-8").decode(octets);
-    if (texte.includes("\ufffd")) texte = new TextDecoder("windows-1252").decode(octets);
-    const reponse = await serveur.releve(texte, fichier.name.slice(0, 100));
+    const reponse = await serveur.releve(await lireTexte(fichier), fichier.name.slice(0, 100));
     bilan.textContent = reponse.bilan;
     recevoir(reponse.etat);
   } catch (x) {
     bilan.hidden = true;
     if (x.code === 401) deconnecter("Votre session est terminée. Reconnectez-vous, puis redonnez le relevé.");
     else erreur.textContent = `Le relevé n'a pas été lu. ${x.message}`;
+  }
+  e.target.disabled = false;
+  e.target.value = "";
+});
+
+// ---------- Liste officielle des places ----------
+$("[data-fichier-places]").addEventListener("change", async (e) => {
+  const [fichier] = e.target.files;
+  if (!fichier) return;
+  const bilan = $("[data-bilan-places]");
+  bilan.hidden = false;
+  bilan.textContent = "Enregistrement des places… Cela peut prendre une demi-minute.";
+  e.target.disabled = true;
+  erreur.textContent = "";
+  try {
+    const reponse = await serveur.importerPlaces(await lireTexte(fichier));
+    bilan.textContent = reponse.bilan;
+    zoneChoisie = "";
+    numeros = [];
+    recevoir(reponse.etat);
+  } catch (x) {
+    bilan.textContent = `La liste n'a pas été enregistrée. ${x.message}`;
+    if (x.code === 401) deconnecter("Votre session est terminée. Reconnectez-vous, puis redonnez la liste.");
   }
   e.target.disabled = false;
   e.target.value = "";
@@ -721,13 +793,13 @@ const COLONNES = [
   ["E-mail", 28, (d) => d.email], ["TVA", 18, (d) => d.tva], ["Langue", 8, (d) => d.langue.toUpperCase()],
   ["Vend", 13, (d) => r.genres[d.genre]], ["Collections", 28, (d) => d.collections], ["Jours", 12, (d) => r.jours[d.jours]],
   ["Façade (m)", 11, (d) => d.facade], ["Profondeur (m)", 14, (d) => d.profondeur], ["Surface (m²)", 12, (d) => d.facade * d.profondeur],
-  ["Zones voulues", 14, (d) => d.circuits], ["Endroit voulu", 26, (d) => d.emplacements_souhaites], ["Zone", 7, (d) => d.zone], ["Places", 8, (d) => placesDe(d) || null],
+  ["Zones voulues", 14, (d) => d.circuits], ["Endroit voulu", 26, (d) => d.emplacements_souhaites], ["Zone", 7, (d) => d.zone], ["Places", 8, (d) => placesDe(d) || null], ["Numéros", 18, numerosEn],
   ["Laissez-passer", 14, (d) => d.laissez_passer], ["Estimation (€)", 14, (d) => estimer(d), "#,##0.00"], ["Montant (€)", 12, (d) => d.montant, "#,##0.00"], ["Reçu (€)", 12, (d) => d.recu, "#,##0.00"], ["Communication", 22, (d) => communication(d.numero)],
   ["Paiement demandé le", 19, (d) => demandeeLe(d) && new Date(demandeeLe(d)), "dd/mm/yyyy"], ["Payé le", 12, (d) => d.paye_le && new Date(d.paye_le), "dd/mm/yyyy"],
   ["Remarques", 40, (d) => d.remarque], ["Note du comité", 40, (d) => d.note],
 ];
 const COLONNES_VENDU = [
-  ["Zone", 7, (d) => d.zone], ["Rue", 36, (d) => saZone(d).rue], ["Places", 8, placesDe], ["Numéro", 13, (d) => d.numero], ["Nom", 18, (d) => d.nom], ["Prénom", 16, (d) => d.prenom],
+  ["Zone", 7, (d) => d.zone], ["Rue", 36, (d) => saZone(d).rue], ["Places", 8, placesDe], ["Numéros", 18, numerosEn], ["Numéro", 13, (d) => d.numero], ["Nom", 18, (d) => d.nom], ["Prénom", 16, (d) => d.prenom],
   ["GSM", 17, (d) => d.gsm], ["E-mail", 28, (d) => d.email], ["Jours", 12, (d) => r.jours[d.jours]], ["Façade (m)", 11, (d) => d.facade], ["Profondeur (m)", 14, (d) => d.profondeur],
   ["Prix (€)", 12, (d) => d.montant, "#,##0.00"], ["Reçu (€)", 12, recuDe, "#,##0.00"], ["Reste (€)", 12, resteDe, "#,##0.00"], ["Étape", 24, (d) => ETAPES[etape(d)]], ["Dossier Drive", 60, (d) => d.dossier?.lien],
 ];
@@ -791,6 +863,7 @@ function afficherAccueil() {
   if (scriptAncien && benevoles) alertes.push([el("strong", {}, "Le script du Google Sheet est ancien."), " Collez la nouvelle version pour régler les zones et leur nombre de places."]);
   const sansNombre = zones.filter((z) => z.places == null).map((z) => z.zone);
   if (sansNombre.length) alertes.push([el("strong", {}, `Le nombre de places manque pour ${sansNombre.length > 1 ? "les zones" : "la zone"} ${sansNombre.join(", ")}.`), " Écrivez-le dans l'onglet Paramètres du Google Sheet. En attendant, la page ne peut pas dire quand une zone est complète."]);
+  if (benevoles && sheet.liste_places === null) alertes.push([el("strong", {}, "La liste officielle des places n'est pas encore importée."), " Ouvrez « Plan des zones », puis « Liste officielle des places »."]);
   if (sheet && !benevoles) alertes.push([el("strong", {}, "Le script du Google Sheet est ancien."), " Collez la nouvelle version pour avoir les bénévoles et les sauvegardes."]);
   $("[data-alertes]").replaceChildren(...alertes.map((a) => el("li", {}, ...a)));
 
@@ -959,8 +1032,8 @@ for (const b of $$("[data-exporter], [data-exporter-vendu]")) b.addEventListener
 $("[data-choisir-demande]").addEventListener("change", (e) => { choisirDemande(e.target.value); montrerSurLePlan(); });
 nombreVoulu.addEventListener("input", afficherPlaces);
 $("[data-valider-attribution]").addEventListener("click", async (e) => {
-  const d = parNumero(demandeChoisie), z = zones.find((x) => x.zone === zoneChoisie), nombre = Number(nombreVoulu.value);
-  if (await agir(e.currentTarget, () => attribuer(d, z, nombre), `${nomDe(d)} a ${nombre > 1 ? enPlaces(nombre) : "une place"} en zone ${z.zone}.`)) {
+  const d = parNumero(demandeChoisie), z = zones.find((x) => x.zone === zoneChoisie), choix = z.liste ? [...numeros] : Number(nombreVoulu.value);
+  if (await agir(e.currentTarget, () => attribuer(d, z, choix), `${nomDe(d)} a ${quoiEn(choix)}${z.liste ? "" : ` en zone ${z.zone}`}.`)) {
     choisirDemande("");
     choisirEtape("placer");
   }

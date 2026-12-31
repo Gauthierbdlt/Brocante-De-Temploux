@@ -148,6 +148,7 @@ eleventyExcludeFromCollections: true
         <div class="comite-suggestions" data-recommandations></div>
         <label data-nombre-wrap hidden>Nombre de places<input type="number" min="1" max="99" step="1" value="1" inputmode="numeric" data-nombre-voulu></label>
         <button class="bouton" type="button" data-valider-attribution hidden>Donner une place</button>
+        <div class="comite-numeros" data-numeros hidden></div>
         <p class="comite-legende"><span class="libre">Places libres</span><span class="recommande">Convient</span><span class="selectionne">Choisie</span><span class="occupe">Complète</span></p>
         <p class="aide">Sous chaque lettre, le nombre de places libres.</p>
       </div>
@@ -164,6 +165,12 @@ eleventyExcludeFromCollections: true
       <details class="comite-plus"><summary>Liste des zones (<span data-nombre-places></span>)</summary><table class="comite-table">
         <thead><tr><th>Zone</th><th>Rue</th><th>Exposants</th></tr></thead><tbody data-inventaire></tbody>
       </table></details>
+      <details class="comite-plus" data-liste-officielle hidden><summary>Liste officielle des places</summary>
+        <p data-liste-date></p>
+        <p>Donnez le fichier CSV de la liste officielle. Il remplace toutes les places de l'onglet Emplacements du Google Sheet. Les places déjà données aux exposants restent notées dans leurs demandes.</p>
+        <p class="boutons"><label class="bouton clair"><input class="cache" type="file" accept=".csv,.txt" data-fichier-places>Choisir le fichier des places</label></p>
+        <pre class="comite-bilan" data-bilan-places role="status" hidden></pre>
+      </details>
       </div>
     </section>
 

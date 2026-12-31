@@ -57,6 +57,7 @@ export function ouvrirServeur(adresse) {
     tache: (tache) => appeler("POST", "/tache", tache),
     effacerTache: (id) => appeler("POST", "/tache-effacer", { id }),
     releve: (texte, fichier) => appeler("POST", "/releve", { texte, fichier }),
+    importerPlaces: (texte) => appeler("POST", "/places", { texte }), // la liste officielle, en CSV
     classer: (id, numero) => appeler("POST", "/classer", { id, numero }),
     modifier: (numero, changements) => appeler("PATCH", une(numero), changements),
     envoyerPaiement: async (numero, { objet, html, fichier }) =>

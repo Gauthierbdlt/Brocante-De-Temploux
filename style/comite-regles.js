@@ -1,13 +1,19 @@
 // Les règles du comité : priorités, tarifs et étape de chaque demande. Aucun affichage ici : la page est dans comite.js.
 import { euros as enEuros, montantValable } from "./paiement.js";
-import { estChapiteau, placesDe, zoneDe } from "./zones.js";
+import { estChapiteau, numerosDe, placesDe, zoneDe } from "./zones.js";
 
 /** « zones » est une fonction, car leur liste change pendant que la page est ouverte. */
 export function ouvrirRegles({ reservations: r, prix, edition, zones }) {
   const saZone = (d) => zoneDe(d, zones());
   const tarifCircuit = (d) => Number(prix[d.jours === "deux_jours" ? "deux_jours" : "un_jour"]);
-  const estimer = (d, zone = saZone(d)) => {
-    const facade = Number(d.facade), profondeur = Number(d.profondeur);
+  /** Avec la liste officielle, on paie la taille de la place reçue, pas celle qui était demandée. */
+  const tailleDe = (d, zone = saZone(d), places = numerosDe(d, zone)) => {
+    if (!places.length) return { facade: Number(d.facade), profondeur: Number(d.profondeur) };
+    const facade = places.reduce((t, p) => t + p.facade, 0);
+    return { facade, profondeur: places.reduce((t, p) => t + p.facade * p.profondeur, 0) / facade };
+  };
+  const estimer = (d, zone = saZone(d), places = undefined) => {
+    const { facade, profondeur } = tailleDe(d, zone, places);
     if (!(facade > 0) || !Number.isFinite(facade)) return null;
     let tarif, base;
     if (estChapiteau(zone)) {
@@ -22,16 +28,16 @@ export function ouvrirRegles({ reservations: r, prix, edition, zones }) {
     return Math.round((base * tarif + Number.EPSILON) * 100) / 100;
   };
   const detailTarif = (d, zone = saZone(d)) => {
-    const total = estimer(d, zone);
+    const total = estimer(d, zone), { facade, profondeur } = tailleDe(d, zone);
     if (estChapiteau(zone)) {
       if (d.jours === "dimanche") return "Chapiteau le dimanche : aucun tarif d’un jour n’est indiqué dans les règles. Montant à arbitrer.";
       const tarif = d.jours === "deux_jours" ? Number(prix.chapiteau_deux_jours) : Number(prix.chapiteau_un_jour);
       if (total == null) return "Estimation chapiteau impossible : vérifiez la durée et les mètres de table.";
-      return "Chapiteau : " + metres(d.facade) + " m de table × " + formatNombre(tarif) + " €/m = " + euros(total) + ".";
+      return "Chapiteau : " + metres(facade) + " m de table × " + formatNombre(tarif) + " €/m = " + euros(total) + ".";
     }
-    const tarif = tarifCircuit(d), surface = Number(d.facade) * Number(d.profondeur);
+    const tarif = tarifCircuit(d), surface = facade * profondeur;
     if (total == null) return "Estimation circuit impossible : vérifiez la durée et les dimensions.";
-    return "Circuit : " + metres(d.facade) + " × " + metres(d.profondeur) + " m = " + formatNombre(surface) + " m² × " + formatNombre(tarif) + " €/m² = " + euros(total) + ".";
+    return "Circuit : " + metres(facade) + " × " + metres(profondeur) + " m = " + formatNombre(surface) + " m² × " + formatNombre(tarif) + " €/m² = " + euros(total) + ".";
   };
   const prioriteInfo = (d) => {
     const instant = Date.parse(d.recue_le ?? "");
@@ -80,8 +86,8 @@ export function ouvrirRegles({ reservations: r, prix, edition, zones }) {
   const quand = (d) => new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeStyle: "short" }).format(new Date(d));
   const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-  /** La zone existe et le nombre de places est noté. */
-  const placee = (d) => Boolean(saZone(d)) && placesDe(d) > 0;
+  /** La zone existe, et ses numéros sont dans la liste officielle. Sans cette liste, le nombre de places suffit. */
+  const placee = (d) => { const z = saZone(d); return Boolean(z) && (z.liste ? numerosDe(d, z).length : placesDe(d)) > 0; };
   // Avec le Google Sheet, l'argent reçu vient du Journal. Avec Baserow, le comité change le statut.
   const estPayee = (d) => d.paiement !== undefined ? ["Payé", "Trop payé"].includes(d.paiement) : ["paye", "place"].includes(d.statut) || Boolean(d.paye_le);
   const parti = (mail) => mail && !/Brouillon|Échec/.test(mail.mode) ? mail.le : null;
@@ -94,5 +100,5 @@ export function ouvrirRegles({ reservations: r, prix, edition, zones }) {
     return d.statut === "a_payer" && demandeeLe(d) && montantValable(d.montant) ? "attendre" : "demander";
   };
 
-  return { saZone, estimer, detailTarif, prioriteInfo, priorite, comparerArrivee, comparerPriorite, listeCodes, zonesDemandees, euros, metres, quand, simple, placee, estPayee, parti, demandeeLe, etape };
+  return { saZone, tailleDe, estimer, detailTarif, prioriteInfo, priorite, comparerArrivee, comparerPriorite, listeCodes, zonesDemandees, euros, metres, quand, simple, placee, estPayee, parti, demandeeLe, etape };
 }
