@@ -302,7 +302,7 @@
 
 /* Imprimer : seulement la fiche ou le tableau ouvert. */
 .comite-page section > p + .boutons { margin-top: 16px; }
-.comite.ouvert > .avis { max-width: none; margin: 0; border-radius: 0; }
+.comite.ouvert > .avis { width: auto; max-width: none; margin: 0; border-radius: 0; }
 @media print {
   .comite-menu, .comite-liste, .boutons, .bouton, .fiche-suite, .comite-retour, .comite-modifier, .comite-plus, .comite-tri, .comite-message, .comite-onglets { display: none !important; }
   .comite-contenu, .comite-demandes { display: block; height: auto; }
