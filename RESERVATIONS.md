@@ -58,7 +58,7 @@ Dans Baserow, invitez-la dans l'espace de la brocante. Elle ouvre `comite.html` 
 2. **Dans Cloudflare** : le projet du site, « Settings », « Variables and secrets », ajoutez le secret `BASEROW_JETON`. Il y en a un pour l'aperçu (Preview) et un pour le site en ligne (Production). Jamais dans un e-mail ni dans ce dépôt.
 3. **Ouvrez `comite.html`.** S'il manque des colonnes ou des tableaux, la page en montre d'abord la liste, avec le compte d'un administrateur de l'espace. Un second clic les ajoute. Vos tableaux et leurs données ne changent pas.
 4. **Bouton « Préparer Baserow »**, en bas du menu. Il crée les workflows « VF », arrête ceux que le site avait faits avant, et montre les anciens workflows encore actifs, qui envoient un second e-mail ou recréent un profil juste après une fusion : laissez-les cochés pour les arrêter. Ils restent dans Baserow.
-5. **Les e-mails** : au même endroit, une case par e-mail. Une case cochée publie son workflow et de vrais e-mails partent, y compris ceux qui attendent : la page en montre la liste avant. Toutes les cases sont cochées au départ. Pour l'avis au comité, seuls ceux des dernières 24 heures partent.
+5. **Les e-mails** : au même endroit, une case par e-mail. Une case cochée publie son workflow et de vrais e-mails partent, y compris ceux qui attendent : la page en montre la liste avant, avec une case pour ne pas les envoyer. Ils prennent alors le statut « Annulé ». Toutes les cases sont cochées au départ. Pour l'avis au comité, seuls ceux des dernières 24 heures partent.
 
 « Préparer Baserow » peut être relancé autant de fois que vous voulez, pour changer les cases.
 
@@ -136,7 +136,7 @@ Réglages, dans les secrets de l'hébergeur : `BASEROW_JETON` (obligatoire), `BA
 | `POST /connexion` | `email`, `mot_de_passe` → `{ "jeton" }` |
 | `POST /demandes` | le formulaire, avec `reference` et `engagement` → `{ "numero", "confirmation" }` |
 | `POST /benevoles` | le formulaire des bénévoles |
-| `POST /installation` | `email`, `mot_de_passe`, `envois`, `arreter`, `apercu` → `{ "fini", "fait", "autres", "envois" }`, à relancer tant que `fini` est faux. `apercu` montre ce qui manque sans rien ajouter |
+| `POST /installation` | `email`, `mot_de_passe`, `envois`, `arreter`, `annuler`, `apercu` → `{ "fini", "fait", "autres", "envois" }`, à relancer tant que `fini` est faux. `apercu` montre ce qui manque sans rien ajouter |
 | `GET /liste/{tableau}` | emplacements, brocanteurs, demandes, reservations, benevoles, taches, modeles |
 | `POST`, `PATCH`, `DELETE /{tableau}[/{id}]` | ajouter, changer, effacer |
 | `POST /demandes/{id}/traiter` | `brocanteur` et `champs` à mettre à jour, ou rien pour un nouveau profil |
