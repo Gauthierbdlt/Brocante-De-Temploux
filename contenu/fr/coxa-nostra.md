@@ -1,6 +1,7 @@
 ---
 cle: coxa-nostra
 titre: Coxa Nostra
+titre_onglet: "Coxa Nostra, meeting VW anciennes | Brocante de Temploux"
 intro: Le meeting des Volkswagen à refroidissement par air s'invite à la brocante.
 description: Coxa Nostra, meeting VW aircooled au centre sportif de Temploux pendant la brocante. Entrée gratuite.
 programme: true

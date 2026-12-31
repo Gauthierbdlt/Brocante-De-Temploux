@@ -1,0 +1,9 @@
+{% set m = { fr: ["Éditeur", "Adresse", "Numéro d'entreprise", "Registre", "Contact", "Hébergeur"], en: ["Publisher", "Address", "Company number", "Register", "Contact", "Host"], nl: ["Uitgever", "Adres", "Ondernemingsnummer", "Register", "Contact", "Hosting"] }[lang] %}
+<div class="texte"><table><tbody>
+  <tr><td>{{ m[0] }}</td><td>{{ site.association }}</td></tr>
+  <tr><td>{{ m[1] }}</td><td>{{ site.rue }}, {{ site.code_postal }} {{ site.localite }}</td></tr>
+  <tr><td>{{ m[2] }}</td><td>{{ site.numero_entreprise }}</td></tr>
+  <tr><td>{{ m[3] }}</td><td>{{ "RPR" if lang == "nl" else "RPM" }}, {{ site.tribunal | tr(lang) }}</td></tr>
+  <tr><td>{{ m[4] }}</td><td><a href="mailto:{{ site.adresse_general }}">{{ site.adresse_general }}</a>, <a href="tel:{{ site.telephone_lien }}">{{ site.telephone }}</a></td></tr>
+  <tr><td>{{ m[5] }}</td><td>{{ site.hebergeur }}</td></tr>
+</tbody></table></div>

@@ -13,6 +13,11 @@ adresse_projet: https://brocante-de-temploux.pages.dev/
 depot: Gauthierbdlt/Brocante-De-Temploux
 
 association: Brocante Temploux A.S.B.L.
+# Pour les mentions légales. À faire confirmer par le comité (voir A-VERIFIER.md).
+numero_entreprise: 0435.006.101
+tribunal: { fr: "Tribunal de l'entreprise de Liège, division Namur", en: "Liège Business Court, Namur division", nl: "Ondernemingsrechtbank Luik, afdeling Namen" }
+# Qui héberge le site. À changer le jour du passage chez Infomaniak.
+hebergeur: "Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA"
 rue: Place du 150ème Anniversaire
 code_postal: "5020"
 localite: Temploux

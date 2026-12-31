@@ -1,6 +1,7 @@
 ---
 cle: brick-mania
 titre: Brick Mania
+titre_onglet: "Brick Mania, exposition en briques | Brocante de Temploux"
 intro: L'exposition autour de la célèbre brique danoise, dans le cadre de la Brocante de Temploux.
 description: Brick Mania à Temploux, 1000 m² de créations en briques LEGO avec le club BeLUG. Centre sportif, entrée gratuite.
 programme: true

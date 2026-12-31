@@ -1,12 +1,14 @@
 ---
 cle: chineur
 titre: De handleiding voor snuffelaars
-menu: Ik ben bezoeker
+menu: Mijn bezoek voorbereiden
 intro: Wanneer komen, waar parkeren, wat meenemen en hoe afdingen. Steek ze in uw zak.
 description: De handleiding voor kopers op de Brocante de Temploux. Uren, adressen, parkings, bus, tips om af te dingen, eten en een plan met nuttige plaatsen.
 imprimer: true
 programme: true
-blocs: [plan]
+blocs: [plan, faq]
+faq_theme: 0
+faq_titre: Vragen van bezoekers
 plan_titre: Het zakplan
 plan_genres: [lieux, manger, wc, parking]
 plan_sans_zones: true
@@ -18,7 +20,7 @@ plan_sans_zones: true
 | Zaterdag om 7 uur | Het circuit opent. Het uur van de verzamelaars en de beste vondsten. |
 | Zaterdag, 9 tot 19 uur | [Brick Mania](brick-mania-nl.html) in het sportcentrum |
 | Zaterdag, 11 tot 19 uur | Gratis [babyhalte](babyhalte-op-de-vlooienmarkt-van-temploux.html) bij de kerk |
-| Zaterdag en zondag, 14 tot 17 uur | [Laat uw voorwerpen schatten](programma.html) door de kopers van Affaire conclue |
+| Zaterdag en zondag, 14 tot 17 uur | [Laat uw voorwerpen schatten](programma.html) |
 | Zaterdagavond | De kramen blijven minstens tot 22 uur open. Muziek en tenten. |
 | Zondag om 7 uur | Het circuit gaat weer open |
 | Zondag, 9.30 tot 18 uur | Brick Mania, en de meeting [Coxa Nostra](coxa-nostra-nl.html) op dezelfde plaats |

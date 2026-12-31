@@ -1,21 +1,15 @@
 ---
 cle: venir
-menu: Y aller et contact
+menu: Accès et parkings
 titre: Venir à Temploux
 intro: À 10 km de Namur et 60 km de Bruxelles. Le bus vous dépose tout près, les fermiers ouvrent leurs prairies aux voitures.
-description: Comment venir à la Brocante de Temploux. Bus ligne 23, parkings, adresse GPS, plans du circuit, logement et contact.
-blocs: [formulaire]
-formulaire: contact
+description: Comment venir à la Brocante de Temploux. Bus ligne 23, parkings, adresse GPS, plans du circuit, chaise roulante et logement.
 ---
 ## En bus
 
 ![Le TEC vous emmène à la brocante de Temploux](images/venir/pic7e5f.tmp.jpg)
 
 Pour la brocante, la [ligne 23](https://www.letec.be/News/Detail/8023) Namur-Spy est renforcée entre Namur et Temploux. **L'arrêt se situe rue des Trappes.**
-
-[Voir la déviation de la ligne 23 en 2026 sur le site du TEC](https://www.letec.be/disruptions/616c17c3-0a44-43de-0164-08dee3f6caca)
-
-![Plan de la déviation de la ligne 23 pendant la brocante](images/venir/pic4271.tmp.jpg)
 
 ## En voiture
 
@@ -41,16 +35,18 @@ Chaque année, plus de 15.000 plans sont distribués aux entrées du circuit. Le
 
 [Voir le plan du circuit](plan.html)
 
+<h2 id="mobilite-reduite">En chaise roulante ou avec une poussette</h2>
+
+Le circuit suit les rues du village, sur 6 km. Le comité n'a pas encore publié d'aménagement particulier : parking réservé, toilettes adaptées ou parcours conseillé. **Téléphonez avant de venir** au [+32 (0)81 56 73 17](tel:+3281567317), nous vous dirons ce qui est possible.
+
+Le poste médical se trouve à côté de l'église. Pour les tout-petits, il y a la [halte-bébé](halte-bebe-a-la-brocante-de-temploux.html).
+
 ## Dormir dans la région
 
 Il existe plusieurs hôtels à Namur et aux environs. Consultez les possibilités d'hébergement de la région sur [www.namurtourisme.be](http://www.namurtourisme.be).
 
 Le [camping](camping.html) est également possible.
 
-## Nous contacter
+## Une question ?
 
-A.S.B.L. Brocante Temploux, place du 150ème Anniversaire, 5020 Temploux
-
-- Téléphone : [+32 (0)81 56 73 17](tel:+3281567317)
-- E-mail : [{adresse_general}](mailto:{adresse_general})
-- Réservations : [{adresse_reservation}](mailto:{adresse_reservation})
+Téléphone, e-mails et formulaire sont sur la page [Contact](contact.html).

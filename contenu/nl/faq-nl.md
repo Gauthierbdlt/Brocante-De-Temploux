@@ -32,6 +32,18 @@ questions:
       - question: Waar kan ik een baby verschonen of voeden?
         reponse: |
           In de gratis [babyhalte](babyhalte-op-de-vlooienmarkt-van-temploux.html), zaterdag van 11 tot 19 uur en zondag van 11 tot 17 uur.
+      - question: Hoe betaal ik?
+        reponse: |
+          Elke exposant kiest zelf: neem munten en biljetten mee. In 2026 aanvaardden sommige eetkramen Visa en Mastercard en kon u er geld afhalen.
+      - question: Waar zijn de toiletten?
+        reponse: |
+          Op zes plaatsen langs het circuit, allemaal aangeduid op [het plan](plan-nl.html).
+      - question: Kan ik met een rolstoel komen?
+        reponse: |
+          Het circuit volgt de straten van het dorp. Bel ons voor u komt om te weten wat mogelijk is. [Meer details](contact-of-meer-informatie.html#mobilite-reduite)
+      - question: Ik ben iets verloren. Wat nu?
+        reponse: |
+          Ga tijdens het weekend naar de infostand aan de voet van de kerk. Na de brocante [schrijft u ons](contact-opnemen.html).
       - question: Waar kan ik slapen?
         reponse: |
           Op de [camping](camping-nl.html), of in een hotel in en rond Namen, te vinden op [namurtourisme.be](http://www.namurtourisme.be).

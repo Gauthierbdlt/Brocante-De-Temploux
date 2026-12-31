@@ -1,11 +1,33 @@
 ---
 cle: reservations
 titre: Exposer à Temploux
-menu: Règles et prix
+menu: "Réserver, prix et règles"
 intro: Tout ce qu'il faut savoir avant de demander un emplacement.
 bouton: { texte: Demander un emplacement, lien: reserver-un-stand.html }
 description: Réserver un emplacement à la Brocante de Temploux. Prix au m², calendrier des réservations, priorités et règles de fonctionnement.
+blocs_avant: [chiffres, etapes]
+etapes_titre: "Quatre étapes pour réserver"
+etapes:
+  - { quand: "D'abord", titre: "Préparez votre demande", texte: "Lisez les règles et les prix ci-dessous, puis repérez votre zone sur [le plan](plan.html)." }
+  - { quand: "En ligne ou sur papier", titre: "Envoyez-la", texte: "Remplissez [la demande en ligne](reserver-un-stand.html), ou le [formulaire PDF](#documents) à renvoyer par e-mail ou par la poste." }
+  - { quand: "Jusque fin mai", titre: "Le comité attribue les places", texte: "Une demande n'est pas encore une réservation. Le comité choisit l'emplacement, puis vous envoie la confirmation et la demande de paiement." }
+  - { quand: "Deux semaines avant", titre: "Recevez vos laissez-passer", texte: "Une fois le paiement fait, il reste à charger la camionnette. [Le manuel du brocanteur](je-suis-brocanteur.html) vous guide jusqu'au stand." }
+blocs: [documents, faq, appel]
+documents:
+  - { fichier: fr-temploux-reservation-2026.pdf, titre: "Formulaire de réservation", annee: 2026 }
+  - { fichier: plan-brocante-expo-a3.pdf, titre: "Plan des secteurs du circuit", annee: "" }
+  - { fichier: plan26-recto.pdf, titre: "Plan du circuit", annee: 2026 }
+# Les questions viennent de la page FAQ : 1 = le deuxième thème de cette page.
+faq_theme: 1
+faq_titre: "Questions des exposants"
+appel: { titre: "Prêt à déballer ?", texte: "Le formulaire prend quelques minutes. Le comité vous répond ensuite.", bouton: "Demander un emplacement", lien: reserver-un-stand.html, texte_2: "Lire le manuel du brocanteur", lien_2: je-suis-brocanteur.html }
 ---
+## Pourquoi Temploux
+
+- **Un vrai public de chineurs** : pas de neuf, pas de braderie, pas de faux vieux.
+- **Deux jours, et une soirée** : le samedi, les stands restent ouverts jusqu'à 22 h au moins.
+- **Une place pour les collectionneurs**, sous chapiteau, du samedi matin au dimanche soir.
+
 **Ces règles et ces prix sont ceux de 2026.** L'organisation confirmera ceux de la prochaine édition.
 
 ## Les prix
@@ -30,16 +52,6 @@ description: Réserver un emplacement à la Brocante de Temploux. Prix au m², c
 3. Les brocanteurs présents l'année précédente qui souhaitent changer d'emplacement ou le modifier
 4. Les nouveaux brocanteurs pour 2 jours
 5. Les nouveaux brocanteurs pour 1 jour
-
-## Comment réserver
-
-1. Lisez attentivement les règles ci-dessous.
-2. Complétez [votre PDF de réservation en ligne](reserver-un-stand.html), ou le [formulaire vide 2026 (PDF)](documents/fr-temploux-reservation-2026.pdf) à la main. Le [plan des zones](plan.html) et le [plan des secteurs du circuit (PDF)](documents/plan-brocante-expo-a3.pdf) vous aident à vous situer.
-3. Renvoyez-le par e-mail à [{adresse_reservation}](mailto:{adresse_reservation}) ou par courrier postal : place du 150ème Anniversaire, 5020 Temploux.
-
-Permanences téléphoniques à partir du 1er mars, tous les mercredis de 17 h à 19 h, au [+32 (0)81 56 73 17](tel:+3281567317).
-
-La confirmation de réservation et le bulletin de virement sont envoyés fin mai. Les laissez-passer sont envoyés environ deux semaines avant la brocante.
 
 ## Ce qu'on peut vendre
 
@@ -77,3 +89,9 @@ Sauf sous chapiteau, les brocanteurs qui ne réservent que pour le samedi sont p
 ## Les chapiteaux
 
 Le petit et le grand chapiteau sont occupés par les collectionneurs du samedi 7 h au dimanche 18 h.
+
+## Une question, un empêchement
+
+Écrivez à [{adresse_reservation}](mailto:{adresse_reservation}) ou appelez le [+32 (0)81 56 73 17](tel:+3281567317), le mercredi de 17 h à 19 h à partir du 1er mars. Si vous ne pouvez plus venir, prévenez-nous le plus tôt possible : quelqu'un attend peut-être votre place.
+
+Par la poste : place du 150ème Anniversaire, 5020 Temploux.

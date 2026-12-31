@@ -1,12 +1,15 @@
 ---
 cle: chineur
 titre: Le manuel du chineur
-menu: Je suis chineur
+menu: Préparer ma visite
 intro: Quand arriver, où se garer, quoi emporter et comment négocier. Glissez-le dans votre poche.
 description: Le manuel de l'acheteur à la Brocante de Temploux. Horaires, adresses, parkings, bus, conseils pour négocier, repas et plan des lieux utiles.
 imprimer: true
 programme: true
-blocs: [plan]
+blocs: [plan, faq]
+# Les questions viennent de la page FAQ : 0 = le premier thème de cette page.
+faq_theme: 0
+faq_titre: Questions des visiteurs
 plan_titre: Le plan de poche
 plan_genres: [lieux, manger, wc, parking]
 plan_sans_zones: true
@@ -18,7 +21,7 @@ plan_sans_zones: true
 | Samedi à 7 h | Le circuit ouvre. C'est l'heure des collectionneurs et des meilleures trouvailles. |
 | Samedi, 9 h à 19 h | [Brick Mania](brick-mania.html) au centre sportif |
 | Samedi, 11 h à 19 h | [Halte-bébé](halte-bebe-a-la-brocante-de-temploux.html) gratuite près de l'église |
-| Samedi et dimanche, 14 h à 17 h | [Expertise de vos objets](programme.html) avec les acheteurs d'Affaire conclue |
+| Samedi et dimanche, 14 h à 17 h | [Expertise de vos objets](programme.html#expertise) |
 | Samedi soir | Les stands restent ouverts jusqu'à 22 h au moins. Musique et chapiteaux. |
 | Dimanche à 7 h | Le circuit rouvre |
 | Dimanche, 9 h 30 à 18 h | Brick Mania, et le meeting [Coxa Nostra](coxa-nostra.html) au même endroit |

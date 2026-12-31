@@ -1,70 +1,71 @@
 # LA GALERIE PHOTOS
 # image : fichier dans contenu/images/photos ; texte : ce qu'on voit (utile aux personnes aveugles et à Google)
-- { image: 1.jpg, texte: "Brocante sur la place du village, photo ancienne en noir et blanc" }
-- { image: 2.jpg, texte: "Le circuit vu du ciel" }
-- { image: 3.jpg, texte: "L'église et les chapiteaux vus du ciel" }
-- { image: 4.jpg, texte: "Statue portant une vasque" }
-- { image: 5.jpg, texte: "Stand devant une maison en brique" }
-- { image: 6.jpg, texte: "Stand sous tonnelle" }
-- { image: 7.jpg, texte: "Scooter jaune et poêle ancien" }
-- { image: 8.jpg, texte: "Jouet acrobate ancien" }
-- { image: 9.jpg, texte: "Machine à écrire dans sa valise" }
-- { image: 10.jpg, texte: "Maquette de voilier portée par un visiteur" }
-- { image: 11.jpg, texte: "Vaisselle sous une tonnelle" }
-- { image: 12.jpg, texte: "Le stand Info au pied de l'église" }
-- { image: 13.jpg, texte: "Le chapiteau des collectionneurs" }
-- { image: 14.jpg, texte: "Balance ancienne et pots en grès" }
-- { image: 15.jpg, texte: "Coucher de soleil sur la brocante" }
-- { image: 16.jpg, texte: "Le clocher éclairé la nuit" }
-- { image: 17.jpg, texte: "Verrerie à la lueur des bougies" }
-- { image: 18.jpg, texte: "Exposante et verrerie à la bougie" }
-- { image: 19.jpg, texte: "Vaisselle ancienne sur une table" }
-- { image: 20.jpg, texte: "Buste et statuettes" }
-- { image: 21.jpg, texte: "Stand éclairé dans une prairie, la nuit" }
-- { image: 22.jpg, texte: "Visiteurs autour d'un stand, la nuit" }
-- { image: 23.jpg, texte: "Silhouettes publicitaires anciennes" }
-- { image: 24.jpg, texte: "Lustres sous un chapiteau, la nuit" }
-- { image: 25.jpg, texte: "Marionnettes et jouets anciens" }
-- { image: 26.jpg, texte: "Porcelaine bleue et blanche" }
-- { image: 27.jpg, texte: "Voitures miniatures" }
-- { image: 28.jpg, texte: "Boîtes en fer publicitaires" }
-- { image: 29.jpg, texte: "Catalogue de mode masculine ancien" }
-- { image: 30.jpg, texte: "Objets de brocante" }
-- { image: 31.jpg, texte: "Objets de brocante" }
-- { image: 32.jpg, texte: "Objets de brocante" }
-- { image: 33.jpg, texte: "Objets de brocante" }
-- { image: 34.jpg, texte: "Objets de brocante" }
-- { image: 35.jpg, texte: "Peluche Alf et panneaux anciens" }
-- { image: 36.jpg, texte: "Ventilateur et boîte ancienne" }
-- { image: 37.jpg, texte: "Lanterne magique dans son coffret" }
-- { image: 38.jpg, texte: "Jeu de football ancien" }
-- { image: 39.jpg, texte: "Postes de radio anciens" }
-- { image: 40.jpg, texte: "Poupées anciennes" }
-- { image: 41.jpg, texte: "Renard naturalisé" }
-- { image: 42.jpg, texte: "Charrette ancienne en bois" }
-- { image: 43.jpg, texte: "La foule devant une maison du village" }
-- { image: 44.jpg, texte: "Projecteurs anciens dans une caisse" }
-- { image: 45.jpg, texte: "Statue de la Justice" }
-- { image: 46.jpg, texte: "Statues religieuses sous chapiteau" }
-- { image: 47.jpg, texte: "Jouets mécaniques en tôle" }
-- { image: 48.jpg, texte: "Grande roue miniature en tôle" }
-- { image: 49.jpg, texte: "Figurines de collection par centaines" }
-- { image: 50.jpg, texte: "Projecteurs en laiton" }
-- { image: 51.jpg, texte: "Moulin à café et trépieds" }
-- { image: 52.jpg, texte: "Tambours et objets de marine" }
-- { image: 53.jpg, texte: "Stand le long d'un trottoir" }
-- { image: 54.jpg, texte: "Personnages de bande dessinée" }
-- { image: 55.jpg, texte: "Fer à repasser ancien" }
-- { image: 56.jpg, texte: "Poêle émaillé et bouteille géante" }
-- { image: 57.jpg, texte: "Stand au bord d'un champ" }
-- { image: 58.jpg, texte: "Jouets sous une tonnelle" }
-- { image: 59.jpg, texte: "Silhouette publicitaire" }
-- { image: 60.jpg, texte: "Camion ancien" }
-- { image: 61.jpg, texte: "Chaise haute ancienne" }
-- { image: 62.jpg, texte: "Pipes en porcelaine" }
-- { image: 63.jpg, texte: "Vaisselle le long d'une haie" }
-- { image: 64.jpg, texte: "Poêle ancien et barre de bateau" }
-- { image: 65.jpg, texte: "Plaques émaillées" }
-- { image: 66.jpg, texte: "Le circuit entre les champs, vu du ciel" }
-- { image: 67.jpg, texte: "Arrivée d'un exposant au village" }
-- { image: 68.jpg, texte: "Panneau d'entrée de Temploux" }
+# categorie : ambiance, stands, objets, ciel ou archives (les boutons au-dessus de la galerie)
+- { image: 1.jpg, texte: "Brocante sur la place du village, photo ancienne en noir et blanc", categorie: archives }
+- { image: 2.jpg, texte: "Le circuit vu du ciel", categorie: ciel }
+- { image: 3.jpg, texte: "L'église et les chapiteaux vus du ciel", categorie: ciel }
+- { image: 4.jpg, texte: "Statue portant une vasque", categorie: objets }
+- { image: 5.jpg, texte: "Stand devant une maison en brique", categorie: stands }
+- { image: 6.jpg, texte: "Stand sous tonnelle", categorie: stands }
+- { image: 7.jpg, texte: "Scooter jaune et poêle ancien", categorie: stands }
+- { image: 8.jpg, texte: "Jouet acrobate ancien", categorie: objets }
+- { image: 9.jpg, texte: "Machine à écrire dans sa valise", categorie: objets }
+- { image: 10.jpg, texte: "Maquette de voilier portée par un visiteur", categorie: ambiance }
+- { image: 11.jpg, texte: "Vaisselle sous une tonnelle", categorie: stands }
+- { image: 12.jpg, texte: "Le stand Info au pied de l'église", categorie: ambiance }
+- { image: 13.jpg, texte: "Le chapiteau des collectionneurs", categorie: stands }
+- { image: 14.jpg, texte: "Balance ancienne et pots en grès", categorie: objets }
+- { image: 15.jpg, texte: "Coucher de soleil sur la brocante", categorie: ambiance }
+- { image: 16.jpg, texte: "Le clocher éclairé la nuit", categorie: ambiance }
+- { image: 17.jpg, texte: "Verrerie à la lueur des bougies", categorie: objets }
+- { image: 18.jpg, texte: "Exposante et verrerie à la bougie", categorie: stands }
+- { image: 19.jpg, texte: "Vaisselle ancienne sur une table", categorie: objets }
+- { image: 20.jpg, texte: "Buste et statuettes", categorie: objets }
+- { image: 21.jpg, texte: "Stand éclairé dans une prairie, la nuit", categorie: ambiance }
+- { image: 22.jpg, texte: "Visiteurs autour d'un stand, la nuit", categorie: ambiance }
+- { image: 23.jpg, texte: "Silhouettes publicitaires anciennes", categorie: objets }
+- { image: 24.jpg, texte: "Lustres sous un chapiteau, la nuit", categorie: stands }
+- { image: 25.jpg, texte: "Marionnettes et jouets anciens", categorie: objets }
+- { image: 26.jpg, texte: "Porcelaine bleue et blanche", categorie: objets }
+- { image: 27.jpg, texte: "Voitures miniatures", categorie: objets }
+- { image: 28.jpg, texte: "Boîtes en fer publicitaires", categorie: objets }
+- { image: 29.jpg, texte: "Catalogue de mode masculine ancien", categorie: objets }
+- { image: 30.jpg, texte: "Projecteur ancien et sa valise rouge", categorie: objets }
+- { image: 31.jpg, texte: "Jouets et robots en tas", categorie: objets }
+- { image: 32.jpg, texte: "Promeneurs dans la rue, entre les stands", categorie: ambiance }
+- { image: 33.jpg, texte: "Statue du Sacré-Cœur", categorie: objets }
+- { image: 34.jpg, texte: "Caisse de livres et un album de Mickey", categorie: objets }
+- { image: 35.jpg, texte: "Peluche Alf et panneaux anciens", categorie: objets }
+- { image: 36.jpg, texte: "Ventilateur et boîte ancienne", categorie: objets }
+- { image: 37.jpg, texte: "Lanterne magique dans son coffret", categorie: objets }
+- { image: 38.jpg, texte: "Jeu de football ancien", categorie: objets }
+- { image: 39.jpg, texte: "Postes de radio anciens", categorie: objets }
+- { image: 40.jpg, texte: "Poupées anciennes", categorie: objets }
+- { image: 41.jpg, texte: "Renard naturalisé", categorie: objets }
+- { image: 42.jpg, texte: "Charrette ancienne en bois", categorie: objets }
+- { image: 43.jpg, texte: "La foule devant une maison du village", categorie: ambiance }
+- { image: 44.jpg, texte: "Projecteurs anciens dans une caisse", categorie: objets }
+- { image: 45.jpg, texte: "Statue de la Justice", categorie: objets }
+- { image: 46.jpg, texte: "Statues religieuses sous chapiteau", categorie: stands }
+- { image: 47.jpg, texte: "Jouets mécaniques en tôle", categorie: objets }
+- { image: 48.jpg, texte: "Grande roue miniature en tôle", categorie: objets }
+- { image: 49.jpg, texte: "Figurines de collection par centaines", categorie: objets }
+- { image: 50.jpg, texte: "Projecteurs en laiton", categorie: objets }
+- { image: 51.jpg, texte: "Moulin à café et trépieds", categorie: objets }
+- { image: 52.jpg, texte: "Tambours et objets de marine", categorie: objets }
+- { image: 53.jpg, texte: "Stand le long d'un trottoir", categorie: stands }
+- { image: 54.jpg, texte: "Personnages de bande dessinée", categorie: objets }
+- { image: 55.jpg, texte: "Fer à repasser ancien", categorie: objets }
+- { image: 56.jpg, texte: "Poêle émaillé et bouteille géante", categorie: objets }
+- { image: 57.jpg, texte: "Stand au bord d'un champ", categorie: stands }
+- { image: 58.jpg, texte: "Jouets sous une tonnelle", categorie: stands }
+- { image: 59.jpg, texte: "Silhouette publicitaire", categorie: objets }
+- { image: 60.jpg, texte: "Camion ancien", categorie: objets }
+- { image: 61.jpg, texte: "Chaise haute ancienne", categorie: objets }
+- { image: 62.jpg, texte: "Pipes en porcelaine", categorie: objets }
+- { image: 63.jpg, texte: "Vaisselle le long d'une haie", categorie: stands }
+- { image: 64.jpg, texte: "Poêle ancien et barre de bateau", categorie: objets }
+- { image: 65.jpg, texte: "Plaques émaillées", categorie: objets }
+- { image: 66.jpg, texte: "Le circuit entre les champs, vu du ciel", categorie: ciel }
+- { image: 67.jpg, texte: "Arrivée d'un exposant au village", categorie: ambiance }
+- { image: 68.jpg, texte: "Panneau d'entrée de Temploux", categorie: stands }

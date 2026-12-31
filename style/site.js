@@ -18,8 +18,21 @@ $$("dialog").forEach((d) => d.addEventListener("click", (e) => (e.target === d |
 // Manuels : impression ou enregistrement en PDF
 $$("[data-imprimer]").forEach((b) => { b.hidden = false; b.addEventListener("click", () => print()); });
 
+// Programme et galerie : un bouton ne montre qu'un genre à la fois.
+$$("[data-filtre]").forEach((zone) => {
+  const boutons = $(".filtres", zone);
+  boutons.hidden = false;
+  const montrer = () => {
+    const genre = $("input:checked", boutons).value;
+    $$("[data-genre]", zone).forEach((e) => { e.hidden = Boolean(genre) && e.dataset.genre !== genre; });
+  };
+  boutons.addEventListener("change", montrer);
+  montrer(); // le navigateur garde parfois le choix après un retour en arrière
+});
+
 // Photos en grand
-const vues = $$("[data-photo]");
+const toutesVues = $$("[data-photo]");
+let vues = toutesVues;
 const visionneuse = $("#visionneuse");
 if (vues.length && visionneuse) {
   let actuelle = 0;
@@ -31,10 +44,11 @@ if (vues.length && visionneuse) {
     image.alt = texte;
     $("figcaption", visionneuse).textContent = texte;
   };
-  vues.forEach((a, i) => a.addEventListener("click", (e) => {
+  toutesVues.forEach((a) => a.addEventListener("click", (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
-    montrer(i);
+    vues = toutesVues.filter((v) => !v.hidden); // seulement les photos du genre choisi
+    montrer(vues.indexOf(a));
     visionneuse.showModal();
   }));
   $(".prec", visionneuse).addEventListener("click", () => montrer(actuelle - 1));

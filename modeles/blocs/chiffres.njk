@@ -1,0 +1,6 @@
+{% set c = site.chiffres %}<ul class="chiffres" aria-label="{{ textes.chiffres_titre | tr(lang) }}">
+  <li><strong>{{ c.kilometres }}</strong> {{ textes.chiffre_km | tr(lang) }}</li>
+  <li><strong>{{ c.exposants }}</strong> {{ textes.chiffre_exposants | tr(lang) }}</li>
+  <li><strong>{{ c.visiteurs_min | nombre(lang) }}</strong> {{ "à" if lang == "fr" else ("to" if lang == "en" else "tot") }} {{ c.visiteurs_max | nombre(lang) }} {{ textes.chiffre_visiteurs | tr(lang) }}</li>
+  <li><strong>{{ c.benevoles }}</strong> {{ textes.chiffre_benevoles | tr(lang) }}</li>
+</ul>

@@ -1,11 +1,33 @@
 ---
 cle: reservations
 titre: Exposeren in Temploux
-menu: Regels en prijzen
+menu: "Reserveren, prijzen en regels"
 intro: Alles wat u moet weten voor u een standplaats aanvraagt.
 bouton: { texte: Een standplaats aanvragen, lien: stand-reserveren.html }
 description: Een standplaats reserveren op de Brocante de Temploux. Prijzen per m², kalender, prioriteiten en regels.
+blocs_avant: [chiffres, etapes]
+etapes_titre: "In vier stappen reserveren"
+etapes:
+  - { quand: "Eerst", titre: "Bereid uw aanvraag voor", texte: "Lees de regels en prijzen hieronder en zoek uw zone op [het plan](plan-nl.html)." }
+  - { quand: "Online of op papier", titre: "Verstuur ze", texte: "Vul [de aanvraag online](stand-reserveren.html) in, of het [pdf-formulier](#documents) en stuur het per e-mail of per post." }
+  - { quand: "Tot eind mei", titre: "Het comité wijst de plaatsen toe", texte: "Een aanvraag is nog geen reservatie. Het comité kiest de standplaats en stuurt u daarna de bevestiging en het betalingsverzoek." }
+  - { quand: "Twee weken vooraf", titre: "Ontvang uw doorgangsbewijzen", texte: "Hebt u betaald, dan hoeft u alleen nog de bestelwagen te laden. [De handleiding voor standhouders](ik-ben-standhouder.html) brengt u tot aan uw kraam." }
+blocs: [documents, faq, appel]
+documents:
+  - { fichier: nl-temploux-reservation-2026.pdf, titre: "Reserveringsformulier", annee: 2026 }
+  - { fichier: plan-brocante-expo-a3.pdf, titre: "Plan van de sectoren van het circuit", annee: "" }
+  - { fichier: plan26-recto.pdf, titre: "Plan van het circuit", annee: 2026 }
+# Les questions viennent de la page FAQ : 1 = le deuxième thème de cette page.
+faq_theme: 1
+faq_titre: "Vragen van exposanten"
+appel: { titre: "Klaar om uit te stallen?", texte: "Het formulier vraagt enkele minuten. Daarna antwoordt het comité u.", bouton: "Een standplaats aanvragen", lien: stand-reserveren.html, texte_2: "Lees de handleiding voor standhouders", lien_2: ik-ben-standhouder.html }
 ---
+## Waarom Temploux
+
+- **Een publiek van echte snuffelaars**: niets nieuws, geen braderie, geen namaakantiek.
+- **Twee dagen en een avond**: op zaterdag blijven de kramen minstens tot 22 uur open.
+- **Plaats voor verzamelaars**, in tenten, van zaterdagochtend tot zondagavond.
+
 **Dit zijn de regels en prijzen van 2026.** De organisatie bevestigt die van de volgende editie.
 
 ## De prijzen
@@ -30,16 +52,6 @@ description: Een standplaats reserveren op de Brocante de Temploux. Prijzen per 
 3. De exposanten van vorig jaar die van plaats willen veranderen of hun plaats willen aanpassen
 4. Nieuwe brocanteurs voor 2 dagen
 5. Nieuwe brocanteurs voor 1 dag
-
-## Hoe reserveren
-
-1. Lees de regels hieronder aandachtig.
-2. Vul [uw reserveringspdf online](stand-reserveren.html) in, of het [lege formulier 2026 (PDF)](documents/nl-temploux-reservation-2026.pdf) met de hand. Het [plan van de zones](plan-nl.html) en het [plan van de sectoren van het circuit (PDF)](documents/plan-brocante-expo-a3.pdf) helpen u op weg.
-3. Stuur het per e-mail naar [{adresse_reservation}](mailto:{adresse_reservation}) of per post: place du 150ème Anniversaire, 5020 Temploux.
-
-Vanaf 1 maart kunt u ons elke woensdag telefonisch bereiken van 17.30 tot 19 uur op [+32 (0)81 56 73 17](tel:+3281567317).
-
-De boekingsbevestiging en het overschrijvingsformulier worden eind mei verzonden. De doorgangsbewijzen worden ongeveer twee weken voor de brocante verstuurd.
 
 ## Wat u mag verkopen
 
@@ -77,3 +89,9 @@ Behalve in de tenten maken brocanteurs die enkel voor zaterdag reserveren hun pl
 ## De tenten
 
 De kleine en de grote tent zijn voor de verzamelaars, van zaterdag 7 uur tot zondag 18 uur.
+
+## Een vraag of verhinderd
+
+Schrijf naar [{adresse_reservation}](mailto:{adresse_reservation}) of bel [+32 (0)81 56 73 17](tel:+3281567317), op woensdag van 17.30 tot 19 uur vanaf 1 maart. Kunt u niet meer komen, laat het ons dan zo vroeg mogelijk weten: misschien wacht iemand op uw plaats.
+
+Per post: place du 150ème Anniversaire, 5020 Temploux.

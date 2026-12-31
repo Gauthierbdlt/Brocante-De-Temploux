@@ -1,3 +1,9 @@
-<div class="mosaique">
-  {% for p in photos %}<a href="images/photos/{{ p.image }}" data-photo><img src="images/photos/{{ p.image }}" alt="{{ p.texte }}"></a>{% endfor %}
+<div data-filtre>
+  <fieldset class="filtres" hidden><legend>{{ textes.filtrer | tr(lang) }}</legend>
+    <label><input type="radio" name="genre" value="" checked><span>{{ textes.tout | tr(lang) }}</span></label>
+    {% for g in ["ambiance", "stands", "objets", "ciel", "archives"] %}<label><input type="radio" name="genre" value="{{ g }}"><span>{{ textes["photos_" + g] | tr(lang) }}</span></label>{% endfor %}
+  </fieldset>
+  <div class="mosaique"{% if lang != "fr" %} lang="fr"{% endif %}>
+    {% for p in photos %}<a href="images/photos/{{ p.image }}" data-photo data-genre="{{ p.categorie }}"><img src="images/photos/{{ p.image }}" alt="{{ p.texte }}"></a>{% endfor %}
+  </div>
 </div>

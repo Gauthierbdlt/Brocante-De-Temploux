@@ -1,10 +1,15 @@
-# LE MENU
+# LE MENU (« Accueil » est toujours en premier, il n'est pas à écrire ici)
 # Chaque nom sous « pages » est la « cle » écrite en haut du fichier de la page.
-- titre: { fr: Visiter, en: Visit, nl: Bezoeken }
+# Un titre qui n'a qu'une seule page devient un lien direct, sans liste.
+- titre: { fr: Visiteurs, en: Visitors, nl: Bezoekers }
   pages: [chineur, venir, plan, manger, camping, halte-bebe, boutique, faq]
-- titre: { fr: Programme, en: Programme, nl: Programma }
+- titre: { fr: Exposants, en: Exhibitors, nl: Exposanten }
+  pages: [reservations, reserver, brocanteur, concours]
+- titre: { fr: Animations, en: What's on, nl: Animaties }
   pages: [programme, festival-bd, brick-mania, coxa-nostra, aviateurs]
-- titre: { fr: Exposer, en: Exhibit, nl: Exposeren }
-  pages: [brocanteur, reservations, reserver, concours]
-- titre: { fr: Le village, en: The village, nl: Het dorp }
-  pages: [nous, buts, benevoles, partenaires, photos, videos, affiches]
+- titre: { fr: Galerie, en: Gallery, nl: Galerij }
+  pages: [photos, videos, affiches, archive-2026, presse]
+- titre: { fr: Association, en: About us, nl: Vereniging }
+  pages: [nous, buts, actualites, benevoles, partenaires]
+- titre: { fr: Contact, en: Contact, nl: Contact }
+  pages: [contact]

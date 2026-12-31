@@ -1,0 +1,4 @@
+<div class="plan-site">
+  {% set groupes = [{ titre: textes.accueil, pages: ["index"] }].concat(navigation).concat([{ titre: textes.liens_utiles, pages: ["mentions", "vie-privee", "recherche", "newsletter"] }]) %}
+  {% for g in groupes %}<section><h2>{{ g.titre | tr(lang) }}</h2><ul>{% for nom in g.pages %}{% set p = nom | trouver(lang, collections.pages) %}<li><a href="{{ nom | lien(lang, collections.pages) }}">{{ p.data.menu or p.data.titre }}</a></li>{% endfor %}</ul></section>{% endfor %}
+</div>
