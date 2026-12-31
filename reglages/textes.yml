@@ -62,6 +62,7 @@ rien_ouvert:
   nl: "Ging er niets open? Kopieer dit bericht en stuur het naar"
 erreur_champ: { fr: "Remplissez ce champ pour continuer.", en: "Fill in this field to continue.", nl: "Vul dit veld in om verder te gaan." }
 erreur_email: { fr: "Écrivez une adresse complète, par exemple nom@exemple.be.", en: "Enter a full address, for example name@example.com.", nl: "Vul een volledig adres in, bijvoorbeeld naam@voorbeeld.be." }
+erreur_tel: { fr: "Écrivez un numéro complet, par exemple 0470 12 34 56.", en: "Enter a full number, for example +32 470 12 34 56.", nl: "Vul een volledig nummer in, bijvoorbeeld 0470 12 34 56." }
 choisir: { fr: Choisissez…, en: Choose…, nl: Kies… }
 estimation: { fr: Estimation, en: Estimate, nl: Raming }
 estimation_note:

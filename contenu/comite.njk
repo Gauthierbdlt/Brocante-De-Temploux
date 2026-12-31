@@ -13,7 +13,7 @@ eleventyExcludeFromCollections: true
   <link rel="stylesheet" href="style/site.css">
   <link rel="stylesheet" href="style/comite.css">
   <script src="style/comite.js" type="module"></script>
-  <script type="application/json" id="reglages">{{ { adresse: reservations.serveur, reglages: { prix: site.prix, site: { nom: site.nom, adresse: "", association: site.association, rue: site.rue, code_postal: site.code_postal, localite: site.localite, telephone: site.telephone, adresse_reservation: site.adresse_reservation }, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, essai: (paiement.compte | compteEssai), pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } } }, edition: (edition.samedi | annee), samedi: (edition.samedi | iso) } | json | safe }}</script>
+  <script type="application/json" id="reglages">{{ { adresse: reservations.serveur, reglages: { edition: (edition.samedi | annee), prix: site.prix, site: { nom: site.nom, adresse: "", association: site.association, rue: site.rue, code_postal: site.code_postal, localite: site.localite, telephone: site.telephone, adresse_reservation: site.adresse_reservation }, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, essai: (paiement.compte | compteEssai), pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } } }, edition: (edition.samedi | annee), samedi: (edition.samedi | iso) } | json | safe }}</script>
 </head>
 <body class="page-comite">
 <main class="cadre comite">
@@ -37,12 +37,12 @@ eleventyExcludeFromCollections: true
 
   <form class="formulaire connexion" data-installation hidden>
     <h2>Préparer Baserow</h2>
-    <p>La base « Brocante » n'existe pas encore, ou la clé du site n'y a pas accès. Un administrateur du <a href="{{ reservations.baserow }}">Baserow de la brocante</a> peut la créer ici. Les données déjà présentes dans Baserow ne changent pas, et aucun e-mail ne part.</p>
+    <p>Il manque des colonnes ou des tableaux dans le <a href="{{ reservations.baserow }}">Baserow de la brocante</a>, ou la clé du site n'y a pas accès. Un administrateur peut voir ici ce qui manque, puis l'ajouter. Vos tableaux et leurs données ne changent pas, et aucun e-mail ne part.</p>
     <div class="champ"><label for="i-email">E-mail de l'administrateur</label><input id="i-email" name="email" type="email" autocomplete="username" required></div>
     <div class="champ"><label for="i-secret">Mot de passe Baserow</label><input id="i-secret" name="mot_de_passe" type="password" autocomplete="current-password" required></div>
     <p class="aide">Le site ne garde pas ce mot de passe.</p>
-    <button class="bouton" type="submit">Créer les tableaux</button>
-    <p data-installation-etat role="status"></p>
+    <div data-installation-etat role="status"></div>
+    <button class="bouton" type="submit">Voir ce qui manque</button>
   </form>
 
   <div class="comite-contenu" hidden>

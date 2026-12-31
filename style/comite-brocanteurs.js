@@ -1,5 +1,5 @@
 // Page comite.html : les profils des brocanteurs, leurs réservations passées et présentes, et les doublons à réunir.
-import { bouton, definitions, el, euros, fenetre, jourAn, ligne, lien, metres, ouvrirListe, tableau } from "./comite-outils.js";
+import { bouton, definitions, el, euros, fenetre, ligne, lien, metres, ouvrirListe, tableau } from "./comite-outils.js";
 import { ajouterDemande, champsPersonne } from "./comite-demandes.js";
 import { CHAMPS_PROFIL, ressemblance, semblables } from "./regles.js";
 import { choix } from "./tableaux.js";
@@ -43,13 +43,13 @@ export function ouvrirBrocanteurs(c, page) {
     const demandes = c.donnees.demandes.filter((d) => d.statut === "nouvelle" && ressemblance(d, b)?.sur);
     const lignes = (liste) => tableau(["Édition", "Places", "Statut", "Prix"], liste.map((r) => ligne(lien(String(r.edition), `#reservations/${r.id}`), c.placesDe(r).map((p) => p.numero).join(", ") || "À choisir", choix("reservations", "statut")[r.statut], r.prix != null ? euros(r.prix) : "")));
     return [
-      el("header", {}, el("h2", {}, b.nom_complet), el("p", {}, [b.riverain && "Riverain de Temploux", b.reduction && `Réduction de ${metres(b.reduction)} %`, b.cree_le && `Profil créé le ${jourAn(b.cree_le)}`].filter(Boolean).join(". "))),
+      el("header", {}, el("h2", {}, b.nom_complet), el("p", {}, [b.riverain && "Riverain de Temploux", b.reduction && `Réduction de ${metres(b.reduction)} %`].filter(Boolean).join(". "))),
       semblables(b, c.donnees.brocanteurs).map((x) => el("p", { className: "avis" }, `${x.pourquoi} : `, lien(x.brocanteur.nom_complet, `#brocanteurs/${x.brocanteur.id}`), ". ", bouton("Réunir les deux", () => reunir(b, x.brocanteur), "lien"))),
       demandes.map((d) => el("p", { className: "avis" }, "Une demande attend : ", lien(d.numero, `#demandes/${d.id}`))),
       el("h3", {}, `Places attribuées en ${c.edition}`), actuelles.length ? lignes(actuelles) : el("p", {}, "Aucune."),
       el("h3", {}, "Autres éditions"), anciennes.length ? lignes(anciennes) : el("p", {}, "Aucune réservation enregistrée."),
       el("h3", {}, "Coordonnées"),
-      definitions([["Adresse", [`${b.rue} ${b.numero_maison}`.trim(), `${b.code_postal} ${b.localite}`.trim(), b.pays].filter(Boolean).join(", ")], ["E-mail", b.email && lien(b.email, `mailto:${encodeURIComponent(b.email)}`)], ["Téléphone", b.telephone && lien(b.telephone, `tel:${b.telephone.replace(/[^\d+]/g, "")}`)],
+      definitions([["Adresse", [b.rue, `${b.code_postal} ${b.localite}`.trim(), b.pays].filter(Boolean).join(", ")], ["E-mail", b.email && lien(b.email, `mailto:${encodeURIComponent(b.email)}`)], ["Téléphone", b.telephone && lien(b.telephone, `tel:${b.telephone.replace(/[^\d+]/g, "")}`)],
         ["Société", b.societe], ["N° TVA", b.tva], ["Langue", { fr: "Français", nl: "Néerlandais", en: "Anglais" }[b.langue]], ["Remarques", b.remarques]]),
       el("p", { className: "boutons fiche-autres" },
         bouton("Modifier", () => fenetre({ titre: "Modifier le profil", champs: champs(b), envoyer: (v, x) => c.agir(x, () => c.serveur.modifier("brocanteurs", b.id, v), "Profil modifié.") }), "lien"),

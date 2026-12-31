@@ -1,4 +1,4 @@
-// Prépare le Baserow du comité : la base « Brocante », ses tableaux, les modèles d'e-mails et l'automatisation qui les envoie.
+// Complète le Baserow du comité : les colonnes et les tableaux qui manquent, les modèles d'e-mails et l'automatisation qui les envoie.
 // Se lance depuis comite.html, avec le compte Baserow d'un administrateur de l'espace. Le mot de passe n'est jamais gardé.
 // Rien n'est effacé ni changé : ce qui existe déjà est laissé tel quel, on ajoute seulement ce qui manque.
 import { connecterCompte, ouvrirAppels } from "./base.js";
@@ -7,13 +7,13 @@ import { Refus } from "./refus.js";
 import { TABLEAUX } from "./tableaux.js";
 
 const ESPACE = 161; // l'espace du comité, sauf si BASEROW_ESPACE en donne un autre
-const BASE = "Brocante", AUTOMATISATION = "E-mails de la brocante", ENVOI = "Envoi des e-mails";
+const AUTOMATISATION = "E-mails de la brocante", ENVOI = "Envoi des e-mails";
 const APPELS_MAX = 40; // un hébergeur limite le nombre d'appels : la page relance jusqu'à ce que tout soit fini
 
 class PasFini extends Error {}
 
-/** Donne { fini, fait } : relancez tant que « fini » est faux. */
-export async function installer(env, { email, motDePasse, envoyer }) {
+/** Donne { fini, fait, autres } : relancez tant que « fini » est faux. « apercu » dit ce qui manque sans rien ajouter. */
+export async function installer(env, { email, motDePasse, envoyer, apercu }) {
   const appels = ouvrirAppels(env);
   const compte = await connecterCompte(appels, email, motDePasse);
   const espace = Number(env.BASEROW_ESPACE) || ESPACE;
@@ -23,7 +23,7 @@ export async function installer(env, { email, motDePasse, envoyer }) {
     if (restants-- <= 0) throw new PasFini();
     const r = await appels(methode, chemin, corps, compte);
     if (r.ok) return r.contenu;
-    if ([401, 403].includes(r.code) || /PERMISSION|NOT_IN_(GROUP|WORKSPACE)|USER_NOT/.test(r.contenu?.error ?? "")) throw new Refus(403, "Ce compte n'a pas le droit de créer des tableaux dans l'espace du comité. Utilisez le compte d'un administrateur de l'espace.");
+    if ([401, 403].includes(r.code) || /PERMISSION|NOT_IN_(GROUP|WORKSPACE)|USER_NOT/.test(r.contenu?.error ?? "")) throw new Refus(403, "Ce compte n'a pas le droit de changer les tableaux de l'espace du comité. Utilisez le compte d'un administrateur de l'espace.");
     console.error(chemin, JSON.stringify(r.contenu));
     throw new Refus(502, `Baserow a refusé une étape (${r.code} ${r.contenu?.error ?? ""})`);
   }
@@ -39,38 +39,52 @@ export async function installer(env, { email, motDePasse, envoyer }) {
   }
 
   // ---------- Tableaux ----------
-  const options = ({ choix, vers, unique, ...type }, tables) => ({
+  const options = ({ choix, vers, unique, deja, completer, ...type }, tables) => ({
     ...type,
-    ...(choix && { select_options: Object.values(choix).map((value, i) => ({ value, color: ["light-blue", "light-green", "light-orange", "light-red", "light-gray", "light-purple"][i % 6] })) }),
+    ...(choix && { select_options: Object.values(choix).map(couleur) }),
     ...(vers && { link_row_table_id: tables[vers] }),
     ...(unique && { field_constraints: [{ type_name: "unique_with_empty" }] }),
   });
+  const couleur = (value, i) => ({ value, color: ["light-blue", "light-green", "light-orange", "light-red", "light-gray", "light-purple"][i % 6] });
+  /** La base du comité : celle qui contient déjà ses tableaux d'origine. On n'en crée jamais une autre. */
+  function trouverBase() {
+    const origine = Object.values(TABLEAUX).filter((t) => t.deja).map((t) => t.nom);
+    const bases = applications.filter((a) => a.type === "database" && origine.every((nom) => a.tables.some((t) => t.name === nom)));
+    if (!bases.length) throw new Refus(409, `Aucune base de cet espace ne contient les tableaux ${origine.join(", ")}`);
+    if (bases.length > 1) throw new Refus(409, `Plusieurs bases contiennent les tableaux ${origine.join(", ")}. Gardez-en une seule`);
+    return bases[0];
+  }
   async function tableaux() {
-    const base = await application("database", BASE);
-    const presents = await appeler("GET", `/database/tables/database/${base.id}/`);
-    const tables = {}, champs = {};
+    const base = trouverBase(), tables = {}, champs = {};
     for (const [code, { nom, champs: voulus }] of Object.entries(TABLEAUX)) {
-      let table = presents.find((t) => t.name === nom);
+      const colonnes = Object.entries(voulus).filter(([, [titre]]) => titre);
+      let table = base.tables.find((t) => t.name === nom);
       if (!table) {
-        const [premier] = Object.values(voulus);
-        table = await appeler("POST", `/database/tables/database/${base.id}/`, { name: nom, data: [[premier[0]]], first_row_header: true });
-        fait.push(nom);
+        fait.push(`Tableau « ${nom} »`);
+        if (apercu) continue;
+        table = await appeler("POST", `/database/tables/database/${base.id}/`, { name: nom, data: [[colonnes[0][1][0]]], first_row_header: true });
       }
       tables[code] = table.id;
-    }
-    // Les liens ont besoin que tous les tableaux existent.
-    for (const [code, { nom, champs: voulus }] of Object.entries(TABLEAUX)) {
-      const deja = await appeler("GET", `/database/fields/table/${tables[code]}/`);
+      const presentes = await appeler("GET", `/database/fields/table/${table.id}/`);
       champs[code] = {};
-      for (const [cle, [titre, type]] of Object.entries(voulus)) {
-        let champ = deja.find((c) => c.name === titre);
+      for (const [cle, [titre, type]] of colonnes) {
+        let champ = presentes.find((c) => c.name === titre);
+        if (!champ && type.deja) throw new Refus(409, `La colonne ${titre} du tableau « ${nom} » n'existe plus. Remettez son nom d'origine dans Baserow`);
         if (!champ) {
-          champ = await appeler("POST", `/database/fields/table/${tables[code]}/`, { name: titre, ...options(type, tables), ...(type.vers && { has_related_field: true, link_row_has_related_field: true }) });
-          fait.push(`${nom} : ${titre}`);
-        } else if (type.unique && !champ.field_constraints?.length) await appeler("PATCH", `/database/fields/${champ.id}/`, { field_constraints: [{ type_name: "unique_with_empty" }] });
+          fait.push(`${nom} : colonne ${titre}`);
+          if (!apercu) champ = await appeler("POST", `/database/fields/table/${table.id}/`, { name: titre, ...options(type, tables), ...(type.vers && { has_related_field: true, link_row_has_related_field: true }) });
+        } else if (type.completer) {
+          const manquants = Object.values(type.choix).filter((v) => !champ.select_options.some((o) => o.value === v));
+          if (manquants.length) {
+            fait.push(`${nom} : choix « ${manquants.join(" », « ")} » dans ${titre}`);
+            // Les choix d'origine gardent leur identifiant : les lignes qui les utilisent ne changent pas.
+            if (!apercu) await appeler("PATCH", `/database/fields/${champ.id}/`, { select_options: [...champ.select_options, ...manquants.map(couleur)] });
+          }
+        } else if (type.unique && !apercu && !champ.field_constraints?.length) await appeler("PATCH", `/database/fields/${champ.id}/`, { field_constraints: [{ type_name: "unique_with_empty" }] });
         champs[code][cle] = champ;
       }
     }
+    if (apercu) return null;
     // Les textes des e-mails : ceux que le comité a changés restent.
     const modeles = await appeler("GET", `/database/rows/table/${tables.modeles}/?user_field_names=true&size=100`);
     const manquants = lignesModeles().filter((l) => !modeles.results.some((m) => m[TABLEAUX.modeles.champs.cle[0]] === l.cle));
@@ -128,9 +142,16 @@ export async function installer(env, { email, motDePasse, envoyer }) {
     return Boolean(envoyer || workflow.published_on || workflow.state === "live");
   }
 
+  // Les automatisations du comité qui font déjà le même travail : deux e-mails partiraient, ou deux profils seraient créés.
+  const autres = applications.filter((a) => a.type === "automation" && a.name !== AUTOMATISATION)
+    .flatMap((a) => (a.workflows ?? []).filter((w) => w.state === "live" || w.published_on).map((w) => w.name));
   try {
     const structure = await tableaux();
-    return { fini: true, fait, envoi: await automatisation(structure) };
+    if (apercu) {
+      if (!applications.some((a) => a.type === "automation" && a.name === AUTOMATISATION)) fait.push(`Automatisation « ${AUTOMATISATION} », à l'arrêt`);
+      return { fini: true, fait, autres };
+    }
+    return { fini: true, fait, autres, envoi: await automatisation(structure) };
   } catch (e) {
     if (e instanceof PasFini) return { fini: false, fait };
     throw e;

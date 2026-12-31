@@ -2,14 +2,13 @@
 // Les adresses et les réponses sont décrites dans RESERVATIONS.md. Rien ici ne connaît Baserow ni l'hébergeur : « base » vient
 // de base.js, ou de style/exemples.js pour la page d'essai.
 import { ouvrirCourrier } from "./courrier.js";
-import { lireListeOfficielle } from "./liste-places.js";
 import { montantValable } from "./paiement.js";
-import { CHAMPS_PROFIL, occupations, refusPlace, semblables, totaux } from "./regles.js";
+import { CHAMPS_PROFIL, etatsParJour, occupations, refusPlace, semblables, totaux } from "./regles.js";
 import { Refus } from "./refus.js";
 import { choix as titres } from "./tableaux.js";
 
 const CORPS_MAX = 2_000_000;
-const DELAI_CORRECTION = 24 * 3600 * 1000;
+const DELAI_CORRECTION = 48 * 3600 * 1000; // Baserow ne garde que le jour de la demande, pas l'heure
 const DEMANDES_PAR_JOUR = 400; // au-delà, c'est sans doute un robot
 
 // ---------- Ce que chaque champ accepte ----------
@@ -40,9 +39,13 @@ const id = (v, nom = "identifiant") => Number.isInteger(v) && v > 0 ? v : refuse
 const ids = (maximum) => (v, nom) => Array.isArray(v) && v.length <= maximum ? [...new Set(v.map((x) => id(x, nom)))] : refuser(nom);
 const lienWeb = (v, nom) => { const t = texte(300)(v, nom); return !t || /^https:\/\//.test(t) ? t : refuser(nom); };
 
+const numeroTelephone = (obligatoire) => (v, nom) => {
+  const t = texte(30, obligatoire)(v, nom), chiffres = t.replace(/\D/g, "").length;
+  return t && (chiffres < 8 || chiffres > 15) ? refuser(nom) : t;
+};
 const PERSONNE = {
-  nom: texte(80, true), prenom: texte(80, true), rue: texte(120, true), numero_maison: texte(20, true), code_postal: texte(12, true), localite: texte(80, true),
-  email, telephone: texte(30, true), societe: texte(120), tva: texte(30),
+  nom: texte(80, true), prenom: texte(80, true), rue: texte(150, true), code_postal: texte(12, true), localite: texte(80, true),
+  email, telephone: numeroTelephone(true), societe: texte(120), tva: texte(30),
 };
 const SOUHAIT = {
   marchandises: texte(1000, true), present: booleen, meme_place: booleen, places_precedentes: texte(200), changer_taille: booleen, circuit: texte(80),
@@ -51,15 +54,15 @@ const SOUHAIT = {
 const DEMANDE = { edition: entier(2026, 2100), langue: choix("fr", "en", "nl"), ...PERSONNE, ...SOUHAIT };
 // À une permanence, une personne peut ne pas avoir d'e-mail, ou ne pas connaître tous les détails.
 const PERSONNE_COMITE = {
-  ...PERSONNE, prenom: texte(80), rue: texte(120), numero_maison: texte(20), code_postal: texte(12), localite: texte(80), telephone: texte(30), email: vide(email, ""),
-  pays: parmi("brocanteurs", "pays", true), riverain: booleen, langue: choix("fr", "en", "nl"),
+  ...PERSONNE, prenom: texte(80), rue: texte(150), code_postal: texte(12), localite: texte(80), telephone: numeroTelephone(false), email: vide(email, ""),
+  pays: texte(60), riverain: booleen, langue: choix("fr", "en", "nl"),
 };
 const TABLEAUX_COMITE = {
   demandes: { ...PERSONNE_COMITE, ...SOUHAIT, marchandises: texte(1000), edition: entier(2026, 2100), note: texte(2000), statut: parmi("demandes", "statut") },
   brocanteurs: { ...PERSONNE_COMITE, reduction: vide(nombre(0, 100)), remarques: texte(2000) },
   emplacements: {
     numero: texte(20, true), circuit: parmi("emplacements", "circuit"), longueur: nombre(0, 99), profondeur: nombre(0, 99), adresse: texte(200),
-    statut: parmi("emplacements", "statut"), jours: parmi("emplacements", "jours"), cote: parmi("emplacements", "cote", true), remarques: texte(2000), carte: lienWeb,
+    statut: parmi("emplacements", "statut"), cote: parmi("emplacements", "cote"), remarques: texte(2000), carte: lienWeb,
   },
   reservations: {
     emplacements: ids(60), duree: parmi("reservations", "duree"), prix: vide(nombre(0, 99999.99)), statut: parmi("reservations", "statut"),
@@ -114,6 +117,12 @@ function ranger(d) {
     circuit: change ? d.circuit : "", longueur: change ? d.longueur : null, profondeur: change ? d.profondeur : null };
 }
 
+/** Baserow garde le numéro de TVA comme un nombre : celui d'un autre pays va dans les remarques. */
+function rangerTva(v, avant = "") {
+  if (!v.tva || /^(BE)?[\s.\d-]*$/i.test(v.tva)) return v;
+  return { ...v, tva: "", remarques: [v.remarques ?? avant, `N° TVA étranger : ${v.tva}`].filter(Boolean).join("\n") };
+}
+
 /** « reglages » vient de reglages.js, fabriqué à la publication à partir de reglages/*.yml. */
 export function ouvrirApplication({ base, reglages }) {
   const courrier = ouvrirCourrier(reglages);
@@ -134,15 +143,37 @@ export function ouvrirApplication({ base, reglages }) {
     await base.creer("courriers", { ...mail, genre, numero: (contexte.reservation ?? contexte.demande).numero, statut: "a_envoyer", cree_le: new Date().toISOString() });
   }
 
-  // ---------- Exposants ----------
-  // Le numéro : 261227-001, la date de la demande puis l'ordre du jour. Baserow refuse deux fois le même.
-  async function creerDemande(demande) {
+  // ---------- Numéros ----------
+  // Le numéro : 261227-001, la date puis l'ordre du jour. Baserow refuse deux fois le même.
+  async function numeroLibre(essai = 0) {
     const jour = aujourdhui().slice(2).replaceAll("-", "");
+    const derniers = await Promise.all(["demandes", "reservations"].map((nom) => base.derniere(nom, "numero", `${jour}-`)));
+    const ordre = Math.max(...derniers.map((n) => Number(n?.split("-")[1] ?? 0))) + 1 + essai;
+    if (ordre > DEMANDES_PAR_JOUR) throw new Refus(429, "Trop de demandes aujourd'hui, réessayez demain");
+    return `${jour}-${String(ordre).padStart(3, "0")}`;
+  }
+  /** Une ligne écrite à la main dans Baserow n'a pas de numéro : on lui en donne un. */
+  async function numeroter(nom, ligne) {
+    for (let essai = 0; !ligne.numero; essai++) {
+      try { ligne = await base.modifier(nom, ligne.id, { numero: await numeroLibre() }); } catch (e) { if (e.code !== 409 || essai > 5) throw e; }
+    }
+    return ligne;
+  }
+  /** Écrit dans Baserow l'état de ces places, jour par jour. Seulement pour l'édition en préparation. */
+  async function reporter(ids, edition) {
+    if (!ids.length || edition !== reglages.edition) return {};
+    try {
+      const prises = occupations(await base.lister("reservations"), edition);
+      return { emplacements: await base.enregistrer("emplacements", [...new Set(ids)].map((place) => ({ id: place, ...etatsParJour(place, prises) }))) };
+    } catch (e) { console.error(e); return {}; } // la réservation est enregistrée : elle seule compte
+  }
+
+  // ---------- Exposants ----------
+  async function creerDemande(demande) {
     for (let essai = 0; essai < 10; essai++) {
-      const ordre = Number((await base.derniere("demandes", "numero", `${jour}-`))?.split("-")[1] ?? 0) + 1;
-      if (ordre > DEMANDES_PAR_JOUR) throw new Refus(429, "Trop de demandes aujourd'hui, réessayez demain");
+      const numero = await numeroLibre();
       try {
-        return await base.creer("demandes", { ...demande, numero: `${jour}-${String(ordre).padStart(3, "0")}`, statut: "nouvelle", recue_le: new Date().toISOString() });
+        return await base.creer("demandes", { ...demande, numero, statut: "nouvelle", recue_le: new Date().toISOString() });
       } catch (e) {
         if (e.code !== 409) throw e; // une autre demande vient de prendre ce numéro, ou la même page a envoyé deux fois
         const deja = demande.reference && await base.trouver("demandes", "reference", demande.reference);
@@ -156,7 +187,7 @@ export function ouvrirApplication({ base, reglages }) {
     const corps = await lireCorps(req);
     const reference = await lireReference(corps);
     if (corps.engagement !== true) throw new Refus(400, "Il faut accepter le règlement de la brocante");
-    const demande = ranger(lire(DEMANDE, corps));
+    const demande = ranger(rangerTva(lire(DEMANDE, corps)));
     // Un habitant de Temploux passe en premier. Le comité peut corriger.
     demande.riverain = demande.code_postal.replace(/\D/g, "") === "5020" && /temploux/i.test(demande.localite);
     demande.pays = /^\d{4}$/.test(demande.code_postal) && demande.langue === "fr" ? "Belgique" : "";
@@ -181,9 +212,9 @@ export function ouvrirApplication({ base, reglages }) {
   }
 
   // ---------- Comité : une demande devient une réservation ----------
-  async function traiter(corps, demande, qui) {
+  async function traiter(corps, brute, qui) {
+    const demande = await numeroter("demandes", brute);
     if (await base.trouver("reservations", "numero", demande.numero)) throw new Refus(409, "Cette demande a déjà une réservation. Actualisez la page");
-    const maintenant = new Date().toISOString();
     let brocanteur;
     if (corps.brocanteur) {
       brocanteur = trouvee(await base.lire("brocanteurs", id(corps.brocanteur)), "brocanteurs");
@@ -191,25 +222,25 @@ export function ouvrirApplication({ base, reglages }) {
       const champs = (Array.isArray(corps.champs) ? corps.champs : []).filter((c) => Object.hasOwn(CHAMPS_PROFIL, c) && demande[c]);
       const changements = Object.fromEntries(champs.map((c) => [c, demande[c]]));
       if (demande.riverain && !brocanteur.riverain) changements.riverain = true;
-      if (Object.keys(changements).length) brocanteur = await base.modifier("brocanteurs", brocanteur.id, profil({ ...brocanteur, ...changements }, changements, maintenant));
+      if (Object.keys(changements).length) brocanteur = await base.modifier("brocanteurs", brocanteur.id, profil({ ...brocanteur, ...changements }, changements));
     } else {
       const doubles = semblables({ ...demande, id: undefined }, await base.lister("brocanteurs")).filter((x) => x.sur);
       if (doubles.length && corps.malgre_doublon !== true) throw new Refus(409, `Cette personne a sans doute déjà un profil : ${doubles[0].brocanteur.nom_complet}`);
       const champs = Object.fromEntries([...Object.keys(CHAMPS_PROFIL), "riverain", "langue"].map((c) => [c, demande[c]]));
-      brocanteur = await base.creer("brocanteurs", { ...profil(champs, champs, maintenant), cree_le: maintenant });
+      brocanteur = await base.creer("brocanteurs", profil(champs, champs));
     }
     const reservation = await base.creer("reservations", {
-      numero: demande.numero, statut: "a_placer", edition: demande.edition, brocanteur: [brocanteur.id], demande: [demande.id], emplacements: [], duree: demande.duree || "deux_jours", creee_le: maintenant,
+      nom: brocanteur.nom_complet, numero: demande.numero, statut: "a_placer", edition: demande.edition, brocanteur: [brocanteur.id], demande: [demande.id], emplacements: [], duree: demande.duree || "deux_jours", creee_le: new Date().toISOString(),
     });
-    const faite = await base.modifier("demandes", demande.id, { statut: "en_cours" });
+    const faite = await base.modifier("demandes", demande.id, { statut: "en_cours", brocanteur: [brocanteur.id], copie: "copie" });
     await noter(`Demande traitée, profil ${corps.brocanteur ? "existant" : "créé"} : ${brocanteur.nom_complet}`, qui, demande.numero);
     return { maj: { brocanteurs: [brocanteur], reservations: [reservation], demandes: [cacher(faite)] } };
   }
-  /** Le nom complet se tient à jour tout seul : c'est lui que Baserow montre dans les liens. */
-  const profil = (entier, changements, maintenant) => ({ ...changements, nom_complet: `${entier.nom} ${entier.prenom}`.trim(), modifie_le: maintenant });
+  const profil = (entier, changements) => ({ ...changements, nom_complet: `${entier.nom} ${entier.prenom}`.trim() });
 
   // ---------- Comité : la réservation ----------
-  async function changerReservation(r, changements, qui) {
+  async function changerReservation(brute, changements, qui) {
+    const r = await numeroter("reservations", brute);
     const brocanteur = r.brocanteur[0] ? await base.lire("brocanteurs", r.brocanteur[0]) : null;
     const finale = { ...r, ...changements };
     if (changements.emplacements || changements.duree || (r.statut === "annulee" && changements.statut)) {
@@ -235,7 +266,8 @@ export function ouvrirApplication({ base, reglages }) {
     if (statut && !["a_placer", "annulee"].includes(statut) && !finale.emplacements.length) throw new Refus(409, "Choisissez d'abord une place");
     if (statut === "confirmee" && !r.confirmee_le) changements.confirmee_le = aujourdhui();
     const faite = await base.modifier("reservations", r.id, changements);
-    const maj = { reservations: [faite] };
+    const touchees = changements.emplacements || changements.duree || changements.statut ? [...r.emplacements, ...faite.emplacements] : [];
+    const maj = { reservations: [faite], ...await reporter(touchees, r.edition) };
     // La demande est traitée dès que la place est confirmée, et revient en traitement si on recommence.
     const suite = { a_placer: "en_cours", proposee: "en_cours", confirmee: "traitee", a_payer: "traitee", payee: "traitee", annulee: "traitee" }[statut];
     if (suite && r.demande[0]) {
@@ -256,7 +288,8 @@ export function ouvrirApplication({ base, reglages }) {
     proposition: { statut: "proposee", depuis: ["a_placer", "proposee"] }, confirmation: { statut: "confirmee", depuis: ["a_placer", "proposee", "confirmee"] },
     paiement: { statut: "a_payer", depuis: ["confirmee", "a_payer"] }, rappel: { statut: "a_payer", depuis: ["a_payer"] }, paiement_recu: { statut: "payee", depuis: ["payee"] },
   };
-  async function ecrire(corps, r, qui) {
+  async function ecrire(corps, brute, qui) {
+    const r = await numeroter("reservations", brute);
     const genre = choix(...Object.keys(APRES))(corps.genre, "e-mail"), { statut, depuis } = APRES[genre];
     if (!depuis.includes(r.statut)) throw new Refus(409, `Cet e-mail ne convient pas à une réservation « ${titres("reservations", "statut")[r.statut]} »`);
     if (!r.emplacements.length) throw new Refus(409, "Choisissez d'abord une place");
@@ -274,19 +307,22 @@ export function ouvrirApplication({ base, reglages }) {
     await noter(`E-mail : ${genre.replace("_", " ")}`, qui, r.numero);
     return { maj };
   }
-  async function refuserDemande(corps, d, qui) {
+  async function refuserDemande(corps, brute, qui) {
+    const d = await numeroter("demandes", brute);
     if (corps.apercu === true) return courrier.composer("refus", await base.lister("modeles"), { demande: d });
     if (d.statut !== "nouvelle") throw new Refus(409, "Cette demande est déjà en traitement");
     if (corps.sans_mail !== true) await poster("refus", { demande: d });
-    const faite = await base.modifier("demandes", d.id, { statut: "refusee" });
+    const faite = await base.modifier("demandes", d.id, { statut: "refusee", copie: "ignore" });
     await noter("Demande refusée", qui, d.numero);
     return { maj: { demandes: [cacher(faite)] } };
   }
 
   // ---------- Comité : les fiches ----------
+  async function refuserNumero(numero) {
+    if (await base.trouver("emplacements", "numero", numero)) throw new Refus(409, `La place ${numero} existe déjà`);
+  }
   async function creer(nom, corps, qui) {
-    const valeurs = lire(TABLEAUX_COMITE[nom], { ...(nom === "demandes" && { statut: "nouvelle", note: "" }), ...corps });
-    const maintenant = new Date().toISOString();
+    const valeurs = rangerTva(lire(TABLEAUX_COMITE[nom], { ...(nom === "demandes" && { statut: "nouvelle", note: "" }), ...corps }));
     if (nom === "demandes") {
       const demande = await creerDemande({ ...ranger(valeurs), origine: "permanence" });
       if (demande.email && corps.prevenir === true) await poster("demande_recue", { demande });
@@ -296,27 +332,37 @@ export function ouvrirApplication({ base, reglages }) {
     if (nom === "brocanteurs") {
       const doubles = semblables({ ...valeurs, id: undefined }, await base.lister("brocanteurs")).filter((x) => x.sur);
       if (doubles.length && corps.malgre_doublon !== true) throw new Refus(409, `Cette personne a sans doute déjà un profil : ${doubles[0].brocanteur.nom_complet}`);
-      Object.assign(valeurs, profil(valeurs, valeurs, maintenant), { cree_le: maintenant });
+      Object.assign(valeurs, profil(valeurs, valeurs));
     }
+    if (nom === "emplacements") await refuserNumero(valeurs.numero);
     const ligne = await base.creer(nom, valeurs);
     await noter(`${NOMS[nom]} ajouté : ${valeurs.numero ?? valeurs.nom_complet ?? valeurs.titre ?? valeurs.nom}`, qui);
     return { maj: { [nom]: [cacher(ligne)] } };
   }
   async function modifier(nom, ligne, corps, qui) {
-    const changements = lirePresents(TABLEAUX_COMITE[nom], corps);
+    const changements = rangerTva(lirePresents(TABLEAUX_COMITE[nom], corps), ligne.remarques);
     if (!Object.keys(changements).length) throw new Refus(400, "Rien à modifier");
     if (nom === "reservations") return await changerReservation(ligne, changements, qui);
-    if (nom === "brocanteurs") Object.assign(changements, profil({ ...ligne, ...changements }, changements, new Date().toISOString()));
+    if (nom === "brocanteurs") Object.assign(changements, profil({ ...ligne, ...changements }, changements));
     if (nom === "demandes") {
       const { numero, ...rangee } = ranger({ ...ligne, ...changements });
       for (const champ of Object.keys(SOUHAIT)) if (rangee[champ] !== ligne[champ]) changements[champ] = rangee[champ];
+      // Baserow range ces trois réponses dans des colonnes qui dépendent l'une de l'autre.
+      if (["present", "meme_place", "changer_taille"].some((c) => c in changements)) for (const c of ["present", "meme_place", "changer_taille"]) changements[c] = rangee[c];
     }
+    if (nom === "emplacements" && changements.numero && changements.numero !== ligne.numero) await refuserNumero(changements.numero);
     const faite = trouvee(await base.modifier(nom, ligne.id, changements), nom);
+    const maj = { [nom]: [cacher(faite)] };
+    if (nom === "brocanteurs" && faite.nom_complet !== ligne.nom_complet) {
+      // Le nom de la réservation est celui que Baserow montre sur la place.
+      const siennes = (await base.lister("reservations")).filter((r) => r.brocanteur.includes(ligne.id)).map((r) => ({ id: r.id, nom: faite.nom_complet }));
+      if (siennes.length) maj.reservations = await base.enregistrer("reservations", siennes);
+    }
     if (nom !== "taches" && nom !== "benevoles") {
-      const quoi = Object.keys(changements).filter((c) => !["nom_complet", "modifie_le"].includes(c) && String(changements[c] ?? "") !== String(ligne[c] ?? "")).map((c) => `${c} : ${String(ligne[c] || "vide").slice(0, 60)} → ${String(changements[c] || "vide").slice(0, 60)}`);
+      const quoi = Object.keys(changements).filter((c) => c !== "nom_complet" && String(changements[c] ?? "") !== String(ligne[c] ?? "")).map((c) => `${c} : ${String(ligne[c] || "vide").slice(0, 60)} → ${String(changements[c] || "vide").slice(0, 60)}`);
       if (quoi.length) await noter(`${NOMS[nom]} modifié. ${quoi.join(" ; ")}`, qui, ligne.numero ?? `profil ${ligne.id}`);
     }
-    return { maj: { [nom]: [cacher(faite)] } };
+    return { maj };
   }
   async function supprimer(nom, ligne, qui) {
     const maj = {};
@@ -327,6 +373,7 @@ export function ouvrirApplication({ base, reglages }) {
       if (liees.length) throw new Refus(409, `Impossible : ${liees.length > 1 ? `${liees.length} réservations utilisent` : `la réservation ${liees[0].numero} utilise`} cette fiche`);
     }
     await base.supprimer(nom, ligne.id);
+    if (nom === "reservations") Object.assign(maj, await reporter(ligne.emplacements, ligne.edition));
     if (nom === "reservations" && ligne.demande[0]) {
       const demande = await base.modifier("demandes", ligne.demande[0], { statut: "nouvelle" });
       if (demande) maj.demandes = [cacher(demande)];
@@ -339,32 +386,17 @@ export function ouvrirApplication({ base, reglages }) {
   async function fusionner(corps, garde, qui) {
     const autre = trouvee(await base.lire("brocanteurs", id(corps.avec)), "brocanteurs");
     if (autre.id === garde.id) throw new Refus(400, "C'est le même profil");
-    const siennes = (await base.lister("reservations")).filter((r) => r.brocanteur.includes(autre.id)).map((r) => ({ id: r.id, brocanteur: [garde.id] }));
+    const siennes = (await base.lister("reservations")).filter((r) => r.brocanteur.includes(autre.id)).map((r) => ({ id: r.id, brocanteur: [garde.id], nom: garde.nom_complet }));
     if (siennes.length) await base.enregistrer("reservations", siennes);
+    const demandes = (await base.lister("demandes")).filter((d) => d.brocanteur?.includes(autre.id)).map((d) => ({ id: d.id, brocanteur: [garde.id] }));
+    if (demandes.length) await base.enregistrer("demandes", demandes);
     const manque = Object.fromEntries([...Object.keys(CHAMPS_PROFIL), "reduction"].filter((c) => !garde[c] && autre[c]).map((c) => [c, autre[c]]));
     if (autre.remarques) manque.remarques = [garde.remarques, autre.remarques].filter(Boolean).join("\n");
-    const faite = await base.modifier("brocanteurs", garde.id, profil({ ...garde, ...manque }, manque, new Date().toISOString()));
+    const faite = await base.modifier("brocanteurs", garde.id, profil({ ...garde, ...manque }, manque));
     await base.supprimer("brocanteurs", autre.id);
     await noter(`Profils réunis : ${autre.nom_complet} dans ${garde.nom_complet}`, qui, `profil ${garde.id}`);
     return { maj: { brocanteurs: [faite], reservations: (await base.lister("reservations")).filter((r) => r.brocanteur.includes(garde.id)) }, efface: { brocanteurs: [autre.id] } };
   }
-  /** La liste officielle des places. Une place connue est mise à jour, une nouvelle est ajoutée, rien n'est effacé. */
-  async function importer(corps, qui) {
-    if (typeof corps.texte !== "string" || !corps.texte.trim()) throw new Refus(400, "Fichier vide");
-    const { places, remarques } = lireListeOfficielle(corps.texte);
-    const connues = new Map((await base.lister("emplacements")).map((p) => [p.numero, p]));
-    // Une adresse ou un lien ajoutés par le comité restent si le fichier n'en donne pas.
-    const lignes = places.map((p) => {
-      const deja = connues.get(p.numero);
-      return deja ? { ...p, id: deja.id, adresse: p.adresse || deja.adresse, carte: p.carte || deja.carte, cote: p.cote || deja.cote } : p;
-    }).filter((p) => !p.id || Object.entries(p).some(([c, v]) => (v ?? "") !== (connues.get(p.numero)[c] ?? "")));
-    const bilan = { nouvelles: lignes.filter((l) => !l.id).length, modifiees: lignes.filter((l) => l.id).length, total: places.length, remarques };
-    if (corps.apercu === true) return bilan;
-    await base.enregistrer("emplacements", lignes);
-    await noter(`Liste des places importée : ${bilan.nouvelles} ajoutées, ${bilan.modifiees} modifiées`, qui);
-    return { ...bilan, liste: await base.lister("emplacements") };
-  }
-
   return async function router(req, chemin) {
     const [, quoi, numero, action] = chemin.split("/");
     const appel = `${req.method} ${quoi}`;
@@ -389,7 +421,6 @@ export function ouvrirApplication({ base, reglages }) {
       const { message, ...c } = trouvee(await base.modifier("courriers", Number(numero), { statut: "a_envoyer" }), "courriers");
       return repondre({ maj: { courriers: [c] } });
     }
-    if (appel === "POST import") return repondre(await importer(await lireCorps(req), qui));
     if (!Object.hasOwn(TABLEAUX_COMITE, quoi)) throw new Refus(404, "Adresse inconnue");
     if (!numero && req.method === "POST") return repondre(await creer(quoi, await lireCorps(req), qui), 201);
     if (!/^\d{1,12}$/.test(numero ?? "")) throw new Refus(404, "Adresse inconnue");

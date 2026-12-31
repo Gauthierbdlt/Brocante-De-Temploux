@@ -19,7 +19,9 @@ export const joursPris = (duree) => duree === "samedi" || duree === "dimanche" ?
 /** Qui occupe chaque place, par jour : Map(id de la place → { samedi, dimanche }), pour une édition. */
 export function occupations(reservations, edition, sauf = null) {
   const prises = new Map();
+  prises.connues = new Set(); // les places que le site a déjà données : lui seul écrit leur état dans Baserow
   for (const r of reservations) {
+    for (const place of r.emplacements) prises.connues.add(place);
     if (r.statut === "annulee" || r.edition !== edition || r.id === sauf) continue;
     for (const place of r.emplacements) {
       const jours = prises.get(place) ?? {};
@@ -32,27 +34,34 @@ export function occupations(reservations, edition, sauf = null) {
 export const ETATS = {
   libre: "Libre", proposee: "Proposée", reservee: "Réservée", a_payer: "À payer", payee: "Payée", bloquee: "Pas disponible",
 };
-/** Un statut vide compte comme disponible : la ligne a pu être ajoutée directement dans Baserow. */
-const disponible = (place) => !place.statut || place.statut === "disponible";
+/** La place existe-t-elle cette année ? Cela ne dépend pas des réservations. */
+const disponible = (place) => !["indisponible", "commercial"].includes(place.statut) && place.longueur > 0 && place.profondeur > 0 && Boolean(place.circuit);
+/** Une place marquée à la main dans Baserow, sans réservation ici : son état ce jour-là, ou « ». */
+const noteDe = (place, prises, jour) => !prises.connues?.has(place.id) && place[jour] && place[jour] !== "libre" ? place[jour] : "";
 const ETAT_DE = { a_placer: "reservee", proposee: "proposee", confirmee: "reservee", a_payer: "a_payer", payee: "payee" };
 /** L'état d'une place : { etat, titre, par } où « par » est la liste des réservations qui l'occupent. */
 export function etatDe(place, prises) {
   const jours = prises.get(place.id) ?? {};
   const par = [...new Set(JOURS.map((j) => jours[j]).filter(Boolean))];
-  if (!par.length) return disponible(place) ? { etat: "libre", titre: ETATS.libre, par } : { etat: "bloquee", titre: { indisponible: ETATS.bloquee, commercial: "Commercial" }[place.statut] ?? place.statut, par };
+  const notes = JOURS.map((j) => noteDe(place, prises, j)), note = notes.find(Boolean);
+  if (!par.length && note) return { etat: note, titre: `${ETATS[note]}, noté dans Baserow${notes.every(Boolean) ? "" : ` pour le ${JOURS[notes.findIndex(Boolean)]}`}`, par };
+  if (!par.length) return disponible(place) ? { etat: "libre", titre: ETATS.libre, par } : { etat: "bloquee", titre: place.statut === "commercial" ? "Commercial" : ETATS.bloquee, par };
   // Deux exposants, un par jour : l'état le moins avancé demande encore du travail.
-  const etats = par.map((r) => ETAT_DE[r.statut]);
+  const etats = par.map((r) => ETAT_DE[r.statut] ?? "reservee");
   const etat = ["proposee", "reservee", "a_payer", "payee"].find((e) => etats.includes(e));
   const libre = JOURS.find((j) => !jours[j]);
-  return { etat, titre: `${ETATS[etat]}${libre ? `, libre le ${libre}` : ""}`, par, libre };
+  return { etat, titre: `${ETATS[etat]}${libre ? `, libre le ${libre}` : ""}${disponible(place) ? "" : ", mais pas disponible cette année"}`, par, libre };
 }
+/** L'état de chaque jour, à écrire dans Baserow. */
+export const etatsParJour = (id, prises) => Object.fromEntries(JOURS.map((j) => [j, ETAT_DE[prises.get(id)?.[j]?.statut] ?? "libre"]));
 /** Ce qui interdit de donner cette place pour ces jours, ou « ». */
 export function refusPlace(place, duree, prises) {
   if (!place) return "Cette place n'existe pas";
   const jours = prises.get(place.id) ?? {};
   const prise = joursPris(duree).find((j) => jours[j]);
   if (prise) return `La place ${place.numero} est déjà prise${duree === "deux_jours" && !JOURS.every((j) => jours[j]) ? ` le ${prise}` : ""}`;
-  if (!disponible(place)) return `La place ${place.numero} n'est pas disponible`;
+  if (joursPris(duree).some((j) => noteDe(place, prises, j))) return `La place ${place.numero} est marquée comme prise dans Baserow, sans réservation ici`;
+  if (!disponible(place)) return `La place ${place.numero} n'est pas disponible cette année`;
   if (place.jours === "deux_jours" && duree !== "deux_jours") return `La place ${place.numero} ne se loue que pour les deux jours`;
   return "";
 }
@@ -104,7 +113,7 @@ export const semblables = (personne, brocanteurs) => brocanteurs.filter((b) => b
   .map((b) => ({ brocanteur: b, ...ressemblance(personne, b) })).filter((x) => x.pourquoi).sort((a, b) => b.sur - a.sur);
 
 export const CHAMPS_PROFIL = {
-  nom: "Nom", prenom: "Prénom", rue: "Rue", numero_maison: "Numéro", code_postal: "Code postal", localite: "Localité", pays: "Pays",
+  nom: "Nom", prenom: "Prénom", rue: "Rue et numéro", code_postal: "Code postal", localite: "Localité", pays: "Pays",
   email: "E-mail", telephone: "Téléphone", societe: "Société", tva: "N° TVA",
 };
 /** Ce qui a changé entre un profil et une nouvelle demande. Une réponse vide n'efface jamais une donnée. */

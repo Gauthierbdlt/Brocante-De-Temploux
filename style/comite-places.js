@@ -1,10 +1,10 @@
-// Page comite.html : toutes les places et leur état. Le comité les consulte, les corrige, en ajoute, et importe la liste officielle.
+// Page comite.html : toutes les places et leur état. Le comité les consulte, les corrige et en ajoute.
 import { $, bouton, definitions, el, euros, fenetre, lien, metres, parNumero, pluriel, simple } from "./comite-outils.js";
 import { ETATS, etatDe } from "./regles.js";
 import { CIRCUITS, choix } from "./tableaux.js";
 
 const PAR_PAGE = 150;
-const STATUTS = choix("emplacements", "statut"), JOURS = choix("emplacements", "jours"), COTES = { "": "", ...choix("emplacements", "cote") };
+const STATUTS = choix("emplacements", "statut"), JOURS = choix("emplacements", "jours"), COTES = choix("emplacements", "cote");
 const FILTRES = { ...ETATS, commercial: "Commercial" };
 const NS = "http://www.w3.org/2000/svg";
 
@@ -15,9 +15,8 @@ export function ouvrirPlaces(c, page) {
   const compteurs = el("div", { className: "comite-onglets", role: "group", "aria-label": "État des places" });
   const corps = el("tbody"), rien = el("p", { className: "vide" });
   const suite = bouton("Voir les suivantes", () => { visibles += PAR_PAGE; c.afficher(); }, "clair");
-  const fichier = el("input", { type: "file", accept: ".csv", className: "cache" });
   page.append(
-    el("div", { className: "comite-barre" }, el("h2", {}, "Emplacements"), el("p", { className: "boutons" }, bouton("Ajouter", () => modifier(null), "clair"), el("label", { className: "bouton petit clair" }, fichier, "Importer un CSV"), bouton("Exporter vers Excel", (b) => exporter(b), "clair"), bouton("Imprimer", () => { visibles = Infinity; c.afficher(); print(); }, "clair"))),
+    el("div", { className: "comite-barre" }, el("h2", {}, "Emplacements"), el("p", { className: "boutons" }, bouton("Ajouter", () => modifier(null), "clair"), bouton("Exporter vers Excel", (b) => exporter(b), "clair"), bouton("Imprimer", () => { visibles = Infinity; c.afficher(); print(); }, "clair"))),
     compteurs,
     el("details", { className: "comite-plus" }, el("summary", {}, "Voir le plan"), $("[data-plan]").content.cloneNode(true)),
     el("div", { className: "comite-tri" }, el("label", {}, "Circuit", circuit), el("label", {}, "Chercher", cherche)),
@@ -46,7 +45,7 @@ export function ouvrirPlaces(c, page) {
       el("td", {}, el("span", { className: `comite-etat etat-${cle}` }, e.titre)), el("td", {}, e.par.map((r) => el("a", { href: `#reservations/${r.id}`, className: "comite-occupant" }, nomDe(r), e.par.length > 1 || r.duree !== "deux_jours" ? ` (${r.duree})` : ""))))));
     corps.parentElement.hidden = !liste.length;
     rien.hidden = liste.length > 0;
-    rien.textContent = c.donnees.emplacements.length ? "Aucune place ne correspond." : "Aucune place pour l'instant. Importez la liste officielle, ou ajoutez les places une par une.";
+    rien.textContent = c.donnees.emplacements.length ? "Aucune place ne correspond." : "Aucune place pour l'instant. Ajoutez-les ici, ou importez une liste dans le tableau « Emplacements » de Baserow.";
     suite.hidden = liste.length <= visibles;
     dessinerPlan();
     if (id && id !== demandee) { const p = c.trouver("emplacements", id); if (p) montrer(p); }
@@ -92,28 +91,13 @@ export function ouvrirPlaces(c, page) {
     titre: p ? `Modifier la place ${p.numero}` : "Ajouter une place", champs: [
       { nom: "numero", titre: "Numéro", valeur: p?.numero, required: true, maxLength: 20, moitie: true }, { nom: "circuit", titre: "Circuit", type: "select", options: CIRCUITS, valeur: p?.circuit || circuit.value || "A", moitie: true },
       { nom: "longueur", titre: "Longueur, en mètres", type: "number", valeur: p?.longueur, min: 0, max: 99, required: true, moitie: true }, { nom: "profondeur", titre: "Profondeur, en mètres", type: "number", valeur: p?.profondeur, min: 0, max: 99, required: true, moitie: true },
-      { nom: "statut", titre: "Statut", type: "select", options: STATUTS, valeur: p?.statut || "disponible", moitie: true }, { nom: "jours", titre: "Jours possibles", type: "select", options: JOURS, valeur: p?.jours || "tous", moitie: true },
-      { nom: "cote", titre: "Côté de la rue", type: "select", options: COTES, valeur: p?.cote, moitie: true }, { nom: "adresse", titre: "Adresse", valeur: p?.adresse, maxLength: 200, moitie: true },
-      { nom: "remarques", titre: "Remarques, invisibles pour les exposants", type: "textarea", valeur: p?.remarques, maxLength: 2000 }, { nom: "carte", titre: "Lien Google Maps", type: "url", pattern: "https://.*", valeur: p?.carte, maxLength: 300 }],
+      { nom: "statut", titre: "Existe cette année ?", type: "select", options: STATUTS, valeur: p?.statut || "disponible", moitie: true },
+      { nom: "cote", titre: "Côté de la rue", type: "select", options: COTES, valeur: p?.cote || "pair", moitie: true }, { nom: "adresse", titre: "Adresse", valeur: p?.adresse, maxLength: 200, moitie: true },
+      { nom: "remarques", titre: "Remarques, invisibles pour les exposants", type: "textarea", valeur: p?.remarques, maxLength: 2000, aide: "« Deux jours » ou « samedi seulement » dans les remarques limite les jours de la place." }, { nom: "carte", titre: "Lien Google Maps", type: "url", pattern: "https://.*", valeur: p?.carte, maxLength: 300 }],
     envoyer: (v, b) => c.agir(b, () => p ? c.serveur.modifier("emplacements", p.id, v) : c.serveur.creer("emplacements", v), p ? "Place modifiée." : "Place ajoutée."),
   });
 
-  // ---------- Importer et exporter ----------
-  fichier.addEventListener("change", async () => {
-    const [f] = fichier.files;
-    fichier.value = "";
-    if (!f) return;
-    c.erreur.textContent = "";
-    let texte, bilan;
-    try { texte = await f.text(); bilan = await c.serveur.importer(texte, true); } catch (e) { c.erreur.textContent = `Le fichier ne convient pas. ${e.message}`; return; }
-    const rienAFaire = !bilan.nouvelles && !bilan.modifiees;
-    fenetre({
-      titre: "Importer la liste des places", oui: "Importer", contenu: [
-        el("p", {}, rienAFaire ? `Les ${bilan.total} places du fichier sont déjà à jour.` : `${pluriel(bilan.nouvelles, "nouvelle place", "nouvelles places")}, ${pluriel(bilan.modifiees, "place à mettre à jour", "places à mettre à jour")}. Aucune place n'est effacée.`),
-        bilan.remarques.length > 0 && el("div", {}, el("h3", {}, "À vérifier dans le fichier"), el("ul", { className: "comite-documents" }, bilan.remarques.map((r) => el("li", {}, r))))],
-      envoyer: rienAFaire ? null : (v, b) => c.agir(b, async () => { const r = await c.serveur.importer(texte, false); c.donnees.emplacements = r.liste; }, "Liste des places importée."),
-    });
-  });
+  // ---------- Exporter ----------
   const exporter = (b) => c.exporter(b, [["Numéro", 11, (l) => l.p.numero], ["Circuit", 16, (l) => l.p.circuit], ["Longueur (m)", 13, (l) => l.p.longueur], ["Profondeur (m)", 14, (l) => l.p.profondeur], ["État", 24, (l) => l.e.titre], ["Jours possibles", 20, (l) => JOURS[l.p.jours]], ["Côté", 9, (l) => COTES[l.p.cote]],
     ["Brocanteur", 30, (l) => l.e.par.map(nomDe).join(" ; ")], ["Réservation", 18, (l) => l.e.par.map((r) => r.numero).join(" ; ")], ["Adresse", 26, (l) => l.p.adresse], ["Remarques", 40, (l) => l.p.remarques]], choisies().filter((l) => !etat || l.cle === etat), "emplacements", "Emplacements");
 

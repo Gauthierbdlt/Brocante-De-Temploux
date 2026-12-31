@@ -42,7 +42,8 @@ export async function connecterCompte(appeler, email, motDePasse) {
   return `JWT ${compte.contenu.access_token}`;
 }
 
-export function ouvrirBase(env) {
+/** « edition » est l'année en préparation : celle d'une réservation écrite à la main dans Baserow. */
+export function ouvrirBase(env, { edition } = {}) {
   const cle = env.BASEROW_JETON?.trim();
   if (!cle) throw new Refus(503, "Le site n'est pas encore relié à Baserow : la clé manque chez l'hébergeur");
   const appels = ouvrirAppels(env);
@@ -65,7 +66,7 @@ export function ouvrirBase(env) {
       const titres = Object.values(TABLEAUX).map((t) => t.nom);
       const completes = Object.values(bases).filter((b) => titres.every((titre) => b[titre]));
       if (!completes.length) throw new Refus(503, PAS_PRETE);
-      if (completes.length > 1) throw new Refus(503, "Baserow contient deux bases « Brocante ». Videz la corbeille de Baserow, ou limitez la clé du site à une seule");
+      if (completes.length > 1) throw new Refus(503, "Baserow contient deux bases avec les mêmes tableaux. Videz la corbeille de Baserow, ou limitez la clé du site à une seule");
       const trouves = Object.fromEntries(Object.entries(TABLEAUX).map(([code, { nom: titre }]) => [code, completes[0][titre]]));
       [connus, connusDe] = [trouves, cle];
     }
@@ -77,25 +78,33 @@ export function ouvrirBase(env) {
   // ---------- Traduire une ligne ----------
   // Baserow donne les nombres en texte, les choix avec leur couleur et les liens avec leur titre.
   function lire(nom, ligne) {
-    const sortie = { id: ligne.id };
-    for (const [champ, [titre, { type, choix }]] of Object.entries(TABLEAUX[nom].champs)) {
+    const { champs, apres } = TABLEAUX[nom], sortie = { id: ligne.id };
+    for (const [champ, [titre, { type, choix, lire: traduire, calculer }]] of Object.entries(champs)) {
       const v = ligne[titre];
-      if (type === "number") sortie[champ] = v === null || v === "" || v === undefined ? null : Number(v);
+      if (calculer) sortie[champ] = calculer(sortie);
+      else if (traduire) sortie[champ] = traduire(v);
+      else if (type === "number") sortie[champ] = v === null || v === "" || v === undefined ? null : Number(v);
       else if (type === "boolean") sortie[champ] = Boolean(v);
       else if (type === "date") sortie[champ] = v || null;
       else if (type === "single_select") sortie[champ] = v ? Object.keys(choix).find((c) => choix[c] === v.value) ?? v.value : "";
       else if (type === "link_row") sortie[champ] = (v ?? []).map((l) => l.id);
       else sortie[champ] = v ?? "";
     }
+    return apres ? apres(sortie, edition) : sortie;
+  }
+  function ecrire(nom, valeurs) {
+    const { champs, avant } = TABLEAUX[nom], sortie = {};
+    for (const [champ, v] of Object.entries(avant ? avant(valeurs) : valeurs)) {
+      const [titre, { type, choix, ecrire: traduire, seul, number_decimal_places: decimales }] = champs[champ];
+      if (!titre || seul) continue; // calculé par le site ou par Baserow
+      if (traduire) sortie[titre] = traduire(v);
+      else if (type === "single_select") sortie[titre] = v ? choix[v] ?? v : null;
+      else if (type === "number") sortie[titre] = v == null || v === "" ? null : Math.round(v * 10 ** decimales) / 10 ** decimales;
+      else if (type === "date") sortie[titre] = v || null;
+      else sortie[titre] = v;
+    }
     return sortie;
   }
-  const ecrire = (nom, valeurs) => Object.fromEntries(Object.entries(valeurs).map(([champ, v]) => {
-    const [titre, { type, choix }] = TABLEAUX[nom].champs[champ];
-    if (type === "single_select") return [titre, v ? choix[v] ?? v : null];
-    if (type === "number") return [titre, v == null || v === "" ? null : Math.round(v * 100) / 100];
-    if (type === "date") return [titre, v || null];
-    return [titre, v];
-  }));
   const refuserDouble = (reponse) => {
     if (reponse.contenu?.error === "ERROR_FIELD_DATA_CONSTRAINT") throw new Refus(409, "Ce numéro existe déjà");
     return exiger(reponse);
@@ -139,14 +148,14 @@ export function ouvrirBase(env) {
       const reponse = await appeler("PATCH", await chemin(nom, `${id}/?user_field_names=true`), ecrire(nom, valeurs));
       return reponse.code === 404 ? null : lire(nom, refuserDouble(reponse));
     },
-    /** Beaucoup de lignes à la fois : celles qui ont un « id » sont modifiées, les autres créées. */
+    /** Change plusieurs lignes à la fois, chacune avec son « id ». */
     async enregistrer(nom, lignes) {
-      for (const [methode, choisies] of [["PATCH", lignes.filter((l) => l.id)], ["POST", lignes.filter((l) => !l.id)]]) {
-        for (let i = 0; i < choisies.length; i += PAR_PAGE) {
-          const items = choisies.slice(i, i + PAR_PAGE).map(({ id, ...valeurs }) => ({ ...(id && { id }), ...ecrire(nom, valeurs) }));
-          refuserDouble(await appeler(methode, await chemin(nom, "batch/?user_field_names=true"), { items }));
-        }
+      const faites = [];
+      for (let i = 0; i < lignes.length; i += PAR_PAGE) {
+        const items = lignes.slice(i, i + PAR_PAGE).map(({ id, ...valeurs }) => ({ id, ...ecrire(nom, valeurs) }));
+        faites.push(...refuserDouble(await appeler("PATCH", await chemin(nom, "batch/?user_field_names=true"), { items })).items);
       }
+      return faites.map((l) => lire(nom, l));
     },
     async supprimer(nom, id) {
       const reponse = await appeler("DELETE", await chemin(nom, `${id}/`));
@@ -154,7 +163,7 @@ export function ouvrirBase(env) {
       return reponse.code !== 404;
     },
 
-    /** Vrai quand tous les tableaux existent. */
+    /** Vrai quand rien ne manque dans Baserow. */
     async prete() {
       try { await tableau("demandes"); return true; } catch (e) { if (e instanceof Refus && e.message === PAS_PRETE) return false; throw e; }
     },

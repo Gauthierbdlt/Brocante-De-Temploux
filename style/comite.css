@@ -310,3 +310,5 @@
   .comite-page > * { max-width: none; }
   .comite-table tr { break-inside: avoid; }
 }
+.comite-manque { margin: 0 0 1rem; padding-left: 1.2rem; list-style: disc; overflow-wrap: anywhere; }
+.comite-manque li { margin-bottom: .4rem; }

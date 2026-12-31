@@ -52,7 +52,7 @@ export async function creerPdfPaiement(d, { t, compte, beneficiaire, essai, asso
     lignes.filter(Boolean).forEach((l, i) => ecrire(l, x, 230 + i * 16, { largeur: 225, ...(i === 0 && fort) }));
   };
   const ligne = (...mots) => mots.filter(Boolean).join(" ");
-  const exposant = [ligne(d.prenom, d.nom), ligne(d.rue, d.numero_maison), ligne(d.code_postal, d.localite), d.tva];
+  const exposant = [ligne(d.prenom, d.nom), d.rue, ligne(d.code_postal, d.localite), d.tva];
   if (exposant.some(Boolean)) bloc(t.pour, exposant, GAUCHE);
   bloc(t.de, association, 310);
 

@@ -21,7 +21,7 @@ export function ouvrirCourrier(reglages) {
   const donneesDemande = (d, t, nombre) => {
     const ouiNon = (v) => v ? t.oui : t.non;
     return tableau([
-      [t.nom, `${d.nom} ${d.prenom}`], [t.adresse, `${d.rue} ${d.numero_maison}, ${d.code_postal} ${d.localite}`], [t.email, d.email], [t.telephone, d.telephone],
+      [t.nom, `${d.nom} ${d.prenom}`], [t.adresse, [d.rue, `${d.code_postal} ${d.localite}`.trim()].filter(Boolean).join(", ")], [t.email, d.email], [t.telephone, d.telephone],
       [t.societe, d.societe], [t.tva, d.tva], [t.marchandises, d.marchandises], [t.present, ouiNon(d.present)], [t.meme, d.present ? ouiNon(d.meme_place) : ""],
       [t.places, d.places_precedentes], [t.changer, d.meme_place ? ouiNon(d.changer_taille) : ""], [t.circuit, d.circuit], [t.longueur, d.longueur ? `${nombre(d.longueur)} ${t.m}` : ""],
       [t.profondeur, d.profondeur ? `${nombre(d.profondeur)} ${t.m}` : ""], [t.duree, t.jours[d.duree]], [t.remarques, d.remarques],
