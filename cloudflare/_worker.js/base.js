@@ -121,11 +121,12 @@ export function ouvrirBase(env, { edition } = {}) {
     sousLaLimite,
 
     /** Toutes les lignes d'un tableau, dans l'ordre de leur création. */
-    async lister(nom) {
-      const premiere = await page(nom, { page: 1 });
+    async lister(nom, { sauf } = {}) {
+      const reglages = sauf ? { exclude: colonne(nom, sauf) } : {}; // une colonne lourde qui ne sert pas ici
+      const premiere = await page(nom, { page: 1, ...reglages });
       const pages = Math.ceil(premiere.count / PAR_PAGE);
       if (pages > PAGES_MAX) throw new Refus(507, `Le tableau « ${TABLEAUX[nom].nom} » est trop long. Archivez les anciennes années dans Baserow`);
-      const suite = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => page(nom, { page: i + 2 })));
+      const suite = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => page(nom, { page: i + 2, ...reglages })));
       return [premiere, ...suite].flatMap((p) => p.results).map((l) => lire(nom, l));
     },
     async trouver(nom, champ, valeur) {

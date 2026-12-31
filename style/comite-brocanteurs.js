@@ -22,7 +22,7 @@ export function ouvrirBrocanteurs(c, page) {
   let doubles = new Set();
   const placesDe = (b) => c.reservationsDe(b).filter((r) => r.edition === c.edition && r.statut !== "annulee").flatMap(c.placesDe).map((p) => p.numero).join(", ");
   const liste = ouvrirListe({
-    page, vue: "brocanteurs", titre: "Brocanteurs",
+    page, vue: "brocanteurs", titre: "Brocanteurs", intro: "Tous les exposants connus, avec leurs places des autres années.",
     ajouter: () => fenetre({ titre: "Ajouter un brocanteur", champs: [...champs(), { nom: "malgre_doublon", titre: "Créer même si un profil ressemble", type: "checkbox" }], envoyer: (v, b) => c.agir(b, async () => { const r = await c.serveur.creer("brocanteurs", v); c.noter(r); c.aller(`brocanteurs/${r.maj.brocanteurs[0].id}`); }, "Profil créé.") }),
     onglets: () => [{ cle: "", titre: "Tous" }, { cle: "present", titre: `Avec une place en ${c.edition}`, garder: (b) => Boolean(placesDe(b)) }, { cle: "doubles", titre: "Doublons possibles", garder: (b) => doubles.has(b.id) }],
     texte: (b) => [b.ref, b.nom_complet, b.prenom, b.email, b.telephone, b.localite, b.societe, b.remarques, placesDe(b)].join(" "),

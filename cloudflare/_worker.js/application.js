@@ -142,11 +142,13 @@ export function ouvrirApplication({ base, reglages }) {
   /**
    * Ajoute l'e-mail à la liste que Baserow envoie : un workflow par type d'e-mail. L'avis au comité n'a pas de statut : il ne part
    * que si son workflow est actif, et les anciens avis ne partent pas d'un coup le jour où on l'active.
+   * Répond la ligne ajoutée, sans le message : la page du comité montre tout de suite que l'e-mail est en route.
    */
   async function poster(genre, contexte) {
     const mail = courrier.composer(genre, await base.lister("modeles"), contexte);
     if (!mail.a) throw new Refus(409, "Cette personne n'a pas d'adresse e-mail");
-    await base.creer("courriers", { ...mail, genre, numero: (contexte.reservation ?? contexte.demande).numero, statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
+    const { message, ...ligne } = await base.creer("courriers", { ...mail, genre, numero: (contexte.reservation ?? contexte.demande).numero, statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
+    return ligne;
   }
 
   // ---------- Les textes des e-mails ----------
@@ -321,7 +323,7 @@ export function ouvrirApplication({ base, reglages }) {
     if (quoi.length) await noter(quoi.join(", "), qui, r.numero);
     // Paiement complet : la confirmation part toute seule. Si elle échoue, le paiement reste noté.
     if (statut === "payee" && r.statut !== "payee" && brocanteur?.email) {
-      try { await poster("paiement_recu", await contexteDe(faite)); await noter("E-mail : paiement reçu", qui, r.numero); } catch (e) { console.error(e); }
+      try { maj.courriers = [await poster("paiement_recu", await contexteDe(faite))]; await noter("E-mail : paiement reçu", qui, r.numero); } catch (e) { console.error(e); }
     }
     return { maj };
   }
@@ -345,20 +347,20 @@ export function ouvrirApplication({ base, reglages }) {
     if (demandeDate && !montantValable((r.prix ?? 0) - (r.montant_paye || 0))) throw new Refus(409, "Il n'y a pas de montant à payer");
     const contexte = await contexteDe(r, limite);
     if (corps.apercu === true) return courrier.composer(genre, await base.lister("modeles"), contexte);
-    await poster(genre, contexte);
+    const ligne = await poster(genre, contexte);
     const { maj } = await changerReservation(r, {
       statut, ...(limite && { reponse_avant: limite }), ...(genre === "paiement" && { paiement_demande_le: aujourdhui() }),
     }, qui);
     await noter(`E-mail : ${genre.replace("_", " ")}`, qui, r.numero);
-    return { maj };
+    return { maj: { ...maj, courriers: [ligne] } };
   }
   async function refuserDemande(corps, d, qui) {
     if (corps.apercu === true) return courrier.composer("refus", await base.lister("modeles"), { demande: d });
     if (d.statut !== "nouvelle") throw new Refus(409, "Cette demande est déjà en traitement");
-    if (corps.sans_mail !== true) await poster("refus", { demande: d });
+    const courriers = corps.sans_mail === true ? [] : [await poster("refus", { demande: d })];
     const faite = await base.modifier("demandes", d.id, { statut: "refusee", copie: "ignore" });
     await noter("Demande refusée", qui, d.numero);
-    return { maj: { demandes: [cacher(faite)] } };
+    return { maj: { demandes: [cacher(faite)], courriers } };
   }
 
   // ---------- Comité : les fiches ----------
@@ -369,9 +371,9 @@ export function ouvrirApplication({ base, reglages }) {
     const valeurs = rangerTva(lire(TABLEAUX_COMITE[nom], { ...(nom === "demandes" && { statut: "nouvelle", note: "" }), ...corps }));
     if (nom === "demandes") {
       const demande = await creerDemande({ ...ranger(valeurs), origine: "permanence" });
-      if (demande.email && corps.prevenir === true) await poster("demande_recue", { demande });
+      const courriers = demande.email && corps.prevenir === true ? [await poster("demande_recue", { demande })] : [];
       await noter("Demande ajoutée par le comité", qui, demande.numero);
-      return { maj: { demandes: [cacher(demande)] } };
+      return { maj: { demandes: [cacher(demande)], courriers } };
     }
     if (nom === "brocanteurs") {
       const doubles = semblables({ ...valeurs, id: undefined }, await base.lister("brocanteurs")).filter((x) => x.sur);
@@ -471,9 +473,9 @@ export function ouvrirApplication({ base, reglages }) {
       const references = decodeURIComponent(numero).split("|");
       return repondre((await base.lister("historique")).filter((h) => references.includes(h.numero)).reverse());
     }
-    if (appel === "GET courriers") return repondre((await base.lister("courriers")).slice(-300).map(({ message, ...c }) => c));
+    if (appel === "GET courriers") return repondre((await base.lister("courriers", { sauf: "message" })).map(({ message, ...c }) => c));
     if (appel === "POST courriers" && /^\d{1,12}$/.test(numero ?? "") && action === "renvoyer") {
-      const { message, ...c } = trouvee(await base.modifier("courriers", Number(numero), { statut: "a_envoyer" }), "courriers");
+      const { message, ...c } = trouvee(await base.modifier("courriers", Number(numero), { statut: "a_envoyer", cree_le: new Date().toISOString() }), "courriers");
       return repondre({ maj: { courriers: [c] } });
     }
     if (appel === "POST photos" && !numero) return repondre(await deposerPhoto(req), 201);

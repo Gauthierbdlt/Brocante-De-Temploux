@@ -1,19 +1,16 @@
-/* Page comite.html : un outil de travail, plus sobre que le site public.
+/* Page comite.html : un outil de travail, avec les couleurs du site public et de grands repères.
    Menu à gauche, contenu à droite. Sur un téléphone, une seule partie à la fois.
    Se charge après site.css : les couleurs ci-dessous ne changent que cette page. */
 .page-comite {
-  --encre: #1d1d1b;
-  --texte: #4a4a47;
-  --doux: #f3f4f4;
-  --trait: #dcdedf;
-  --bord: #87878b;
   --alerte: #8a5300;
-  --rond: 8px;
-  --rond-petit: 5px;
-  font-size: 1rem;
+  --vert: #1f7a4a;
+  --vert-pale: #e4f3ea;
+  --rond: 18px;
+  --rond-petit: 12px;
+  font-size: 1.0625rem;
   line-height: 1.5;
 }
-.page-comite :is(h1, h2, h3, h4, .bouton) { font-family: Texte, system-ui, sans-serif; letter-spacing: 0; }
+.page-comite :is(h3, h4, .bouton) { font-family: Texte, system-ui, sans-serif; letter-spacing: 0; }
 .page-comite :is(h1, h2, h3, h4) { margin: 0; color: var(--encre); font-weight: 650; line-height: 1.25; }
 .page-comite .bouton { min-height: 46px; padding: 10px 20px; border-radius: var(--rond-petit); }
 .page-comite .bouton.petit { min-height: 44px; padding: 8px 16px; font-size: 1rem; }
@@ -27,7 +24,7 @@
 .comite.ouvert > .comite-tete { display: none; }
 .comite.ouvert > .comite-erreur:not(:empty) { position: sticky; top: 0; z-index: 20; margin: 0; padding: 14px 24px; background: #fde7e4; }
 .comite [hidden] { display: none; }
-.comite h2 { font-size: 1.5rem; }
+.comite h2 { font-size: 1.875rem; }
 .comite section h3 { margin: 36px 0 8px; font-size: 1.125rem; }
 .comite small { font-size: .9375rem; }
 .comite .bouton:disabled { opacity: .6; cursor: default; }
@@ -42,10 +39,10 @@
 .comite-contenu { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: 100vh; height: 100dvh; }
 .comite-menu { display: flex; flex-direction: column; gap: 2px; padding: 20px 12px 16px; border-right: 1px solid var(--trait); background: var(--doux); overflow-y: auto; }
 .comite-menu img { flex: none; align-self: flex-start; width: 132px; margin: 0 12px 20px; }
-.comite-menu a, .comite-menu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--rond-petit); background: none; color: var(--encre); font: inherit; font-weight: 500; line-height: 1.25; text-align: left; text-decoration: none; cursor: pointer; }
-.comite-menu a:hover, .comite-menu button:hover { background: #e9e9e7; color: var(--encre); }
+.comite-menu a, .comite-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--rond-petit); background: none; color: var(--encre); font: inherit; font-weight: 500; line-height: 1.25; text-align: left; text-decoration: none; cursor: pointer; }
+.comite-menu a:hover, .comite-menu button:hover { background: #e8e2f0; color: var(--encre); }
 .comite-rubrique { margin: 18px 12px 4px; color: var(--texte); font-size: .875rem; }
-.comite-menu [aria-current], .comite-menu [aria-current]:hover { background: #dfdfdc; font-weight: 650; }
+.comite-menu [aria-current], .comite-menu [aria-current]:hover { background: var(--encre); color: #fff; font-weight: 650; }
 .comite-menu [aria-current] strong { font-weight: 650; }
 .comite-bas { margin-top: auto; padding-top: 24px; }
 .comite-bas button { min-height: 44px; color: var(--texte); font-weight: 500; }
@@ -75,18 +72,9 @@
 .comite-fiche header h2:focus { outline: 0; }
 .comite-fiche header p { margin-top: 4px; }
 .comite-vide { display: grid; place-items: center; height: 60vh; }
-.comite-retour { display: none; min-height: 48px; margin: 0 0 12px; padding: 0; border: 0; background: none; color: var(--rouge-fonce); font: inherit; font-weight: 600; cursor: pointer; }
+.comite-retour { display: none; min-height: 48px; text-decoration: none; margin: 0 0 12px; padding: 0; border: 0; background: none; color: var(--rouge-fonce); font: inherit; font-weight: 600; cursor: pointer; }
 .comite-retour::before { content: ""; display: inline-block; width: 10px; height: 10px; margin: 0 8px 1px 3px; border: solid; border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); }
-.comite-chemin { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 24px 0; }
-.comite-chemin li { display: flex; gap: 8px; padding-top: 10px; border-top: 3px solid var(--trait); }
-.comite-chemin .fait { border-color: var(--pre-fonce); }
-.comite-chemin .ici { border-color: var(--rouge); }
-.comite-chemin span { flex: none; width: 1em; color: var(--texte); }
-.comite-chemin .fait span { color: var(--pre-fonce); font-weight: 700; }
-.comite-chemin div { line-height: 1.35; }
-.comite-chemin strong, .comite-chemin small { display: block; }
-.comite-chemin li:not(.fait, .ici) strong { color: var(--texte); font-weight: 500; }
-.fiche-suite { padding: 20px 24px 24px; border: 1px solid var(--bord); border-radius: var(--rond); }
+.fiche-suite { padding: 20px 24px 24px; border: 2px solid var(--rouge); border-radius: var(--rond); }
 .fiche-suite h3, .comite section .fiche-suite h3 { margin: 0; font-size: 1.125rem; }
 .fiche-suite > * + * { margin-top: 12px; }
 .fiche-suite .boutons { margin-top: 20px; }
@@ -219,21 +207,11 @@
 .comite-menu .comite-bas { padding-top: 24px; }
 
 .comite-page { padding: 24px clamp(20px, 4vw, 48px) 80px; overflow-y: auto; }
-.comite-page > * { max-width: 960px; }
+.comite-page > * { max-width: 1120px; }
 .comite-barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .comite section .comite-barre h3 { margin: 0; }
 .comite-barre .boutons { margin: 0; gap: 10px; }
 * + .comite-barre:not(:first-child) { margin-top: 36px; }
-.comite-alertes li { margin-top: 16px; padding: 12px 16px; border-left: 3px solid var(--rouge); background: var(--doux); }
-.comite-taches { border-top: 1px solid var(--trait); }
-.comite-taches li { border-bottom: 1px solid var(--trait); }
-.comite-taches button { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; width: 100%; min-height: 64px; padding: 10px 8px 10px 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
-.comite-taches button::after { content: ""; width: 9px; height: 9px; margin-right: 6px; border: solid var(--bord); border-width: 2px 2px 0 0; transform: rotate(45deg); }
-.comite-taches button:hover { background: var(--doux); }
-.comite-taches strong { font-size: 1.375rem; font-variant-numeric: tabular-nums; text-align: right; padding-right: 20px; }
-.comite-taches .presse strong { color: var(--rouge-fonce); }
-.comite-taches b, .comite-taches small { display: block; }
-.comite-taches b { color: var(--encre); font-weight: 600; }
 .comite-zones.comite-table td { vertical-align: middle; }
 .comite-zones :is(th, td):first-child { width: 52%; }
 .comite-zones :is(th, td):last-child { width: 90px; padding-right: 0; text-align: right; white-space: nowrap; }
@@ -287,10 +265,75 @@
 .comite-regles li { margin: 6px 0; }
 .apercu-mail { display: block; width: 100%; height: 440px; margin-bottom: 16px; border: 1px solid var(--trait); border-radius: var(--rond-petit); background: #fff; }
 
+/* ---------- Le suivi : quatre étapes, partout les mêmes ronds ---------- */
+.comite-intro { max-width: 720px; margin-top: 6px; }
+.rond-pas { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border: 2px solid var(--bord); border-radius: 50%; background: var(--fond); color: var(--texte); font-weight: 700; line-height: 1; }
+.comite-aussi { margin-top: 20px; }
+.comite-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.comite-tuiles button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 16px; border: 2px solid var(--trait); border-radius: var(--rond); background: var(--fond); color: var(--encre); font: inherit; font-weight: 650; line-height: 1.25; text-align: left; cursor: pointer; }
+.comite-tuiles button > span:nth-child(2) { min-height: 2.5em; display: flex; align-items: center; }
+.comite-tuiles strong { font: 700 2.25rem/1.1 Titres, sans-serif; text-align: center; }
+.comite-tuiles small { color: var(--texte); font-weight: 500; }
+.comite-tuiles .rond-pas { justify-self: center; border-color: var(--encre); background: var(--encre); color: #fff; }
+.comite-tuiles .tuile-4 .rond-pas { border-color: var(--vert); background: var(--vert); }
+.comite-tuiles button:hover { background: var(--doux); }
+.comite-tuiles [aria-pressed="true"], .comite-tuiles [aria-pressed="true"]:hover { border-color: var(--encre); background: var(--doux); box-shadow: inset 0 0 0 1px var(--encre); }
+.comite-onglets [aria-pressed="true"], .comite-onglets [aria-pressed="true"]:hover { border-color: var(--encre); background: var(--encre); color: #fff; }
+.comite-onglets [aria-pressed="true"] strong { color: #fff; }
+.comite-choix { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.comite-choix > * { margin-top: 0; }
+.comite-choix .comite-cherche { flex: 1 1 280px; }
+.comite-onglets .souci[aria-pressed="false"] { border-color: var(--rouge-fonce); color: var(--rouge-fonce); }
+.comite-aide { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 16px; padding: 14px 18px; border-radius: var(--rond-petit); background: var(--doux); color: var(--encre); }
+.comite-aide p { flex: 1 1 320px; margin: 0; }
+.comite-entete, .comite-gens li:not(.comite-pas li) { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 3.6fr) 176px; gap: 20px; }
+.comite-entete { margin-top: 20px; padding: 0 16px 8px; color: var(--texte); font-size: .9375rem; line-height: 1.3; }
+.comite-entete div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.comite-gens { display: grid; gap: 12px; }
+.comite-gens > li { align-items: center; padding: 16px; border: 1px solid var(--trait); border-radius: var(--rond); background: var(--fond); }
+.comite-gens > li:hover { border-color: var(--bord); }
+.comite-gens .qui a { color: var(--encre); font-size: 1.125rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.comite-gens .qui small { display: block; margin-top: 4px; }
+.comite-gens .action { display: grid; gap: 8px; }
+.comite-gens .action .bouton { justify-content: center; text-align: center; }
+.comite-attend { text-align: center; }
+.comite-gens .fini .comite-attend { color: var(--vert); font-weight: 650; }
+.comite-pas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.comite-pas li { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; font-size: .9375rem; line-height: 1.3; text-align: center; }
+/* Le trait qui relie un rond au précédent. */
+.comite-pas li + li::before { content: ""; position: absolute; top: 16px; right: calc(50% + 21px); left: calc(-50% + 13px); height: 3px; background: var(--trait); }
+.comite-pas li.fait + li.fait::before { background: var(--vert); }
+.comite-pas .fait .rond-pas { border-color: var(--vert); background: var(--vert); color: #fff; }
+.comite-pas .ici .rond-pas { border: 3px solid var(--rouge); color: var(--rouge-fonce); }
+.comite-pas .apres .rond-pas { border-color: var(--trait); }
+.comite-pas li > div { display: grid; justify-items: center; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.comite-pas strong { color: var(--encre); font-weight: 650; }
+.comite-pas .apres strong { color: var(--texte); font-weight: 500; }
+.comite-gens .comite-pas strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pas-mail { font-weight: 600; }
+.mail-envoye { color: var(--vert); }
+.mail-route { color: #2264c9; }
+.mail-rien { color: var(--texte); font-weight: 500; }
+.mail-annule { color: var(--alerte); }
+.mail-bloque { padding: 1px 8px; border-radius: 99px; background: #fde7e4; color: var(--rouge-fonce); }
+.comite-pas.grand { margin: 28px 0; padding: 20px 16px; border: 1px solid var(--trait); border-radius: var(--rond); }
+.comite-pas.grand .rond-pas { width: 44px; height: 44px; font-size: 1.25rem; }
+.comite-pas.grand li + li::before { top: 21px; right: calc(50% + 28px); left: calc(-50% + 20px); }
+.comite-pas.grand li { font-size: 1rem; }
+.comite-etape { color: var(--rouge-fonce); font-weight: 650; }
+.fiche-suite.finie { border-color: var(--vert); }
+.finie .comite-etape { color: var(--vert); }
+.comite section .fiche-suite h3 { margin-top: 2px; font-size: 1.5rem; }
+.fiche-suite.attend { border-color: var(--bord); }
+.attend .comite-etape { color: var(--texte); }
+.comite-fiche .fiche-suite + .comite-table { margin-top: 28px; }
+.comite-page .comite-retour { display: inline-flex; align-items: center; }
+.comite-page .comite-fiche { display: block; padding: 0; overflow: visible; }
+.comite-page .comite-fiche > div { max-width: 860px; }
+
 @media (max-width: 1199px) {
   .comite-contenu { grid-template-columns: 220px minmax(0, 1fr); }
   .comite-demandes { grid-template-columns: 300px minmax(0, 1fr); }
-  .comite-chemin div { font-size: .9375rem; }
   .comite-liste > :not(ul) { margin-inline: 18px; }
   .comite-liste li button, .comite-groupe { padding-inline: 18px; }
 }
@@ -299,7 +342,15 @@
   .comite-menu { flex-flow: row wrap; gap: 8px; padding: 12px 16px; }
   .comite-menu { border: 0; }
   .comite-menu img, .comite-rubrique { display: none; }
-  .comite-menu a { flex: 1 1 40%; width: auto; }
+  .comite-menu a:not([data-vue]) { flex: 1 1 40%; width: auto; }
+  .comite-menu a[data-vue] { flex: 1 1 28%; flex-direction: column; justify-content: center; gap: 4px; width: auto; padding: 8px 4px; font-size: .9375rem; text-align: center; }
+  .comite-annee { width: 100%; margin: 0; }
+  .comite-entete { display: none; }
+  .comite-aide { margin-bottom: 14px; }
+  .comite-tuiles { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .comite-gens > li:not(.comite-pas li) { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .comite-gens .comite-pas strong { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .comite-gens .action { grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; }
   .comite-menu [aria-current], .comite-menu [aria-current]:hover { background: var(--encre); color: #fff; }
   .comite-bas { position: absolute; right: 16px; bottom: 12px; left: 16px; display: flex; justify-content: space-between; margin: 0; padding: 0; }
   .comite-bas button { width: auto; padding-inline: 6px; }
@@ -307,7 +358,7 @@
   .comite-liste { border: 0; }
   .comite-liste, .comite-page { padding-top: 20px; overflow: visible; }
   .comite-fiche { display: none; padding: 8px 20px 96px; }
-  .comite-contenu:has(.comite-demandes.fiche-ouverte:not([hidden])) .comite-menu, .comite-demandes.fiche-ouverte .comite-liste { display: none; }
+  .comite-contenu.fiche-ouverte .comite-menu, .comite-demandes.fiche-ouverte .comite-liste { display: none; }
   .comite-demandes.fiche-ouverte .comite-fiche { display: block; }
   .comite-retour { display: block; }
   .comite-liste > :not(ul), .comite-liste li button, .comite-groupe { padding-inline: 0; }
@@ -319,6 +370,13 @@
 }
 @media (max-width: 560px) {
   .comite-chaussee { column-gap: 52px; background-size: 2px 100%, 40px 100%; }
+  .comite-tuiles button { padding: 12px; }
+  .comite-pas { gap: 4px; }
+  .comite-pas li { font-size: .875rem; }
+  .comite-pas.grand { grid-template-columns: 1fr; gap: 20px; padding: 18px; }
+  .comite-pas.grand li { grid-template-columns: auto minmax(0, 1fr); justify-items: start; gap: 14px; text-align: left; }
+  .comite-pas.grand li > div { justify-items: start; }
+  .comite-pas.grand li + li::before { top: auto; right: auto; bottom: calc(100% - 2px); left: 20px; width: 3px; height: 20px; }
   .fiche-demande { padding: 20px; }
   .fiche-demande dl { grid-template-columns: 1fr; gap: 0; }
   .fiche-demande dd { margin-bottom: 8px; }
@@ -326,13 +384,7 @@
   .comite-totaux { grid-template-columns: 1fr 1fr; }
   .comite-totaux dd { font-size: 1.25rem; }
   .comite-tri { display: grid; grid-template-columns: 1fr 1fr; }
-  .comite-fiche dl { grid-template-columns: 116px minmax(0, 1fr); }
-  .comite-chemin { grid-template-columns: 1fr; gap: 0; }
-  .comite-chemin li { padding: 10px 0 10px 12px; border: solid var(--trait); border-width: 0 0 0 3px; }
-  .comite-chemin div { display: flex; flex: 1; justify-content: space-between; gap: 12px; }
-  .comite-chemin small { text-align: right; }
-  .comite-taches button { grid-template-columns: 44px minmax(0, 1fr) auto; }
-  .comite-taches strong { padding-right: 14px; }
+  .comite-fiche dl { grid-template-columns: 136px minmax(0, 1fr); }
   .comite-planning, .comite-planning tbody, .comite-planning td, .comite-personnes, .comite-personnes tbody, .comite-personnes td { display: block; }
   .comite-personnes thead { display: none; }
   .comite-planning tr, .comite-personnes tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--trait); }
@@ -352,6 +404,7 @@
 .comite-page section > p + .boutons { margin-top: 16px; }
 .comite.ouvert > .avis { width: auto; max-width: none; margin: 0; border-radius: 0; }
 @media print {
+  .comite-tuiles, .comite-aide, .comite-aussi, .comite-cherche, .comite-gens .action { display: none !important; }
   .comite-menu, .comite-liste, .boutons, .bouton, .fiche-suite, .comite-retour, .comite-modifier, .comite-plus, .comite-tri, .comite-message, .comite-onglets, .comite-jours { display: none !important; }
   .comite-contenu, .comite-demandes { display: block; height: auto; }
   .comite-fiche, .comite-page { padding: 0; overflow: visible; }

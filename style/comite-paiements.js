@@ -1,10 +1,9 @@
 // Page comite.html : l'argent. Fin mai, toutes les demandes de paiement partent en une fois.
 import { nommerStatuts, bouton, dans, el, euros, fenetre, jour, jourAn, ligne, lien, pluriel, tableau, aujourdhui } from "./comite-outils.js";
-import { noterPaiement, resteDe } from "./comite-reservations.js";
+import { enRetard, resteDe } from "./comite-etapes.js";
+import { noterPaiement } from "./comite-reservations.js";
 import { communication } from "./paiement.js";
 import { choix } from "./tableaux.js";
-
-export const enRetard = (r) => r.statut === "a_payer" && r.reponse_avant && r.reponse_avant < aujourdhui();
 
 export function ouvrirPaiements(c, page) {
   const brocanteurDe = (r) => c.trouver("brocanteurs", r.brocanteur[0]);
@@ -51,16 +50,17 @@ export function ouvrirPaiements(c, page) {
     const chiffre = (t, v) => el("div", {}, el("dt", {}, t), el("dd", {}, v));
     page.replaceChildren(
       el("div", { className: "comite-barre" }, el("h2", {}, "Paiements"), el("p", { className: "boutons" }, bouton("Exporter vers Excel", (b) => c.exporter(b, [["Référence", 34, (r) => r.numero], ["Communication", 22, communication], ["Brocanteur", 26, nomDe], ["E-mail", 28, (r) => brocanteurDe(r)?.email], ["Places", 24, placesDe], ["Statut", 13, (r) => nommerStatuts(choix("reservations", "statut"))[r.statut]], ["Prix (€)", 12, (r) => r.prix, "0.00"], ["Payé (€)", 12, (r) => r.montant_paye, "0.00"], ["Reste (€)", 12, resteDe, "0.00"], ["Demandé le", 12, (r) => r.paiement_demande_le && new Date(r.paiement_demande_le), "dd/mm/yyyy"], ["À payer avant le", 15, (r) => r.reponse_avant && new Date(r.reponse_avant), "dd/mm/yyyy"], ["Payé le", 12, (r) => r.paye_le && new Date(r.paye_le), "dd/mm/yyyy"]], actives, "paiements", "Paiements"), "clair"), bouton("Imprimer", () => print(), "clair"))),
+      el("p", { className: "comite-intro" }, "Ici, vous envoyez à chacun sa place et son paiement, puis vous notez l'argent reçu."),
       el("dl", { className: "comite-totaux" }, chiffre("Total des places attribuées", euros(somme([...confirmees, ...attendues, ...payees], (r) => r.prix))), chiffre("Reçu", euros(somme(actives, (r) => r.montant_paye))), chiffre("Encore à recevoir", euros(somme([...confirmees, ...attendues], resteDe)))),
-      el("section", {}, el("h3", {}, "Envoyer les places et les paiements"),
+      el("section", {}, el("h3", {}, "1. Envoyer les places et les paiements"),
         el("p", {}, confirmees.length ? `${pluriel(confirmees.length, "place attribuée attend", "réservations attribuées attendent")} l'e-mail avec la place et le paiement. Attribuer une place n'envoie rien : tout part d'ici, quand vous le décidez.` : "Aucune réservation n'attend de demande de paiement."),
         c.reglages.paiement.essai && el("p", { className: "avis" }, "Le compte bancaire du site est un compte d'essai. Mettez le vrai avant d'envoyer."),
         prets.length > 0 && el("p", { className: "boutons" }, bouton(`Envoyer ${pluriel(prets.length, "e-mail")}`, () => envoyerATous(prets, "paiement", "Envoyer les places et les paiements"))),
         sansPrix.length > 0 && el("div", {}, el("p", { className: "comite-souci" }, "Prix à fixer avant l'envoi"), el("ul", { className: "comite-documents" }, sansPrix.map((r) => el("li", {}, versFiche(r))))),
         sansMail.length > 0 && el("div", {}, el("p", { className: "comite-souci" }, "Sans adresse e-mail : à prévenir par téléphone ou par courrier"), el("ul", { className: "comite-documents" }, sansMail.map((r) => el("li", {}, versFiche(r), ` ${euros(r.prix)}`))))),
-      el("section", {}, el("div", { className: "comite-barre" }, el("h3", {}, "Paiements attendus"), retards.length > 0 && bouton(`Envoyer ${pluriel(retards.length, "rappel")}`, () => envoyerATous(retards, "rappel", "Rappeler les retards"), "clair")),
+      el("section", {}, el("div", { className: "comite-barre" }, el("h3", {}, "2. Attendre l'argent, et le noter"), retards.length > 0 && bouton(`Envoyer ${pluriel(retards.length, "rappel")}`, () => envoyerATous(retards, "rappel", "Rappeler les retards"), "clair")),
         attendues.length ? tableau(["Brocanteur", "Places", "Reste", "Avant le", ""], attendues.map((r) => ligne([versFiche(r), el("small", {}, communication(r))], placesDe(r), euros(resteDe(r)), el("span", { className: enRetard(r) ? "comite-souci" : "" }, r.reponse_avant ? `${jour(r.reponse_avant)}${enRetard(r) ? ", en retard" : ""}` : "Pas de date"), bouton("Noter le paiement", () => noterPaiement(c, r), "lien"))), "comite-attendus") : el("p", {}, "Aucun paiement attendu.")),
-      el("section", {}, el("h3", {}, "Payées"), payees.length ? tableau(["Brocanteur", "Places", "Reçu", "Le"], payees.map((r) => ligne([versFiche(r), el("small", {}, communication(r))], placesDe(r), euros(r.montant_paye), jourAn(r.paye_le)))) : el("p", {}, "Aucun paiement reçu.")));
+      el("section", {}, el("h3", {}, "3. Déjà payé"), payees.length ? tableau(["Brocanteur", "Places", "Reçu", "Le"], payees.map((r) => ligne([versFiche(r), el("small", {}, communication(r))], placesDe(r), euros(r.montant_paye), jourAn(r.paye_le)))) : el("p", {}, "Aucun paiement reçu.")));
   }
   return { afficher, montrer() {} };
 }

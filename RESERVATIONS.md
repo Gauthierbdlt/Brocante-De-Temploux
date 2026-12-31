@@ -4,9 +4,15 @@ L'exposant remplit le formulaire « Demander un stand ». Le comité suit tout d
 
 ## Pour le comité
 
+### Voir où en est chaque personne
+
+La première page, **Suivi**, montre une ligne par personne et quatre ronds : demande reçue, placé, place et paiement envoyés, payé. Un rond vert est fait. Sous chaque rond, la page dit si l'e-mail de l'étape est envoyé, en route, annulé ou pas parti. « Pas parti » veut dire : bloqué depuis 30 minutes, ou en attente depuis une heure. Le bouton à droite est la prochaine chose à faire. Les quatre grandes cases du haut ne gardent que les personnes arrêtées à cette étape.
+
+Un clic sur un nom ouvre sa fiche : ses quatre étapes, puis un encadré « À faire maintenant ». Un e-mail pas parti s'y relance avec « Réessayer ».
+
 ### Une année, étape par étape
 
-1. **La demande arrive.** Baserow lui donne sa référence, `2026-12-31_Nom_Prénom`. L'exposant reçoit un accusé de réception. L'avis au comité part si vous l'avez activé dans « Préparer Baserow ». À une permanence, le bouton « Ajouter » de la page Demandes fait la même chose.
+1. **La demande arrive.** Baserow lui donne sa référence, `2026-12-31_Nom_Prénom`. L'exposant reçoit un accusé de réception. L'avis au comité part si vous l'avez activé dans « Préparer Baserow ». À une permanence, le bouton « Ajouter une demande » du suivi fait la même chose.
 2. **Qui est-ce ?** La page compare le nom, le prénom et l'e-mail avec les profils connus. Choisissez le bon profil. S'il est différent de la demande, l'ancien et le nouveau s'affichent côte à côte et vous gardez ce que vous voulez, ligne par ligne. Sinon, créez un nouveau profil.
 3. **Le comité choisit les places** : par numéro, ou dans la rue dessinée, les impairs d'un côté et les pairs de l'autre. La page montre leur état et calcule le prix. Elle ne propose rien et refuse seulement une place déjà prise, pas disponible, ou réservée aux deux jours. Il y a un plan par jour, samedi et dimanche. Dans le circuit J, un ou deux jours au choix. Dans une autre rue, un seul jour demande de cocher « Le comité accepte un seul jour hors du circuit J » ; l'historique le garde.
 4. **« Attribuer ces places »** enregistre les places. Aucun e-mail ne part. En cas de doute, écrivez vous-même à la personne.
@@ -23,7 +29,7 @@ Pour vous exercer, ouvrez `comite.html?essai` : les personnes sont inventées et
 | Un profil | `Nom_Prénom_adresse-mail`, colonne `REF_BROCANTEUR` | la formule de Baserow |
 | Une réservation | celle de sa demande, colonne `Nom`. La seconde du même jour finit par `_2` | le site |
 
-La **communication du paiement** reste un numéro, parce qu'une banque n'accepte que des chiffres dans une communication structurée. Elle est dans la fiche de la réservation, la page Paiements et leurs fichiers Excel. Tapez-la dans la recherche des réservations pour retrouver la personne.
+La **communication du paiement** reste un numéro, parce qu'une banque n'accepte que des chiffres dans une communication structurée. Elle est dans la fiche de la réservation, la page Paiements et leurs fichiers Excel. Tapez-la dans la recherche du suivi pour retrouver la personne.
 
 ### Deux profils pour une personne
 

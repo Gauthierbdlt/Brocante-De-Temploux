@@ -122,7 +122,7 @@ export function comparer({ lignes, choix, titres, deux = [] }) {
 
 // ---------- Listes ----------
 /** Une liste à gauche, une fiche à droite. « rendre » dessine la fiche d'une ligne ; l'adresse garde la fiche ouverte. */
-export function ouvrirListe({ page, vue, titre, onglets = null, filtres = [], ajouter, ligne: dessiner, texte, trier, exporter, rendre, vide }) {
+export function ouvrirListe({ page, vue, titre, intro, onglets = null, filtres = [], ajouter, ligne: dessiner, texte, trier, exporter, rendre, vide }) {
   const PAR_PAGE = 60;
   let onglet = onglets?.()[0]?.cle ?? "", visibles = PAR_PAGE, lignes = [], ouverte = null, contexte = null;
   const compte = el("p", { className: "compte", role: "status" });
@@ -133,7 +133,7 @@ export function ouvrirListe({ page, vue, titre, onglets = null, filtres = [], aj
   const suite = bouton("Voir les suivantes", () => { visibles += PAR_PAGE; afficher(); }, "clair");
   const fiche = el("article", { className: "comite-fiche", tabIndex: -1 });
   page.classList.add("comite-demandes");
-  page.append(el("div", { className: "comite-liste" }, el("div", { className: "comite-barre" }, el("h2", {}, titre), ajouter && bouton("Ajouter", ajouter, "clair")), barre, el("label", { className: "comite-cherche" }, cherche),
+  page.append(el("div", { className: "comite-liste" }, el("div", { className: "comite-barre" }, el("h2", {}, titre), ajouter && bouton("Ajouter", ajouter, "clair")), intro && el("p", { className: "comite-intro" }, intro), barre, el("label", { className: "comite-cherche" }, cherche),
     el("details", { className: "comite-plus" }, el("summary", {}, filtres.length ? "Filtrer, exporter" : "Exporter"), el("div", { className: "comite-outils" },
       filtres.map((f) => el("label", {}, f.titre, selects[f.cle])), bouton("Exporter vers Excel", (b) => exporter(choisies(), b), "clair"))),
     compte, ul, rien, suite), fiche);
@@ -180,6 +180,20 @@ export function ouvrirListe({ page, vue, titre, onglets = null, filtres = [], aj
       afficher(); afficherFiche(changee);
     },
     montrer(cle) { onglet = cle; cherche.value = ""; visibles = PAR_PAGE; },
+  };
+}
+
+/** Une fiche sur toute la page, ouverte depuis le suivi. « rendre » dessine la fiche d'une ligne. */
+export function ouvrirFiche(page, trouver, rendre) {
+  let ouverte = "";
+  const fiche = el("article", { className: "comite-fiche", tabIndex: -1 });
+  page.append(el("a", { className: "comite-retour", href: "#suivi" }, "Retour au suivi"), fiche);
+  return (id) => {
+    const l = trouver(id), cle = `${id} ${l?.statut}`, rue = $(".haute", fiche)?.scrollTop ?? 0;
+    fiche.replaceChildren(el("div", {}, l ? rendre(l) : el("p", { className: "vide" }, "Cette fiche n'existe plus.")));
+    // Une étape de plus : la fiche repart du haut, là où l'avancement se voit.
+    if (cle !== ouverte) { page.scrollTop = 0; scrollTo(0, 0); fiche.focus({ preventScroll: true }); } else if ($(".haute", fiche)) $(".haute", fiche).scrollTop = rue;
+    ouverte = cle;
   };
 }
 

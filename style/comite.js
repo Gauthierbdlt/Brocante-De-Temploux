@@ -1,7 +1,6 @@
 // Page comite.html : la connexion, le menu et les données. Chaque partie de la page a son fichier :
-// comite-accueil, comite-demandes, comite-reservations, comite-places, comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles.
+// comite-suivi, comite-demandes, comite-reservations, comite-places, comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles.
 // Les règles (états, priorités, prix, doublons) sont dans regles.js, le même fichier que sur le serveur.
-import { ouvrirAccueil } from "./comite-accueil.js";
 import { ouvrirBenevoles } from "./comite-benevoles.js";
 import { ouvrirBrocanteurs } from "./comite-brocanteurs.js";
 import { ouvrirDemandes } from "./comite-demandes.js";
@@ -10,8 +9,10 @@ import { $, $$, el, exporter, fenetre, jourCourt, ligne, moment, pluriel, simple
 import { ouvrirPaiements } from "./comite-paiements.js";
 import { ouvrirPlaces } from "./comite-places.js";
 import { ouvrirReservations } from "./comite-reservations.js";
+import { ouvrirSuivi } from "./comite-suivi.js";
 import { ouvrirExemples } from "./exemples.js";
 import { ENVOIS } from "./modeles-courrier.js";
+import { communication } from "./paiement.js";
 import { occupations } from "./regles.js";
 import { ouvrirServeur } from "./reservations-serveur.js";
 
@@ -118,20 +119,33 @@ function dire(message) {
   clearTimeout(minuterie);
   minuterie = setTimeout(() => { p.hidden = true; }, 6000);
 }
-/** L'adresse dit quoi montrer : #reservations, ou #reservations/12 pour une fiche. */
+/** Ces fiches s'ouvrent depuis le suivi : sans numéro, c'est le suivi qui s'affiche. */
+const FICHES = ["demandes", "reservations"];
+let hauteur = [0, 0]; // où en était la liste du suivi
+/** L'adresse dit quoi montrer : #suivi, ou #reservations/12 pour une fiche. */
 function afficher() {
   if (contenu.hidden) return;
   const [nom, id] = location.hash.slice(1).split("/");
-  vue = vues[nom] ? nom : "accueil";
+  const avant = vue, suivi = page("suivi");
+  if (avant === "suivi") hauteur = [suivi.scrollTop, scrollY];
+  vue = vues[nom] && (id || !FICHES.includes(nom)) ? nom : "suivi";
   for (const p of $$("[data-page]")) p.hidden = p.dataset.page !== vue;
-  for (const a of $$("[data-vue]")) if (a.dataset.vue === vue) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  for (const a of $$("[data-vue]")) if (a.dataset.vue === (FICHES.includes(vue) ? "suivi" : vue)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   const annees = [...new Set([courante, ...donnees.reservations.map((r) => r.edition), ...donnees.demandes.map((d) => d.edition)])].filter(Boolean).sort((a, b) => b - a);
   $("[data-edition]").replaceChildren(...annees.map((n) => new Option(`Édition ${n}`, n, false, n === edition)));
-  $("[data-compte-demandes]").textContent = donnees.demandes.filter((d) => d.edition === edition && d.statut === "nouvelle").length || "";
-  $("[data-compte-placer]").textContent = donnees.reservations.filter((r) => r.edition === edition && r.statut === "a_placer").length || "";
   vues[vue].afficher(id ? Number(id) : null);
   contenu.classList.toggle("fiche-ouverte", Boolean(id));
+  if (vue === "suivi" && avant !== vue) { suivi.scrollTop = hauteur[0]; scrollTo(0, hauteur[1]); }
 }
+
+/** Tant qu'un e-mail est en route, le suivi regarde chaque minute s'il est parti. */
+setInterval(async () => {
+  if (contenu.hidden || document.hidden || !donnees.courriers.some((m) => ["a_envoyer", "en_cours"].includes(m.statut) && Date.now() - Date.parse(m.cree_le) < 36e5)) return;
+  try {
+    donnees.courriers = await serveur.liste("courriers");
+    if (vue === "suivi" && !$("dialog[open]") && !$(".comite-gens").contains(document.activeElement)) afficher();
+  } catch { /* la prochaine action dira ce qui ne va pas */ }
+}, 6e4);
 
 // ---------- Connexion ----------
 const connexion = $("[data-connexion]"), route = $("[data-installation]");
@@ -237,7 +251,7 @@ $("[data-regles-ouvre]").addEventListener("click", () => $("[data-regles]").show
 for (const b of $$("[data-ferme]")) b.addEventListener("click", () => b.closest("dialog").close());
 for (const b of $$("[data-actualiser]")) b.addEventListener("click", () => contenu.hidden ? location.reload() : c.agir(b, charger, "À jour."));
 $("[data-quitter]").addEventListener("click", () => quitter());
-$("[data-edition]").addEventListener("change", (e) => { edition = Number(e.target.value); c.aller(vue); });
+$("[data-edition]").addEventListener("change", (e) => { edition = Number(e.target.value); c.aller(FICHES.includes(vue) ? "suivi" : vue); });
 addEventListener("hashchange", () => { for (const d of $$("dialog[open]")) d.close(); afficher(); });
 
 // ---------- Les parties de la page ----------
@@ -252,7 +266,10 @@ const equipe = ouvrirBenevoles({
   donnees: () => ({ benevoles: donnees.benevoles, taches: donnees.taches.map((t) => ({ ...t, jour: t.jour ?? "" })).sort((a, b) => (a.jour || "9").localeCompare(b.jour || "9") || a.debut.localeCompare(b.debut)) }),
 });
 vues = {
-  accueil: ouvrirAccueil(c, page("accueil"), () => equipe.manque(), (vueListe, onglet) => { vues[vueListe].montrer(onglet); c.aller(vueListe); }),
+  suivi: ouvrirSuivi(c, page("suivi"), {
+    manqueBenevoles: () => equipe.manque(), montrer: (liste, onglet) => { vues[liste].montrer(onglet); c.aller(liste); },
+    exports: { demandes: (...q) => vues.demandes.exporter(...q), reservations: (...q) => vues.reservations.exporter(...q), communication: (r) => r ? `${communication(r)} ${communication(r).replace(/\D/g, "")}` : "" },
+  }),
   demandes: ouvrirDemandes(c, page("demandes")),
   reservations: ouvrirReservations(c, page("reservations")),
   emplacements: ouvrirPlaces(c, page("emplacements")),
