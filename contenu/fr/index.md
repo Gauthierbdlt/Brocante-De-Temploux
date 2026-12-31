@@ -5,9 +5,10 @@ titre: Accueil
 titre_onglet: "Brocante de Temploux, {dates} : 6 km de stands dans tout un village"
 description: La plus grande brocante de Belgique, le troisième week-end d'août à Temploux, près de Namur. 6 km de circuit, 750 exposants, 900 bénévoles, entrée libre.
 accroche: Rendez-vous dans le plus grand grenier de Belgique.
-intro: Six kilomètres de stands dans les rues du village, 750 exposants et 900 bénévoles pour vous accueillir.
+intro: "La Brocante de Temploux, ce sont six kilomètres de stands dans les rues du village, 750 exposants et 900 bénévoles pour vous accueillir."
 image_accueil: dessins/village.svg
 bouton_visite: Préparer ma visite
+bouton_exposer: Réserver un emplacement
 
 choix_titre: Vous venez pour…
 choix:

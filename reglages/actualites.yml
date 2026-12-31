@@ -1,0 +1,24 @@
+# LES ACTUALITÉS, de la plus récente à la plus ancienne (le site les trie tout seul).
+# L'accueil montre les trois dernières, la page « Actualités » les montre toutes.
+# texte : une ligne vide sépare deux paragraphes, [texte](page.html) fait un lien.
+# image (facultatif) : un fichier de contenu/images. page (facultatif) : la « cle » d'une page à ouvrir.
+- date: 2026-12-31
+  titre: { fr: "Notez les 21 et 22 août 2027", en: "Save the date: 21 and 22 August 2027", nl: "Noteer alvast 21 en 22 augustus 2027" }
+  texte:
+    fr: "La 48e Brocante de Temploux aura lieu le troisième week-end d'août, comme chaque année."
+    en: "The 48th Temploux Flea Market takes place on the third weekend of August, as every year."
+    nl: "De 48e Brocante de Temploux vindt plaats in het derde weekend van augustus, zoals elk jaar."
+- date: 2026-12-31
+  titre: { fr: "Exposants : les prix de 2027 arrivent", en: "Exhibitors: 2027 prices to come", nl: "Exposanten: de prijzen van 2027 volgen" }
+  texte:
+    fr: "Le site affiche encore les prix, les règles et le calendrier de 2026. Ceux de 2027 les remplaceront dès que le comité les aura confirmés."
+    en: "The site still shows the prices, rules and calendar of 2026. Those of 2027 will replace them as soon as the committee has confirmed them."
+    nl: "De site toont nog de prijzen, regels en kalender van 2026. Die van 2027 komen in de plaats zodra het comité ze heeft bevestigd."
+  page: reservations
+- date: 2026-12-31
+  titre: { fr: "L'édition 2026 est dans les archives", en: "The 2026 edition is in the archive", nl: "De editie 2026 staat in het archief" }
+  texte:
+    fr: "Les expertises, la sécheresse et le feu d'artifice annulé : ce qui s'est passé les 22 et 23 août 2026."
+    en: "Appraisals, drought and cancelled fireworks: what happened on 22 and 23 August 2026."
+    nl: "Schattingen, droogte en een afgelast vuurwerk: wat er gebeurde op 22 en 23 augustus 2026."
+  page: archive-2026

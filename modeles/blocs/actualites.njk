@@ -1,0 +1,3 @@
+{% set liste = actualites | recentes(3 if cle == "index" else 200) %}{% set h = "h3" if cle == "index" else "h2" %}<ul class="actualites">
+  {% for a in liste %}<li>{% if a.image %}<img src="images/{{ a.image }}" alt="">{% endif %}<p class="moment"><time datetime="{{ a.date | iso }}">{{ a.date | jourLong(lang) }}</time></p><{{ h }}>{% if a.page %}<a href="{{ a.page | lien(lang, collections.pages) }}">{{ a.titre | tr(lang) }}</a>{% else %}{{ a.titre | tr(lang) }}{% endif %}</{{ h }}>{{ a.texte | tr(lang) | paragraphes | safe }}</li>{% endfor %}
+</ul>

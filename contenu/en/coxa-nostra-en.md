@@ -1,6 +1,7 @@
 ---
 cle: coxa-nostra
 titre: Coxa Nostra
+titre_onglet: "Coxa Nostra, classic VW meeting | Temploux Flea Market"
 intro: The air-cooled Volkswagen meeting comes to the flea market.
 description: Coxa Nostra, air-cooled VW meeting at the Temploux sports centre during the flea market. Free entry.
 programme: true

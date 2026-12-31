@@ -118,3 +118,29 @@ voir_zones: { fr: Voir les zones sur le plan, en: See the zones on the map, nl: 
 newsletter_inscription: { fr: Recevoir la newsletter, en: Get the newsletter, nl: De nieuwsbrief ontvangen }
 newsletter_en_ligne: { fr: Voir ce message dans le navigateur, en: View this message in your browser, nl: Dit bericht in uw browser bekijken }
 newsletter_desinscription: { fr: Ne plus recevoir ces messages, en: Stop receiving these messages, nl: Deze berichten niet meer ontvangen }
+
+# Chiffres, programme, actualités, documents et galerie
+chiffres_titre: { fr: La brocante en chiffres, en: The flea market in figures, nl: De brocante in cijfers }
+chiffre_km: { fr: km de circuit, en: km of stands, nl: km circuit }
+chiffre_exposants: { fr: exposants, en: exhibitors, nl: exposanten }
+chiffre_visiteurs: { fr: visiteurs en deux jours, en: visitors in two days, nl: bezoekers in twee dagen }
+chiffre_benevoles: { fr: bénévoles, en: volunteers, nl: vrijwilligers }
+programme_jours: { fr: Jour par jour, en: Day by day, nl: Dag per dag }
+filtrer: { fr: Montrer, en: Show, nl: Tonen }
+tout: { fr: Tout, en: All, nl: Alles }
+genre_brocante: { fr: La brocante, en: The flea market, nl: De brocante }
+genre_expo: { fr: Expos et expertises, en: Exhibitions and appraisals, nl: Expo's en schattingen }
+genre_musique: { fr: Concerts et musique, en: Concerts and music, nl: Concerten en muziek }
+genre_famille: { fr: En famille, en: For families, nl: Met het gezin }
+genre_saveurs: { fr: Manger et boire, en: Food and drink, nl: Eten en drinken }
+accessibilite: { fr: "Accessibilité :", en: "Accessibility:", nl: "Toegankelijkheid:" }
+actualites: { fr: Actualités, en: News, nl: Nieuws }
+actualites_toutes: { fr: Toutes les actualités, en: All news, nl: Al het nieuws }
+documents: { fr: Documents à télécharger, en: Documents to download, nl: Documenten om te downloaden }
+photos_ambiance: { fr: Ambiance, en: Atmosphere, nl: Sfeer }
+photos_stands: { fr: Stands, en: Stands, nl: Kramen }
+photos_objets: { fr: Objets, en: Objects, nl: Voorwerpen }
+photos_ciel: { fr: Vu du ciel, en: From the air, nl: Vanuit de lucht }
+photos_archives: { fr: Archives, en: Archive, nl: Archief }
+liens_utiles: { fr: Informations légales, en: Legal information, nl: Wettelijke informatie }
+annonce: { fr: Annonce, en: Announcement, nl: Mededeling }

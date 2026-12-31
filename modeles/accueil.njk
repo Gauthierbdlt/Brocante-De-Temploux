@@ -6,8 +6,8 @@
     <h1>{{ accroche }}</h1>
     <p class="intro">{{ intro }}</p>
     <p class="boutons">
-      <a class="bouton" href="{{ 'venir' | lien(lang, pages) }}">{{ bouton_visite }}</a>
-      <a class="bouton clair" href="{{ 'reservations' | lien(lang, pages) }}">{{ textes.reserver | tr(lang) }}</a>
+      <a class="bouton" href="{{ 'chineur' | lien(lang, pages) }}">{{ bouton_visite }}</a>
+      <a class="bouton clair" href="{{ 'reservations' | lien(lang, pages) }}">{{ bouton_exposer }}</a>
     </p>
   </div>
   <div class="avion">
@@ -17,6 +17,8 @@
   </div>
   <div class="village"><img src="images/{{ image_accueil }}" alt="" fetchpriority="high"></div>
 </section>
+
+<div class="cadre">{% include "blocs/chiffres.njk" %}</div>
 
 <section class="cadre choix">
   <h2>{{ choix_titre }}</h2>
@@ -50,6 +52,12 @@
     {% include "blocs/cartes.njk" %}
   </div>
 </section>
+
+{% if actualites.length %}<section class="cadre">
+  <h2>{{ textes.actualites | tr(lang) }}</h2>
+  {% include "blocs/actualites.njk" %}
+  <p><a class="bouton clair" href="{{ 'actualites' | lien(lang, pages) }}">{{ textes.actualites_toutes | tr(lang) }}</a></p>
+</section>{% endif %}
 
 <section class="humains">
   <img src="images/{{ humains_photo }}" alt="{{ ('buts' | trouver(lang, pages)).data.image_texte }}">

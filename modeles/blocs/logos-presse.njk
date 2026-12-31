@@ -1,0 +1,6 @@
+<section class="documents">
+  <h2>{{ logos_titre }}</h2>
+  <ul class="liste">
+    {% for d in ["logo.svg", "logo.png", "logo-horizontal.svg", "logo-horizontal.png"] %}<li><a href="images/logo/{{ d }}" download><strong>{{ d }}</strong><span>{{ ("images/logo/" + d) | poids(lang) }}</span></a></li>{% endfor %}
+  </ul>
+</section>

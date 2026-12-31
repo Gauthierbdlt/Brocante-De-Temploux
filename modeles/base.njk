@@ -6,7 +6,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% if cle == "index" %}{{ titre_onglet | completer(edition, lang) }}{% else %}{{ titre }} | {{ site.nom }}{% endif %}</title>
+  <title>{% if titre_onglet %}{{ titre_onglet | completer(edition, lang) }}{% else %}{{ titre }} | {{ site.nom }}{% endif %}</title>
   <meta name="description" content="{{ description or intro }}">
   <meta name="theme-color" content="{% if cle == 'index' %}#bfe4f6{% else %}#ffffff{% endif %}">
   {% if site.mode_projet %}<meta name="robots" content="noindex">{% endif %}
@@ -39,22 +39,24 @@
   <a class="evitement" href="#contenu">{{ t.aller_contenu | tr(lang) }}</a>
   {% if site.mode_projet %}<aside class="bandeau-projet">{{ t.projet | tr(lang) }} <a href="{{ site.site_officiel }}">temploux.be/brocante</a></aside>{% endif %}
 
-  {% if annonce.active and annonce.texte.fr %}<aside class="annonce"{% if annonce.jusqu_au %} data-jusqu="{{ annonce.jusqu_au | iso }}"{% endif %}><p>{{ annonce.texte | tr(lang) }}{% if annonce.lien %} <a href="{{ annonce.lien }}">{{ t.en_savoir_plus | tr(lang) }}</a>{% endif %}</p></aside>{% endif %}
+  {% if annonce.active and annonce.texte.fr %}<aside class="annonce" aria-label="{{ t.annonce | tr(lang) }}"{% if annonce.jusqu_au %} data-jusqu="{{ annonce.jusqu_au | iso }}"{% endif %}><p>{{ annonce.texte | tr(lang) }}{% if annonce.lien %} <a href="{{ annonce.lien }}">{{ t.en_savoir_plus | tr(lang) }}</a>{% endif %}</p></aside>{% endif %}
 
   <header class="entete">
     <a class="marque" href="{{ 'index' | lien(lang, pages) }}">
       <img src="images/logo/logo-horizontal.svg" alt="{{ site.nom }}" loading="eager">
     </a>
     <nav class="navigation" aria-label="{{ t.menu | tr(lang) }}">
+      <a href="{{ 'index' | lien(lang, pages) }}"{% if cle == "index" %} aria-current="page"{% endif %}>{{ t.accueil | tr(lang) }}</a>
       {% for groupe in navigation %}
-      <details name="menu">
+      {% if groupe.pages.length == 1 %}<a href="{{ groupe.pages[0] | lien(lang, pages) }}"{% if groupe.pages[0] == cle %} aria-current="page"{% endif %}>{{ groupe.titre | tr(lang) }}</a>
+      {% else %}<details name="menu"{% if cle in groupe.pages %} class="ici"{% endif %}>
         <summary>{{ groupe.titre | tr(lang) }}</summary>
         <ul>
           {% for nom in groupe.pages %}{% set p = nom | trouver(lang, pages) %}
           <li><a href="{{ nom | lien(lang, pages) }}"{% if nom == cle %} aria-current="page"{% endif %}>{{ p.data.menu or p.data.titre }}</a></li>
           {% endfor %}
         </ul>
-      </details>
+      </details>{% endif %}
       {% endfor %}
     </nav>
     <div class="outils">
@@ -79,21 +81,24 @@
           <h2>{{ t.contact | tr(lang) }}</h2>
           <address>{{ site.association }}<br>{{ site.rue }}<br>{{ site.code_postal }} {{ site.localite }}</address>
           <p><a href="tel:{{ site.telephone_lien }}">{{ site.telephone }}</a><br><a href="mailto:{{ site.adresse_general }}">{{ site.adresse_general }}</a></p>
-          <p><a href="{{ site.facebook }}">Facebook</a><br><a href="{{ 'newsletter' | lien(lang, pages) }}">{{ t.newsletter_inscription | tr(lang) }}</a></p>
+          <p><a href="{{ 'contact' | lien(lang, pages) }}">{{ ('contact' | trouver(lang, pages)).data.titre }}</a><br><a href="{{ site.facebook }}">Facebook</a><br><a href="{{ 'newsletter' | lien(lang, pages) }}">{{ t.newsletter_inscription | tr(lang) }}</a></p>
         </div>
-        {% for groupe in navigation %}
+        {% for groupe in navigation %}{% if groupe.pages.length > 1 %}
         <div>
           <h2>{{ groupe.titre | tr(lang) }}</h2>
           <ul>{% for nom in groupe.pages %}{% set p = nom | trouver(lang, pages) %}<li><a href="{{ nom | lien(lang, pages) }}">{{ p.data.menu or p.data.titre }}</a></li>{% endfor %}</ul>
         </div>
-        {% endfor %}
+        {% endif %}{% endfor %}
       </div>
-      <p class="cadre droits">© {{ site.association }} {{ t.droits | tr(lang) }}</p>
+      <div class="cadre droits">
+        <p>© {{ site.association }} {{ t.droits | tr(lang) }}</p>
+        <ul>{% for nom in ["mentions", "vie-privee", "plan-site", "recherche"] %}{% set p = nom | trouver(lang, pages) %}<li><a href="{{ nom | lien(lang, pages) }}">{{ p.data.menu or p.data.titre }}</a></li>{% endfor %}{% for l in [["fr", "Français"], ["nl", "Nederlands"], ["en", "English"]] %}{% if l[0] != lang %}<li><a href="{{ cle | lien(l[0], pages) }}" lang="{{ l[0] }}" hreflang="{{ l[0] }}">{{ l[1] }}</a></li>{% endif %}{% endfor %}</ul>
+      </div>
     </div>
   </footer>
 
   <nav class="barre" aria-label="{{ t.menu | tr(lang) }}">
-    {% for b in [["index", "accueil", "maison"], ["programme", "programme", "fanion"], ["venir", "venir", "repere"], ["brocanteur", "exposer", "stand"]] %}
+    {% for b in [["index", "accueil", "maison"], ["programme", "programme", "fanion"], ["venir", "venir", "repere"], ["reservations", "exposer", "stand"]] %}
     <a href="{{ b[0] | lien(lang, pages) }}"{% if b[0] == cle %} aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-{{ b[2] }}"/></svg>{{ t[b[1]] | tr(lang) }}</a>
     {% endfor %}
     <button type="button" data-ouvre="feuille-menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>{{ t.menu | tr(lang) }}</button>
@@ -109,8 +114,8 @@
       {% for l in [["fr", "Français"], ["nl", "Nederlands"], ["en", "English"]] %}<a href="{{ cle | lien(l[0], pages) }}" lang="{{ l[0] }}"{% if l[0] == lang %} aria-current="true"{% endif %}>{{ l[1] }}</a>{% endfor %}
     </div>
     {% for groupe in navigation %}
-    <h2>{{ groupe.titre | tr(lang) }}</h2>
-    <ul class="liste">{% for nom in groupe.pages %}{% set p = nom | trouver(lang, pages) %}<li><a href="{{ nom | lien(lang, pages) }}"{% if nom == cle %} aria-current="page"{% endif %}>{{ p.data.menu or p.data.titre }}</a></li>{% endfor %}</ul>
+    {% if groupe.pages.length > 1 %}<h2>{{ groupe.titre | tr(lang) }}</h2>{% endif %}
+    <ul class="liste{% if groupe.pages.length == 1 %} seule{% endif %}">{% for nom in groupe.pages %}{% set p = nom | trouver(lang, pages) %}<li><a href="{{ nom | lien(lang, pages) }}"{% if nom == cle %} aria-current="page"{% endif %}>{{ p.data.menu or p.data.titre }}</a></li>{% endfor %}</ul>
     {% endfor %}
   </dialog>
 

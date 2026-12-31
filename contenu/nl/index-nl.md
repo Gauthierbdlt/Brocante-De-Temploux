@@ -5,9 +5,10 @@ titre: Home
 titre_onglet: "Brocante de Temploux, {dates}: 6 km kramen in een heel dorp"
 description: De grootste brocante van België, in het derde weekend van augustus in Temploux bij Namen. Een circuit van 6 km, 750 exposanten, 900 vrijwilligers, gratis toegang.
 accroche: Welkom op de grootste zolder van België.
-intro: Zes kilometer kramen in de dorpsstraten, met 750 exposanten en 900 vrijwilligers om u te verwelkomen.
+intro: "De Brocante de Temploux: zes kilometer kramen in de dorpsstraten, met 750 exposanten en 900 vrijwilligers om u te verwelkomen."
 image_accueil: dessins/village.svg
 bouton_visite: Mijn bezoek plannen
+bouton_exposer: Standplaats reserveren
 choix_titre: U komt om…
 choix:
   - { titre: Te snuffelen, texte: "De handleiding voor kopers, van dageraad tot frietjes", lien: ik-ben-bezoeker.html, image: photos/65.jpg }

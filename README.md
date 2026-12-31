@@ -11,6 +11,8 @@ Le site se modifie aussi en changeant des fichiers texte, comme expliqué ci-des
 | **Les dates et le numéro de l'édition** | `reglages/edition.yml` |
 | Les évènements de l'agenda | `reglages/evenements.yml` |
 | L'annonce en haut des pages | `reglages/annonce.yml` |
+| Les actualités (trois sur l'accueil) | `reglages/actualites.yml` |
+| Le programme heure par heure | `reglages/horaires.yml` |
 | Le texte d'une page en français | `contenu/fr/` puis le fichier de la page |
 | La même page en anglais ou en néerlandais | `contenu/en/` ou `contenu/nl/` |
 | L'adresse, le téléphone, les e-mails, les prix du calculateur | `reglages/site.yml` |
@@ -24,6 +26,10 @@ Le site se modifie aussi en changeant des fichiers texte, comme expliqué ci-des
 | **Le compte bancaire** et l'e-mail qui demande le paiement | `reglages/paiement.yml` |
 | Les types et les statuts des réservations | `reglages/reservations.yml`, voir [RESERVATIONS.md](RESERVATIONS.md) |
 | Les boutons et petits textes répétés | `reglages/textes.yml` |
+| Les étapes, les documents et les règles pour exposer | `contenu/fr/reservations.md` |
+| Les mentions légales (numéro d'entreprise, hébergeur) | `reglages/site.yml` |
+| Les photos par catégorie | `categorie:` dans `reglages/photos.yml` |
+| Qui relit quelle page, et quand | [SUIVI-DES-PAGES.md](SUIVI-DES-PAGES.md) |
 | Les stands de nourriture | `contenu/fr/manger-et-boire.md`, partie `fiches:` |
 | Les couleurs | le début de `style/site.css` |
 
@@ -122,6 +128,12 @@ Les toilettes, parkings, bars et textes des zones sont dans `reglages/plan.yml`.
 6. `reglages/affiches.yml` : la nouvelle affiche.
 7. `contenu/newsletters/` : relire les horaires, les règles et le programme.
 8. `plan.md` : le nouveau plan, et `reglages/plan.yml` : les lieux.
+
+### Archiver l'année passée
+
+1. Copiez `edition-2026.md` (et ses versions en anglais et en néerlandais) sous le nom de la nouvelle année, avec une nouvelle `cle`.
+2. Ajoutez cette clé dans `reglages/navigation.yml`, à « Galerie ».
+3. Mettez à jour `reglages/horaires.yml`, les prix et les documents de `reservations.md`.
 
 ## Le jour de la mise en ligne officielle
 

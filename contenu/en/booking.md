@@ -1,11 +1,33 @@
 ---
 cle: reservations
 titre: Exhibiting in Temploux
-menu: Rules and prices
+menu: "Booking, prices and rules"
 intro: Everything you need to know before requesting a location.
 bouton: { texte: Request a location, lien: book-a-stand.html }
 description: Book a location at the Temploux Flea Market. Prices per m², booking calendar, priorities and operating rules.
+blocs_avant: [chiffres, etapes]
+etapes_titre: "Four steps to book"
+etapes:
+  - { quand: "First", titre: "Prepare your request", texte: "Read the rules and prices below, then find your zone on [the map](map.html)." }
+  - { quand: "Online or on paper", titre: "Send it", texte: "Fill in [the online request](book-a-stand.html), or the [PDF form](#documents) and return it by email or post." }
+  - { quand: "Until late May", titre: "The committee assigns the places", texte: "A request is not yet a booking. The committee chooses the location, then sends you the confirmation and the payment request." }
+  - { quand: "Two weeks before", titre: "Receive your passes", texte: "Once you have paid, all that is left is to load the van. [The exhibitor's manual](i-am-an-exhibitor.html) guides you to your stand." }
+blocs: [documents, faq, appel]
+documents:
+  - { fichier: en-temploux-reservation-2026.pdf, titre: "Booking form", annee: 2026 }
+  - { fichier: plan-brocante-expo-a3.pdf, titre: "Map of the circuit sectors", annee: "" }
+  - { fichier: plan26-recto.pdf, titre: "Map of the circuit", annee: 2026 }
+# Les questions viennent de la page FAQ : 1 = le deuxième thème de cette page.
+faq_theme: 1
+faq_titre: "Exhibitors' questions"
+appel: { titre: "Ready to unpack?", texte: "The form takes a few minutes. The committee then gets back to you.", bouton: "Request a location", lien: book-a-stand.html, texte_2: "Read the exhibitor's manual", lien_2: i-am-an-exhibitor.html }
 ---
+## Why Temploux
+
+- **Real bargain hunters**: nothing new, no street sale, no fake antiques.
+- **Two days and an evening**: on Saturday, stands stay open until at least 10 p.m.
+- **Room for collectors**, in marquees, from Saturday morning to Sunday evening.
+
 **These rules and prices are those of 2026.** The organisers will confirm those of the next edition.
 
 ## Prices
@@ -30,16 +52,6 @@ description: Book a location at the Temploux Flea Market. Prices per m², bookin
 3. Exhibitors from the previous year wishing to change or modify their location
 4. New exhibitors for 2 days
 5. New exhibitors for 1 day
-
-## How to book
-
-1. Read the rules below carefully.
-2. Fill in [your booking PDF online](book-a-stand.html), or the [blank 2026 form (PDF)](documents/en-temploux-reservation-2026.pdf) by hand. The [map of the zones](map.html) and the [map of the circuit sectors (PDF)](documents/plan-brocante-expo-a3.pdf) help you find your bearings.
-3. Return it by email to [{adresse_reservation}](mailto:{adresse_reservation}) or by post: place du 150ème Anniversaire, 5020 Temploux, Belgium.
-
-From 1 March, a hotline is available every Wednesday from 5.30 p.m. to 7 p.m. on [+32 (0)81 56 73 17](tel:+3281567317).
-
-The booking confirmation and credit transfer form are sent in late May. Exhibitor passes are sent approximately two weeks before the event.
 
 ## What may be sold
 
@@ -77,3 +89,9 @@ Except in the marquees, exhibitors booking only for Saturday must leave their lo
 ## The marquees
 
 The small and large marquees are occupied by collectors from Saturday 7 a.m. to Sunday 6 p.m.
+
+## A question, a change of plan
+
+Write to [{adresse_reservation}](mailto:{adresse_reservation}) or call [+32 (0)81 56 73 17](tel:+3281567317) on Wednesdays from 5.30 p.m. to 7 p.m., from 1 March. If you can no longer come, tell us as early as possible: someone may be waiting for your place.
+
+By post: place du 150ème Anniversaire, 5020 Temploux, Belgium.

@@ -1,6 +1,7 @@
 ---
 cle: brick-mania
 titre: Brick Mania
+titre_onglet: "Brick Mania, the brick exhibition | Temploux Flea Market"
 intro: An exhibition around the famous Danish brick, as part of the Temploux Flea Market.
 description: Brick Mania in Temploux, over 1,000 m² of LEGO creations with the BeLUG club. Sports centre, free entry.
 programme: true

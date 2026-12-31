@@ -1,0 +1,6 @@
+<section class="documents" id="documents">
+  <h2>{{ textes.documents | tr(lang) }}</h2>
+  <ul class="liste">
+    {% for d in documents %}<li><a href="{% if "/" in d.fichier %}{{ d.fichier }}{% else %}documents/{{ d.fichier }}{% endif %}"><strong>{{ d.titre }}{% if d.annee %} {{ d.annee }}{% endif %}</strong><span>{{ d.fichier | poids(lang) }}</span></a></li>{% endfor %}
+  </ul>
+</section>

@@ -1,0 +1,6 @@
+<section class="etapes">
+  <h2>{{ etapes_titre }}</h2>
+  <ol class="deroule">
+    {% for e in etapes %}<li><p class="moment">{{ e.quand }}</p><div><h3>{{ e.titre }}</h3>{{ e.texte | paragraphes | safe }}</div></li>{% endfor %}
+  </ol>
+</section>
