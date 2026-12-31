@@ -34,7 +34,21 @@ Il faut le tableau « Relevé bancaire » : « Préparer Baserow » l'ajoute, av
 
 ### Le compte bancaire
 
-Il est dans `reglages/paiement.yml`. Tant que `provisoire: true` y est écrit, aucune demande de paiement ni aucun rappel ne part. Mettez le compte de la brocante, puis `provisoire: false`.
+Il s'écrit dans `comite.html`, page **Règles et prix**, avec votre mot de passe Baserow. Il sert aussitôt dans l'e-mail, le QR code et le PDF, et le changement est noté dans l'historique. Tant qu'il manque, aucune demande de paiement ni aucun rappel ne part, et la page de paiement ne montre aucun compte.
+
+Celui de `reglages/paiement.yml` est un compte d'attente (`provisoire: true`) : le site ne le montre pas et refuse qu'on l'écrive à la place de celui de la brocante.
+
+### Les prix et les règles
+
+Même page, **Règles et prix**.
+
+- **Les prix viennent du tableau Emplacements** : le prix d'une réservation est la somme de `PRIX_1_JOUR` ou `PRIX_2_JOURS` de ses places, moins la réduction de la personne. Une taille changée dans Baserow change donc le prix.
+- « Modifier les prix » remplace les prix au m² dans les deux formules de Baserow. Il faut le mot de passe d'un membre qui peut changer les tableaux.
+- **Une réservation déjà faite garde son prix.** Si le tableau donne un autre prix, la page Paiements la signale, avec un bouton pour le prendre. Dès que le paiement est demandé, le prix ne change plus.
+- Les prix montrés aux visiteurs restent dans `reglages/site.yml` (« Modifier le site »).
+- Les règles sont un aide-mémoire : changer leur texte ne change pas ce que la page permet.
+
+Le compte et les règles sont dans le tableau « Réglages », ajouté par « Préparer Baserow ».
 
 ### Les références
 
@@ -93,7 +107,7 @@ Le site utilise les tableaux que le comité avait déjà. Il n'en change ni les 
 | Brocanteurs | un profil par personne. `REDUCTION` est en pour cent. |
 | Emplacements | lit les places, écrit `STATUT_RESERVATION_SAMEDI` et `STATUT_RESERVATION_DIMANCHE` |
 | Réservations | une ligne par exposant et par année, liée au profil et aux places |
-| Relevé bancaire, E-mails, Modèles d'e-mails, Bénévoles, Tâches, Historique | ajoutés par le site |
+| Réglages, Relevé bancaire, E-mails, Modèles d'e-mails, Bénévoles, Tâches, Historique | ajoutés par le site |
 
 - **`DISPONIBILITE` dit seulement si la place existe cette année**, par exemple « Pas disponible » s'il y a un échafaudage. Donner une place ne la change jamais.
 - Une place marquée « Réservé » à la main dans Baserow, sans réservation, n'est pas donnée par la page.
@@ -121,9 +135,9 @@ Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `clou
 
 ## Le paiement
 
-- Le compte et le bénéficiaire sont dans `reglages/paiement.yml`. Un IBAN mal recopié arrête la construction du site.
+- Le compte et le bénéficiaire s'écrivent dans la page du comité, « Règles et prix ». La page `payer.html` les demande au programme à chaque ouverture.
 - L'e-mail contient un lien vers `payer.html`, avec le QR code et la demande de paiement en PDF. Ce n'est pas une facture.
-- Les prix par m² et par mètre de table sont dans `reglages/site.yml`. La réduction d'une personne est dans son profil.
+- Les prix sont dans les formules du tableau Emplacements. La réduction d'une personne est dans son profil.
 
 ## Pour l'informaticien
 
@@ -149,11 +163,13 @@ Réglages, dans les secrets de l'hébergeur : `BASEROW_JETON` (obligatoire), `BA
 
 ### Les adresses du programme
 
-À la suite de `/api/reservations`. Tout est en JSON ; une erreur répond `{ "erreur": "message" }`. Sauf les quatre premières, elles demandent l'en-tête `Authorization: Bearer <jeton>`.
+À la suite de `/api/reservations`. Tout est en JSON ; une erreur répond `{ "erreur": "message" }`. Sauf les adresses ouvertes aux exposants (`acces`, `compte`, `connexion`, `demandes`, `benevoles`) et `installation`, elles demandent l'en-tête `Authorization: Bearer <jeton>`.
 
 | Appel | Rôle |
 |---|---|
 | `GET /acces` | `{ "prete": true }` quand il ne manque rien dans Baserow |
+| `GET /compte` | où payer : `{ "ouvert", "compte", "beneficiaire" }`, pour `payer.html` |
+| `GET /reglages` | comité : `{ "paiement", "tarifs", "regles" }`. `PATCH /reglages/compte`, `/tarifs` (avec `mot_de_passe`) ou `/regles` les change |
 | `POST /connexion` | `email`, `mot_de_passe` → `{ "jeton" }` |
 | `POST /demandes` | le formulaire, avec `reference` et `engagement` → `{ "numero", "confirmation" }` |
 | `POST /benevoles` | le formulaire des bénévoles |

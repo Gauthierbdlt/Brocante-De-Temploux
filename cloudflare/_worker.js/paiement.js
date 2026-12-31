@@ -20,6 +20,8 @@ export function lireCommunication(chiffres, ancienNumero = "") {
   return /^\d{12}$/.test(chiffres ?? "") && controle(chiffres.slice(0, 10)) === chiffres.slice(10) ? presenter(chiffres) : "";
 }
 
+/** « be68539007547034 » → « BE68 5390 0754 7034 » */
+export const presenterCompte = (compte) => compte.replace(/\s/g, "").toUpperCase().replace(/(.{4})(?=.)/g, "$1 ");
 /** Vérifie les chiffres de contrôle d'un IBAN. */
 export function compteValable(compte) {
   const iban = compte.replace(/\s/g, "").toUpperCase();

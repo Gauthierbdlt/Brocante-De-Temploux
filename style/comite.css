@@ -259,10 +259,13 @@
 .fiche-demande dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 16px 0; }
 .fiche-demande dt { color: var(--encre); font-weight: 600; }
 .fiche-demande dd { margin: 0; overflow-wrap: anywhere; }
-.comite-regles h3 { margin: 28px 0 8px; }
-.comite-regles p { margin-top: 10px; }
-.comite-regles ul { padding-left: 22px; list-style: disc; }
+[data-page="regles"] > section { margin-top: 36px; }
+.comite-page .avis + .boutons { margin-top: 16px; }
+[data-page="regles"] .aide, [data-page="regles"] .avis, [data-page="regles"] .comite-chiffre { margin-top: 12px; }
+.comite-regles article { padding: 16px 0; border-bottom: 1px solid var(--trait); }
+.comite-regles ul { max-width: 75ch; padding-left: 22px; list-style: disc; }
 .comite-regles li { margin: 6px 0; }
+.comite-regles .numero { margin-left: -22px; list-style: none; }
 .apercu-mail { display: block; width: 100%; height: 440px; margin-bottom: 16px; border: 1px solid var(--trait); border-radius: var(--rond-petit); background: #fff; }
 
 /* ---------- Le suivi : quatre étapes, partout les mêmes ronds ---------- */
@@ -416,6 +419,9 @@
   .comite-table:not(.comite-zones) tr { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 12px 0; border-bottom: 1px solid var(--trait); }
   .comite-table:not(.comite-zones) td { padding: 0; border: 0; }
   .comite-table:not(.comite-zones) td:first-child { flex: 1 1 60%; }
+  .comite-table.comite-prix thead { display: table-header-group; }
+  .comite-table.comite-prix tr { display: table-row; }
+  .comite-table.comite-prix td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--trait); }
   .comite-table td:empty { display: none; }
   .comite-tri :is(input, select) { min-width: 0; }
 }

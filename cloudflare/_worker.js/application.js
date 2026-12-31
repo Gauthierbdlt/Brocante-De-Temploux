@@ -3,7 +3,7 @@
 // de base.js, ou de style/exemples.js pour la page d'essai.
 import { ouvrirCourrier } from "./courrier.js";
 import { AU_COMITE, AVEC_DONNEES, exemple, MODELES, PHOTO_VALABLE } from "./modeles-courrier.js";
-import { montantValable } from "./paiement.js";
+import { compteValable, montantValable, presenterCompte } from "./paiement.js";
 import { CHAMPS_PROFIL, etatsParJour, occupations, jourAValider, refusPlace, semblables, totaux } from "./regles.js";
 import { Refus } from "./refus.js";
 import { choix as titres, coteDe } from "./tableaux.js";
@@ -78,6 +78,7 @@ const TABLEAUX_COMITE = {
     detail: texte(1000), inscrits: ids(200),
   },
 };
+const TARIFS = Object.fromEntries(["un_jour", "deux_jours", "chapiteau_un_jour", "chapiteau_deux_jours"].map((n) => [n, nombre(0.01, 999)]));
 const LISTES = ["emplacements", "brocanteurs", "demandes", "reservations", "benevoles", "taches", "modeles"];
 const NOMS = { emplacements: "Emplacement", brocanteurs: "Brocanteur", demandes: "Demande", reservations: "Réservation", benevoles: "Bénévole", taches: "Tâche", releves: "Paiement" };
 const MOUVEMENT = { recu_le: date, montant: nombre(0.01, 99999.99), payeur: texte(150), communication: texte(500) }, MOUVEMENTS_MAX = 2000;
@@ -152,6 +153,56 @@ export function ouvrirApplication({ base, reglages }) {
     return ligne;
   }
 
+  // ---------- Règles et prix ----------
+  /** Les réglages écrits par le comité : { compte, beneficiaire, regles }. Vide si le tableau n'existe pas encore. */
+  const reglagesDuComite = async () => Object.fromEntries((await base.lister("reglages").catch((e) => { if (e.code === 409) return []; throw e; })).map((l) => [l.cle, String(l.valeur ?? "").trim()]));
+  const nu = (compte) => String(compte ?? "").replace(/\s/g, "").toUpperCase();
+  const refuse = (compte) => reglages.paiement.provisoire && nu(compte) === nu(reglages.paiement.compte); // le compte d'attente n'est jamais celui de la brocante
+  /** Le compte où les exposants paient : celui du comité, sinon celui de reglages/paiement.yml. « provisoire » : personne ne peut payer. */
+  async function paiementActuel(ecrits) {
+    const { compte = "", beneficiaire = "" } = ecrits ?? await reglagesDuComite(), base = reglages.paiement;
+    if (compteValable(compte) && !refuse(compte)) return { ...base, compte: presenterCompte(compte), beneficiaire: beneficiaire || base.beneficiaire, essai: false, provisoire: false };
+    return base.provisoire ? { ...base, compte: "" } : base;
+  }
+  async function lireReglages() {
+    const ecrits = await reglagesDuComite(), [{ compte, beneficiaire, provisoire, essai }, tarifs] = await Promise.all([paiementActuel(ecrits), base.tarifs()]);
+    return { paiement: { compte, beneficiaire, provisoire: Boolean(provisoire), essai }, tarifs, regles: ecrits.regles ?? "" };
+  }
+  async function ecrireReglage(cle, valeur) {
+    const avant = await base.trouver("reglages", "cle", cle), valeurs = { valeur, change_le: new Date().toISOString() };
+    return avant ? await base.modifier("reglages", avant.id, valeurs) : await base.creer("reglages", { cle, ...valeurs });
+  }
+  /** Un mot de passe refusé ne ferme pas la page : la session, elle, est bonne. */
+  const avecMotDePasse = async (action) => { try { return await action(); } catch (e) { if (e.code === 401) throw new Refus(403, "Baserow n'a pas reconnu votre mot de passe"); throw e; } };
+  /** « quoi » : regles, compte ou tarifs. Le compte et les prix demandent le mot de passe de la personne connectée. */
+  async function changerReglages(req, quoi, qui) {
+    const corps = await lireCorps(req);
+    if (quoi === "regles") {
+      await ecrireReglage("regles", texte(20000, true)(corps.regles, "règles"));
+      await noter("Règles du comité changées", qui);
+      return await lireReglages();
+    }
+    await limiter(req, "connexion", 20);
+    const motDePasse = String(corps.mot_de_passe ?? "");
+    if (quoi === "compte") {
+      const compte = String(corps.compte ?? ""), beneficiaire = texte(70, true)(corps.beneficiaire, "bénéficiaire");
+      if (!compteValable(compte)) throw new Refus(400, "Ce numéro de compte n'est pas correct. Recopiez-le depuis un relevé de la banque");
+      if (refuse(compte)) throw new Refus(409, "C'est le compte provisoire, pas celui de la brocante");
+      await avecMotDePasse(() => base.connecter(qui, motDePasse));
+      const avant = await paiementActuel();
+      // Le bénéficiaire d'abord : s'il manque, l'ancien compte reste complet.
+      await ecrireReglage("beneficiaire", beneficiaire);
+      await ecrireReglage("compte", presenterCompte(compte));
+      const fin = (c) => c ? `…${nu(c).slice(-4)}` : "aucun";
+      await noter(`Compte de la brocante changé : ${fin(avant.compte)} → ${fin(compte)}, ${beneficiaire}`, qui);
+      return await lireReglages();
+    }
+    const tarifs = lire(TARIFS, corps), avant = await base.tarifs();
+    await avecMotDePasse(() => base.changerTarifs(qui, motDePasse, tarifs));
+    await noter(`Prix changés. ${Object.keys(tarifs).filter((t) => avant?.[t] !== tarifs[t]).map((t) => `${t.replaceAll("_", " ")} : ${avant?.[t] ?? "?"} → ${tarifs[t]} €`).join(" ; ")}`, qui);
+    return await lireReglages();
+  }
+
   // ---------- Les textes des e-mails ----------
   function lireModele(genre, corps) {
     const valeurs = lire(MODELE, corps);
@@ -167,7 +218,7 @@ export function ouvrirApplication({ base, reglages }) {
   }
   /** Un vrai e-mail, avec une personne inventée, à l'adresse demandée. Il passe par le même workflow que les autres. */
   async function essayer(genre, corps, qui) {
-    const a = email(corps.a, "e-mail"), langue = choix(...LANGUES)(corps.langue, "langue"), contexte = exemple(genre, reglages.edition);
+    const a = email(corps.a, "e-mail"), langue = choix(...LANGUES)(corps.langue, "langue"), contexte = { ...exemple(genre, reglages.edition), paiement: await paiementActuel() };
     (contexte.brocanteur ?? contexte.demande).langue = langue;
     const mail = courrier.composer(genre, [{ cle: genre, ...lireModele(genre, corps) }], contexte);
     const { message, ...ligne } = await base.creer("courriers", { ...mail, a, objet: `[Essai] ${mail.objet}`, genre, numero: "Essai", statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
@@ -293,7 +344,7 @@ export function ouvrirApplication({ base, reglages }) {
         valide = Boolean(changements.emplacements || changements.duree) && jourAValider(siennes, finale.duree);
         if (valide && !jourValide) throw new Refus(409, "Un seul jour hors du circuit J : le comité doit d'abord le valider");
       }
-      const calcul = totaux(siennes.filter(Boolean), finale.duree, reglages.prix, brocanteur?.reduction);
+      const calcul = totaux(siennes.filter(Boolean), finale.duree, brocanteur?.reduction);
       Object.assign(changements, { longueur: calcul.longueur, surface: calcul.surface, ...(!Object.hasOwn(changements, "prix") && { prix: calcul.prix }) });
       // Sans place, la réservation revient au début.
       if (!finale.emplacements.length && !["annulee", "a_placer"].includes(finale.statut)) changements.statut = "a_placer";
@@ -344,10 +395,11 @@ export function ouvrirApplication({ base, reglages }) {
     if (!r.emplacements.length) throw new Refus(409, "Choisissez d'abord une place");
     const demandeDate = genre !== "paiement_recu";
     const limite = demandeDate ? date(corps.date, "date limite") : "";
-    if (demandeDate && corps.apercu !== true && reglages.paiement.provisoire) throw new Refus(409, "Le compte bancaire du site est encore provisoire : personne ne doit payer dessus. Mettez d'abord celui de la brocante");
+    const paiement = await paiementActuel();
+    if (demandeDate && corps.apercu !== true && paiement.provisoire) throw new Refus(409, "Le compte de la brocante n'est pas encore indiqué. Écrivez-le d'abord dans « Règles et prix »");
     if (demandeDate && limite < aujourdhui()) throw new Refus(400, "La date limite est déjà passée");
     if (demandeDate && !montantValable((r.prix ?? 0) - (r.montant_paye || 0))) throw new Refus(409, "Il n'y a pas de montant à payer");
-    const contexte = await contexteDe(r, limite);
+    const contexte = { ...await contexteDe(r, limite), paiement };
     if (corps.apercu === true) return courrier.composer(genre, await base.lister("modeles"), contexte);
     const ligne = await poster(genre, contexte);
     const { maj } = await changerReservation(r, {
@@ -510,6 +562,8 @@ export function ouvrirApplication({ base, reglages }) {
       if (appel === "POST demandes" && !req.headers.get("authorization")) return await recevoir(req);
       if (appel === "POST benevoles" && !req.headers.get("authorization")) return await inscrireBenevole(req);
       if (appel === "GET acces") return repondre({ prete: await base.prete() });
+      // La page de paiement, ouverte par les exposants, demande où payer.
+      if (appel === "GET compte") { const { compte, beneficiaire, provisoire } = await paiementActuel(); return repondre(provisoire ? { ouvert: false } : { ouvert: true, compte, beneficiaire }); }
       if (appel === "POST connexion") {
         await limiter(req, "connexion", 20);
         const corps = await lireCorps(req);
@@ -528,6 +582,8 @@ export function ouvrirApplication({ base, reglages }) {
       if (!agir) throw new Refus(404, "Adresse inconnue");
       return repondre(await agir(await lireCorps(req), trouvee(await base.lire("releves", Number(numero)), "releves"), qui));
     }
+    if (appel === "GET reglages" && !numero) return repondre(await lireReglages());
+    if (appel === "PATCH reglages" && ["regles", "compte", "tarifs"].includes(numero) && !action) return repondre(await changerReglages(req, numero, qui));
     if (appel === "GET historique" && numero) {
       const references = decodeURIComponent(numero).split("|");
       return repondre((await base.lister("historique")).filter((h) => references.includes(h.numero)).reverse());

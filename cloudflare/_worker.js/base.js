@@ -42,6 +42,11 @@ export async function connecterCompte(appeler, email, motDePasse) {
   return `JWT ${compte.contenu.access_token}`;
 }
 
+// Dans la formule des prix, le premier nombre est celui du chapiteau, le second celui de la rue.
+const PRIX_FORMULE = /(field\(\s*(["'])SUPERFICIE\2\s*\)\s*\*\s*)(\d+(?:\.\d+)?)/g;
+const FORMULES_PRIX = [["prix_1_jour", "chapiteau_un_jour", "un_jour"], ["prix_2_jours", "chapiteau_deux_jours", "deux_jours"]];
+const prixDans = (formule) => { const n = /chapiteau/i.test(formule ?? "") ? [...formule.matchAll(PRIX_FORMULE)].map((m) => Number(m[3])) : []; return n.length === 2 ? n : null; };
+
 /** « edition » est l'année en préparation : celle d'une réservation écrite à la main dans Baserow. */
 export function ouvrirBase(env, { edition } = {}) {
   const cle = env.BASEROW_JETON?.trim();
@@ -175,6 +180,32 @@ export function ouvrirBase(env, { edition } = {}) {
       const reponse = await appels("POST", "/user-files/upload-file/", formulaire, `Token ${cle}`);
       const { url } = exiger(reponse);
       return /^https:/.test(url) ? url : (env.BASEROW_ADRESSE || ADRESSE).trim().replace(/\/$/, "") + new URL(url).pathname;
+    },
+
+    /** Les prix au m² et au mètre de table, lus dans les formules du tableau Emplacements. Null si le comité a écrit une autre formule. */
+    async tarifs() {
+      const champs = exiger(await appeler("GET", `/database/fields/table/${await tableau("emplacements")}/`)), tarifs = {};
+      for (const [champ, chapiteau, rue] of FORMULES_PRIX) {
+        const lus = prixDans(champs.find((c) => c.name === colonne("emplacements", champ))?.formula);
+        if (!lus) return null;
+        [tarifs[chapiteau], tarifs[rue]] = lus;
+      }
+      return tarifs;
+    },
+    /** Remplace les prix dans les deux formules, sans toucher au reste. La clé du site n'en a pas le droit : il faut le mot de passe de la personne. */
+    async changerTarifs(email, motDePasse, tarifs) {
+      const autorisation = await connecterCompte(appels, email, motDePasse), champs = exiger(await appeler("GET", `/database/fields/table/${await tableau("emplacements")}/`));
+      const aChanger = FORMULES_PRIX.map(([champ, ...cles]) => {
+        const c = champs.find((x) => x.name === colonne("emplacements", champ));
+        if (!prixDans(c?.formula)) throw new Refus(409, `La formule de ${colonne("emplacements", champ)} a été changée dans Baserow. Changez les prix là-bas, dans le tableau Emplacements`);
+        let rang = 0;
+        return { id: c.id, avant: c.formula, formule: c.formula.replace(PRIX_FORMULE, (tout, debut) => debut + tarifs[cles[rang++]]) };
+      }).filter((c) => c.avant !== c.formule);
+      for (const { id, formule } of aChanger) {
+        const reponse = await appels("PATCH", `/database/fields/${id}/`, { formula: formule }, autorisation);
+        if (reponse.code === 401 || reponse.code === 403 || /PERMISSION|USER_NOT/.test(reponse.contenu?.error ?? "")) throw new Refus(403, "Votre compte Baserow n'a pas le droit de changer les prix. Demandez à un administrateur de l'espace");
+        exiger(reponse);
+      }
     },
 
     /** Vrai quand rien ne manque dans Baserow. */

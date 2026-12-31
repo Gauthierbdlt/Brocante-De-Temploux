@@ -91,7 +91,7 @@ export function ouvrirPlaces(c, page) {
     const passe = c.donnees.reservations.filter((r) => r.emplacements.includes(p.id) && r.statut !== "annulee").sort((a, b) => b.edition - a.edition);
     const d = fenetre({
       titre: `Place ${p.numero}`, contenu: [
-        definitions([...SAMEDI_DIMANCHE.map((j) => { const s = etatDe(p, c.prises(), [j]); return [j === "samedi" ? "Samedi" : "Dimanche", [s.titre, ...s.par.map(nomDe)].join(", ")]; }), ["Circuit", p.circuit], ["Taille", `${metres(p.longueur)} m sur ${metres(p.profondeur)} m, ${metres(p.longueur * p.profondeur)} m²`], ["Jours possibles", JOURS[p.jours]], ["Côté", COTES[p.cote]], ["Adresse", p.adresse], ["Remarques", p.remarques],
+        definitions([...SAMEDI_DIMANCHE.map((j) => { const s = etatDe(p, c.prises(), [j]); return [j === "samedi" ? "Samedi" : "Dimanche", [s.titre, ...s.par.map(nomDe)].join(", ")]; }), ["Circuit", p.circuit], ["Taille", `${metres(p.longueur)} m sur ${metres(p.profondeur)} m, ${metres(p.longueur * p.profondeur)} m²`], ["Prix", p.prix_1_jour > 0 && `${euros(p.prix_1_jour)} un jour, ${euros(p.prix_2_jours)} deux jours`], ["Jours possibles", JOURS[p.jours]], ["Côté", COTES[p.cote]], ["Adresse", p.adresse], ["Remarques", p.remarques],
           ["Google Maps", p.carte && el("a", { href: p.carte, target: "_blank", rel: "noopener" }, "Ouvrir la carte")]]),
         el("h3", {}, "Réservations"), passe.length ? el("ul", { className: "comite-documents" }, passe.map((r) => el("li", {}, lien(`${r.edition} : ${nomDe(r)}`, `#reservations/${r.id}`), el("small", {}, `${nommerStatuts(choix("reservations", "statut"))[r.statut]}${r.prix != null ? `, ${euros(r.prix)}` : ""}`)))) : el("p", {}, "Aucune."),
         c.historique(p.numero)],
@@ -110,7 +110,7 @@ export function ouvrirPlaces(c, page) {
   });
 
   // ---------- Exporter ----------
-  const exporter = (b) => c.exporter(b, [["Numéro", 11, (l) => l.p.numero], ["Circuit", 16, (l) => l.p.circuit], ["Longueur (m)", 13, (l) => l.p.longueur], ["Profondeur (m)", 14, (l) => l.p.profondeur], ["État du samedi", 22, (l) => etatDe(l.p, c.prises(), ["samedi"]).titre], ["État du dimanche", 22, (l) => etatDe(l.p, c.prises(), ["dimanche"]).titre], ["Jours possibles", 20, (l) => JOURS[l.p.jours]], ["Côté", 14, (l) => COTES[l.p.cote]],
+  const exporter = (b) => c.exporter(b, [["Numéro", 11, (l) => l.p.numero], ["Circuit", 16, (l) => l.p.circuit], ["Longueur (m)", 13, (l) => l.p.longueur], ["Profondeur (m)", 14, (l) => l.p.profondeur], ["Prix un jour (€)", 15, (l) => l.p.prix_1_jour, "0.00"], ["Prix deux jours (€)", 17, (l) => l.p.prix_2_jours, "0.00"], ["État du samedi", 22, (l) => etatDe(l.p, c.prises(), ["samedi"]).titre], ["État du dimanche", 22, (l) => etatDe(l.p, c.prises(), ["dimanche"]).titre], ["Jours possibles", 20, (l) => JOURS[l.p.jours]], ["Côté", 14, (l) => COTES[l.p.cote]],
     ["Brocanteur", 30, (l) => etatDe(l.p, c.prises()).par.map(nomDe).join(" ; ")], ["Réservation", 34, (l) => etatDe(l.p, c.prises()).par.map((r) => r.numero).join(" ; ")], ["Adresse", 26, (l) => l.p.adresse], ["Remarques", 40, (l) => l.p.remarques]], choisies().filter((l) => !etat || l.cle === etat), "emplacements", "Emplacements");
 
   return { afficher, montrer: (cle) => { etat = cle; } };

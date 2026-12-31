@@ -13,7 +13,7 @@ eleventyExcludeFromCollections: true
   <link rel="stylesheet" href="style/site.css">
   <link rel="stylesheet" href="style/comite.css">
   <script src="style/comite.js" type="module"></script>
-  <script type="application/json" id="reglages">{{ { adresse: reservations.serveur, reglages: { edition: (edition.samedi | annee), prix: site.prix, site: { nom: site.nom, adresse: "", association: site.association, rue: site.rue, code_postal: site.code_postal, localite: site.localite, telephone: site.telephone, adresse_reservation: site.adresse_reservation }, paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, essai: (paiement.compte | compteEssai), provisoire: paiement.provisoire, pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } } }, edition: (edition.samedi | annee), samedi: (edition.samedi | iso) } | json | safe }}</script>
+  <script type="application/json" id="reglages">{{ { adresse: reservations.serveur, reglages: { edition: (edition.samedi | annee), prix: site.prix, site: { nom: site.nom, adresse: "", association: site.association, rue: site.rue, code_postal: site.code_postal, localite: site.localite, telephone: site.telephone, adresse_reservation: site.adresse_reservation }, paiement: { compte: ("" if paiement.provisoire else paiement.compte), beneficiaire: paiement.beneficiaire, essai: (paiement.compte | compteEssai), provisoire: paiement.provisoire, pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } } }, edition: (edition.samedi | annee), samedi: (edition.samedi | iso) } | json | safe }}</script>
 </head>
 <body class="page-comite">
 <main class="cadre comite">
@@ -54,12 +54,12 @@ eleventyExcludeFromCollections: true
       <a href="#paiements" data-vue="paiements"><svg class="ico" aria-hidden="true"><use href="#i-euro"/></svg>Paiements</a>
       <a href="#brocanteurs" data-vue="brocanteurs"><svg class="ico" aria-hidden="true"><use href="#i-stand"/></svg>Brocanteurs</a>
       <a href="#emails" data-vue="emails"><svg class="ico" aria-hidden="true"><use href="#i-lettre"/></svg>E-mails</a>
+      <a href="#regles" data-vue="regles"><svg class="ico" aria-hidden="true"><use href="#i-regles"/></svg>Règles et prix</a>
       <a href="#benevoles" data-vue="benevoles"><svg class="ico" aria-hidden="true"><use href="#i-gens"/></svg>Bénévoles</a>
       <p class="comite-rubrique">Autres outils</p>
       <a href="administration.html">Modifier le site</a>
       <a href="{{ reservations.baserow }}" target="_blank" rel="noopener">Ouvrir Baserow</a>
       <p class="comite-bas">
-        <button type="button" data-regles-ouvre>Règles et prix</button>
         <button type="button" data-activer>Préparer Baserow</button>
         <button type="button" data-actualiser>Actualiser</button>
         <button type="button" data-quitter>Se déconnecter</button>
@@ -73,6 +73,7 @@ eleventyExcludeFromCollections: true
     <section data-page="brocanteurs" hidden></section>
     <section class="comite-page" data-page="paiements" hidden></section>
     <section class="comite-page" data-page="emails" hidden></section>
+    <section class="comite-page" data-page="regles" hidden></section>
     <section class="comite-page" data-page="benevoles" hidden>
       <div class="comite-barre"><h2>Bénévoles</h2><p class="boutons"><button class="bouton petit" type="button" data-nouvelle-tache>Ajouter une tâche</button><button class="bouton clair petit" type="button" data-nouveau-benevole>Ajouter une personne</button></p></div>
       <dl class="comite-totaux"><div><dt>Personnes</dt><dd data-equipe="personnes"></dd></div><div><dt>À contacter</dt><dd data-equipe="contacter"></dd></div><div><dt>Postes occupés</dt><dd data-equipe="postes"></dd></div><div><dt>Postes à pourvoir</dt><dd data-equipe="manque"></dd></div></dl>
@@ -120,31 +121,6 @@ eleventyExcludeFromCollections: true
     </form>
   </dialog>
 
-  <dialog class="fiche-demande comite-regles" data-regles aria-labelledby="regles-titre">
-    <header><h2 id="regles-titre">Règles et prix</h2><button class="rond" type="button" data-ferme aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></header>
-    <h3>Qui passe en premier</h3>
-    <table class="comite-table"><thead><tr><th>Priorité</th><th>Exposant</th></tr></thead><tbody>
-      <tr><td>1</td><td>Riverain de Temploux</td></tr><tr><td>2</td><td>Ancien qui garde sa place</td></tr><tr><td>3</td><td>Ancien qui change de place ou de taille</td></tr><tr><td>4</td><td>Nouveau</td></tr>
-    </tbody></table>
-    <p>La liste montre les demandes les plus anciennes d'abord. La page signale la priorité, le comité décide.</p>
-    <h3>Les étapes d'une année</h3>
-    <ul><li>Une demande arrive : le comité vérifie si la personne a déjà un profil.</li><li>Le comité choisit sa place. Aucun e-mail ne part.</li><li>Fin mai, chacun reçoit sa place et son paiement dans un seul e-mail, depuis la page Paiements.</li><li>Le comité note chaque paiement reçu. La confirmation part toute seule.</li></ul>
-    <h3>États d'une place</h3>
-    <ul><li>Libre : personne ne l'a.</li><li>Proposée : le comité attend l'accord de l'exposant.</li><li>Réservée : elle est donnée, le paiement n'est pas encore demandé.</li><li>À payer : le paiement est demandé.</li><li>Payée : l'argent est arrivé.</li></ul>
-    <h3>Prix</h3>
-    <table class="comite-table"><thead><tr><th>Où</th><th>Un jour</th><th>Deux jours</th></tr></thead><tbody>
-      <tr><td>Dans la rue, par m²</td><td>{{ site.prix.un_jour | nombre("fr") }} €<small>samedi 7 h à 19 h, ou dimanche 7 h à 18 h</small></td><td>{{ site.prix.deux_jours | nombre("fr") }} €<small>samedi 7 h à dimanche 18 h</small></td></tr>
-      <tr><td>Chapiteau, par mètre de table</td><td>{{ site.prix.chapiteau_un_jour | nombre("fr") }} €<small>samedi 7 h à 22 h</small></td><td>{{ site.prix.chapiteau_deux_jours | nombre("fr") }} €<small>samedi 7 h à dimanche 18 h</small></td></tr>
-    </tbody></table>
-    <p>Dans la rue : façade × profondeur × prix. Le prix est le même dans tous les circuits. Aucun prix n'existe pour le dimanche seul sous chapiteau.</p>
-    <h3>Où placer</h3>
-    <ul><li>Dans le circuit J : un ou deux jours, au choix. Dans les autres rues : deux jours. Un seul jour y est possible au cas par cas, si le comité le valide.</li><li>Le chapiteau est réservé aux collectionneurs. Sa place se calcule en mètres de table, sans la profondeur.</li><li>Une même place peut servir à un exposant le samedi et à un autre le dimanche, sauf les places « deux jours seulement ».</li></ul>
-    <h3>Installation</h3>
-    <ul><li>Accès au circuit à partir du vendredi 18 h, sans vente le vendredi.</li><li>Les exposants du samedi seul libèrent leur place entre 19 h et 20 h, sauf sous chapiteau, où ils restent jusqu'à 22 h.</li><li>Le comité demande de rester au moins jusqu'à 22 h le samedi, et invite à rester jusqu'au dimanche 18 h.</li></ul>
-    <h3>Ce que le comité vérifie lui-même</h3>
-    <ul><li>La brocante n'est pas une braderie. Pas de marchandise neuve, sauf la bande dessinée.</li><li>Pas d'artisanat, de bijoux fantaisie, de vêtements ni de militaria. Pas de fonds de magasin, sauf objets de brocante ou de collection.</li><li>Boissons et nourriture sont réservées à l'organisation.</li><li>Les exposants respectent les propriétés devant lesquelles ils s'installent.</li></ul>
-  </dialog>
-
   <p class="comite-message" role="status" hidden></p>
 </main>
 <template data-plan>
@@ -159,6 +135,6 @@ eleventyExcludeFromCollections: true
           </svg></div></div></div>
 </template>
 {% include "icones.njk" %}
-<svg width="0" height="0" class="reserve" aria-hidden="true">{% for i in [["chemin", "<circle cx='5' cy='6' r='2.500'/><circle cx='5' cy='18' r='2.500'/><path d='M11 6h10M11 18h10M5 8.500v7'/>"], ["euro", "<path d='M18 6a7 7 0 100 12M4 10h9M4 14h9'/>"], ["lettre", "<rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 7l9 6 9-6'/>"], ["gens", "<circle cx='9' cy='8' r='3.500'/><path d='M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 010 6M18 14.500c2 .8 3.500 2.500 3.500 5.500'/>"]] %}<symbol id="i-{{ i[0] }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ i[1] | safe }}</symbol>{% endfor %}</svg>
+<svg width="0" height="0" class="reserve" aria-hidden="true">{% for i in [["regles", "<path d='M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7'/>"], ["chemin", "<circle cx='5' cy='6' r='2.500'/><circle cx='5' cy='18' r='2.500'/><path d='M11 6h10M11 18h10M5 8.500v7'/>"], ["euro", "<path d='M18 6a7 7 0 100 12M4 10h9M4 14h9'/>"], ["lettre", "<rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 7l9 6 9-6'/>"], ["gens", "<circle cx='9' cy='8' r='3.500'/><path d='M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 010 6M18 14.500c2 .8 3.500 2.500 3.500 5.500'/>"]] %}<symbol id="i-{{ i[0] }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ i[1] | safe }}</symbol>{% endfor %}</svg>
 </body>
 </html>

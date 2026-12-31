@@ -23,7 +23,8 @@ Le site se modifie aussi en changeant des fichiers texte, comme expliqué ci-des
 | Le menu | `reglages/navigation.yml` |
 | Les questions d'un formulaire, l'objet et le texte de son e-mail | `reglages/formulaires.yml` |
 | Les newsletters | `contenu/newsletters/` |
-| **Le compte bancaire** et l'e-mail qui demande le paiement | `reglages/paiement.yml` |
+| **Le compte bancaire** | la page du comité, « Règles et prix » |
+| Les textes de la page de paiement | `reglages/paiement.yml` |
 | Les types et les statuts des réservations | `reglages/reservations.yml`, voir [RESERVATIONS.md](RESERVATIONS.md) |
 | Les boutons et petits textes répétés | `reglages/textes.yml` |
 | Les étapes, les documents et les règles pour exposer | `contenu/fr/reservations.md` |

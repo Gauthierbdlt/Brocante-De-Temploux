@@ -1,7 +1,8 @@
 {% set p = paiement.page %}
-<section class="paiement" data-compte="{{ paiement.compte }}" data-beneficiaire="{{ paiement.beneficiaire }}" data-copie="{{ p.copie | tr(lang) }}">
+<section class="paiement" data-serveur="{{ reservations.serveur }}" data-compte="{{ '' if paiement.provisoire else paiement.compte }}" data-beneficiaire="{{ paiement.beneficiaire }}" data-copie="{{ p.copie | tr(lang) }}">
   {% if paiement.compte | compteEssai %}<p class="avis">{{ p.essai | tr(lang) }}</p>{% endif %}
   <p class="sans-lien">{{ p.sans_lien | tr(lang) }} <a href="mailto:{{ site.adresse_reservation }}">{{ site.adresse_reservation }}</a></p>
+  <p class="avis pas-ouvert" role="status" hidden>{{ p.pas_ouvert | tr(lang) }} <a href="mailto:{{ site.adresse_reservation }}">{{ site.adresse_reservation }}</a></p>
   <div class="a-payer" hidden>
     <div class="paiement-qr">
       <h2>{{ p.scanner | tr(lang) }}</h2>
@@ -15,7 +16,7 @@
     <div>
       <h2>{{ p.virement | tr(lang) }}</h2>
       <dl>
-        {% for nom in ["demande", "montant", "compte", "beneficiaire", "communication"] %}<div><dt>{{ p[nom] | tr(lang) }}</dt><dd data-valeur="{{ nom }}">{{ paiement[nom] }}</dd>{% if nom != "demande" %}<button type="button" data-copier="{{ nom }}" aria-label="{{ p.copier | tr(lang) }}, {{ p[nom] | tr(lang) }}">{{ p.copier | tr(lang) }}</button>{% endif %}</div>
+        {% for nom in ["demande", "montant", "compte", "beneficiaire", "communication"] %}<div><dt>{{ p[nom] | tr(lang) }}</dt><dd data-valeur="{{ nom }}"></dd>{% if nom != "demande" %}<button type="button" data-copier="{{ nom }}" aria-label="{{ p.copier | tr(lang) }}, {{ p[nom] | tr(lang) }}">{{ p.copier | tr(lang) }}</button>{% endif %}</div>
         {% endfor %}
       </dl>
     </div>
@@ -23,7 +24,7 @@
 </section>
 {% set d = paiement.document %}
 <script type="application/json" id="reglages-pdf">{{ {
-  compte: paiement.compte, beneficiaire: paiement.beneficiaire, essai: (paiement.compte | compteEssai), edition: (edition.samedi | annee),
+  essai: (paiement.compte | compteEssai), edition: (edition.samedi | annee),
   association: [site.association, site.rue, site.code_postal + " " + site.localite, site.adresse_reservation],
   t: {
     demande: (p.demande | tr(lang)), montant: (p.montant | tr(lang)), compte: (p.compte | tr(lang)), beneficiaire: (p.beneficiaire | tr(lang)),

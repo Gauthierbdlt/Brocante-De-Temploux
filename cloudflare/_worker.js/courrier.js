@@ -21,7 +21,7 @@ const mettreEnForme = (t) => proteger(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</
 
 /** « reglages » vient de reglages/*.yml, à la publication du site. */
 export function ouvrirCourrier(reglages) {
-  const { site, paiement } = reglages;
+  const { site } = reglages;
 
   const donneesDemande = (d, t, nombre) => {
     const ouiNon = (v) => v ? t.oui : t.non;
@@ -39,7 +39,7 @@ export function ouvrirCourrier(reglages) {
   ]);
   /** La place, puis le montant : ce que l'exposant cherche en premier. */
   const grand = (titre, valeur) => `<p style="margin:0 0 4px;font-size:15px;">${titre}</p><p style="margin:0 0 20px;font-size:${valeur.length > 16 ? 24 : 38}px;line-height:1.15;font-weight:700;color:#2b1b33;">${proteger(valeur)}</p>`;
-  const donneesPaiement = (r, qui, places, t, nombre, langue) => {
+  const donneesPaiement = (r, qui, places, t, nombre, langue, paiement) => {
     const montant = Math.round((r.prix - (r.montant_paye || 0)) * 100) / 100;
     const memes = new Set(places.map((p) => p.profondeur)).size === 1;
     const adresse = lienPaiement(site.adresse + paiement.pages[langue], {
@@ -49,7 +49,7 @@ export function ouvrirCourrier(reglages) {
     return `${paiement.essai ? `<p style="margin:0 0 20px;padding:12px 16px;background:#fff1c9;color:#4d3a08;"><strong>${t.essai}</strong></p>` : ""}${grand(t.places, places.map((p) => p.numero).join(", "))}${tableau([
       [t.longueur, `${nombre(r.longueur)} ${t.m}`], [t.profondeur, `${profondeurs(places, nombre)} ${t.m}`], [t.duree, t.jours[r.duree]],
     ])}${grand(t.montant, euros(montant, langue))}${boutonVers(adresse, t.bouton)}${tableau([
-      [t.compte, paiement.compte], [t.beneficiaire, paiement.beneficiaire], [t.communication, communication(r)], [t.numero, r.numero],
+      [t.compte, paiement.provisoire ? "À indiquer dans « Règles et prix »" : paiement.compte], [t.beneficiaire, paiement.beneficiaire], [t.communication, communication(r)], [t.numero, r.numero],
     ])}`;
   };
 
@@ -74,9 +74,9 @@ ${etape ? chemin(etape, t) : ""}
 
   /**
    * Compose un e-mail : { a, objet, message }. « modeles » contient les lignes du tableau de Baserow.
-   * Pour une demande : { demande }. Pour une réservation : { reservation, brocanteur, places }.
+   * Pour une demande : { demande }. Pour une réservation : { reservation, brocanteur, places }, avec « paiement », le compte à montrer, si elle doit payer.
    */
-  function composer(genre, modeles, { demande, reservation, brocanteur, places = [], date = "" }) {
+  function composer(genre, modeles, { demande, reservation, brocanteur, places = [], date = "", paiement = reglages.paiement }) {
     const qui = brocanteur ?? demande;
     const pourComite = genre === "nouvelle_demande";
     const langue = !pourComite && L[qui.langue] ? qui.langue : "fr", t = L[langue];
@@ -89,7 +89,7 @@ ${etape ? chemin(etape, t) : ""}
     };
     const remplir = (texte, mettre = (v) => v) => texte.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] == null ? tout : mettre(valeurs[nom]));
     const donnees = !reservation ? donneesDemande(demande, t, nombre) + (pourComite && demande.id ? boutonVers(`${site.adresse}comite.html#demandes/${demande.id}`, t.ouvrir) : "")
-      : ["paiement", "rappel"].includes(genre) ? donneesPaiement(reservation, qui, places, t, nombre, langue) : donneesReservation(reservation, qui, places, t, nombre, langue);
+      : ["paiement", "rappel"].includes(genre) ? donneesPaiement(reservation, qui, places, t, nombre, langue, paiement) : donneesReservation(reservation, qui, places, t, nombre, langue);
     const corps = dire("texte").replace(/\s*\{donnees\}\s*/g, "\n\n{donnees}\n\n").trim().split(/\n\s*\n/).map((p) => p.trim() === "{donnees}" ? donnees : `<p style="margin:0 0 16px;">${remplir(mettreEnForme(p.trim()), proteger)}</p>`).join("");
     return { a: pourComite ? site.adresse_reservation : qui.email, objet: remplir(dire("objet")).replace(/\s+/g, " ").slice(0, 200), message: habiller(corps, t, { titre: remplir(dire("titre")), photo: choisi.titre_fr?.trim() ? choisi.photo?.trim() : depart.photo, etape: depart.etape }) };
   }

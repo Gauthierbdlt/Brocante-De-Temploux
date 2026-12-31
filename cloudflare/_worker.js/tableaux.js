@@ -18,6 +18,7 @@ const unique = { ...texte, unique: true };
 const deja = (type) => ({ ...type, deja: true });
 /** Une référence que Baserow écrit lui-même, d'après les autres colonnes. */
 const formule = { ...texte, deja: true, seul: true };
+const formulePrix = { type: "number", number_decimal_places: 1, deja: true, seul: true };
 /** Une valeur calculée à la lecture : elle n'a pas de colonne. */
 const calcul = (type, calculer) => [null, { ...type, calculer }];
 
@@ -59,7 +60,9 @@ export const TABLEAUX = {
     numero: ["EMPLACEMENT", deja(texte)], circuit: ["CIRCUIT", deja(liste(CIRCUITS))], longueur: ["LONGUEUR", deja({ type: "number", number_decimal_places: 1 })], profondeur: ["PROFONDEUR", deja({ type: "number", number_decimal_places: 1 })],
     adresse: ["ADRESSE", deja(texte)], statut: ["DISPONIBILITE", deja(liste({ disponible: "Disponible", indisponible: "Pas disponible", commercial: "Commercial" }))],
     cote: ["PAIR", deja(cote)], remarques: ["REMARQUES", deja(long)], samedi: ["STATUT_RESERVATION_SAMEDI", parJour], dimanche: ["STATUT_RESERVATION_DIMANCHE", parJour],
-    carte: ["LIEN_GOOGLE_MAPS", texte], jours: calcul(liste({ tous: "Tous", deux_jours: "Deux jours seulement", samedi: "Samedi seulement" }), joursDe),
+    carte: ["LIEN_GOOGLE_MAPS", texte],
+    // Des formules de Baserow : surface × prix. Le site lit leur résultat, et ne change que les prix qu'elles contiennent (base.js, changerTarifs).
+    prix_1_jour: ["PRIX_1_JOUR", formulePrix], prix_2_jours: ["PRIX_2_JOURS", formulePrix], jours: calcul(liste({ tous: "Tous", deux_jours: "Deux jours seulement", samedi: "Samedi seulement" }), joursDe),
   },
   // Le côté de la rue se lit dans le numéro. La case PAIR est parfois oubliée : elle ne sert que si le numéro n'a pas de chiffre.
   apres: (p) => ({ ...p, cote: coteDe(p.numero) || p.cote }) },
@@ -97,6 +100,8 @@ export const TABLEAUX = {
     statut: ["Statut", liste({ a_valider: "À valider", valide: "Validé", retire: "Retiré" })], pour: ["Pour", texte], reservation: ["Ligne de la réservation", entier],
     importe_le: ["Importé le", moment], reference: ["Référence", unique],
   } },
+  // Ce que le comité écrit dans « Règles et prix » : une ligne par réglage (compte, beneficiaire, regles). Sans ce tableau, le site garde ses réglages de départ.
+  reglages: { nom: "Réglages", facultatif: true, champs: { cle: ["Réglage", unique], valeur: ["Valeur", long], change_le: ["Changé le", moment] } },
   courriers: { nom: "E-mails", champs: {
     objet: ["Objet", texte], a: ["À", texte], genre: ["Type", texte], numero: ["Numéro", texte], statut: ["Statut", { ...liste({ a_envoyer: "À envoyer", en_cours: "Envoi en cours", envoye: "Envoyé", annule: "Annulé" }), completer: true }],
     cree_le: ["Créé le", moment], message: ["Message", long],

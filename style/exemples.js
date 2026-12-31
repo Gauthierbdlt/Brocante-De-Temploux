@@ -10,14 +10,15 @@ const joindre = (...mots) => mots.filter(Boolean).join("_");
 const FORMULES = {
   demandes: (d) => ({ numero: joindre(String(d.recue_le).slice(0, 10), d.nom, d.prenom) }),
   brocanteurs: (b) => ({ ref: joindre(b.nom, b.prenom, b.email) }),
+  emplacements: ({ circuit, longueur = 0, profondeur = 0 }, t) => { const chapiteau = /chapiteau/.test(circuit), au = (n) => Math.round(longueur * profondeur * n * 10) / 10; return { prix_1_jour: au(chapiteau ? t.chapiteau_un_jour : t.un_jour), prix_2_jours: au(chapiteau ? t.chapiteau_deux_jours : t.deux_jours) }; },
 };
 
-function ouvrirMemoire() {
-  const lignes = {};
+function ouvrirMemoire(prix) {
+  const lignes = {}, tarifs = { ...prix };
   const table = (nom) => (lignes[nom] ??= []);
   let suivant = 1;
   const copie = (l) => l && structuredClone(l);
-  const calculer = (nom, l) => Object.assign(l, FORMULES[nom]?.(l));
+  const calculer = (nom, l) => Object.assign(l, FORMULES[nom]?.(l, tarifs));
   const creer = async (nom, valeurs) => {
     const ligne = calculer(nom, { ...VIDES[nom], ...copie(valeurs), id: suivant++ });
     table(nom).push(ligne);
@@ -33,6 +34,7 @@ function ouvrirMemoire() {
     }, lire: async (nom, id) => copie(table(nom).find((l) => l.id === id)) ?? null,
     trouver: async (nom, champ, valeur) => copie(table(nom).find((l) => l[champ] === valeur)) ?? null,
     creer, modifier,
+    tarifs: async () => ({ ...tarifs }), changerTarifs: async (email, motDePasse, nouveaux) => { Object.assign(tarifs, nouveaux); for (const p of table("emplacements")) calculer("emplacements", p); },
     creerPlusieurs: (nom, liste) => Promise.all(liste.map((l) => creer(nom, l))),
     enregistrer: async (nom, liste) => Promise.all(liste.map(({ id, ...l }) => modifier(nom, id, l))),
     deposer: async () => { throw new Refus(409, "Dans la version d'essai, choisissez une photo du site"); },
@@ -50,6 +52,7 @@ const VIDES = {
 
 async function remplir(base, edition, samedi) {
   const il_y_a = (n) => new Date(Date.now() - n * JOUR).toISOString(), jour = (n) => il_y_a(n).slice(0, 10);
+  await base.creer("reglages", { cle: "compte", valeur: "BE68 5390 0754 7034" }); // un compte d'exemple, qui n'existe pas
   const places = {};
   for (const [circuit, combien, longueur, profondeur] of [["A", 24, 4, 3], ["B", 30, 4, 3], ["C", 20, 5, 3], ["D", 14, 4, 2.5], ["E", 18, 5, 2], ["F", 12, 4, 3], ["G", 26, 4, 3], ["H", 8, 6, 3], ["I", 6, 4, 3], ["J", 16, 4, 2], ["M", 12, 4, 3], ["Grand chapiteau", 12, 2, 1], ["Petit chapiteau", 6, 2, 1]]) {
     for (let n = 1; n <= combien; n++) {
@@ -109,7 +112,7 @@ export function releveInvente({ reservations, brocanteurs }, edition) {
 
 /** Répond comme le serveur. « reglages » contient les prix et les coordonnées, comme sur le serveur. */
 export function ouvrirExemples(reglages, edition, samedi) {
-  const base = ouvrirMemoire(), prete = remplir(base, edition, samedi);
+  const base = ouvrirMemoire(reglages.prix), prete = remplir(base, edition, samedi);
   const router = ouvrirApplication({ base, reglages });
   return async (chemin, options) => {
     await prete;

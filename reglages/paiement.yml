@@ -1,10 +1,10 @@
 # LE PAIEMENT DES STANDS PAR VIREMENT
-# Un compte inventé, pour les essais : une banque le refuse. Mettez ici le vrai compte (IBAN, 16 caractères
-# pour la Belgique) et tout le site suit. Un compte mal recopié arrête la construction du site.
+# Le compte de la brocante s'écrit dans la page du comité, « Règles et prix ». Il remplace celui d'ici partout.
+# Un compte mal recopié ici arrête la construction du site.
 compte: BE83 0636 9246 1615
 beneficiaire: Brocante Temploux ASBL
-# true : ce compte n'est pas encore celui de la brocante, et aucune demande de paiement ni aucun rappel ne peut partir.
-# Mettez false en même temps que le bon compte.
+# true : le compte ci-dessus n'est pas celui de la brocante. Le site ne le montre nulle part et le refuse dans « Règles et prix ».
+# Sans compte écrit là-bas, aucune demande de paiement ni aucun rappel ne part.
 provisoire: true
 
 # Les textes des e-mails se changent dans Baserow, tableau « Modèles d'e-mails ».
@@ -27,6 +27,7 @@ document:
 # Les textes de la page de paiement
 page:
   sans_lien: { fr: "Ouvrez cette page avec le lien reçu de l'organisation : il contient votre référence et le montant.", en: "Open this page with the link you received from the organisers: it contains your reference and the amount.", nl: "Open deze pagina via de link van de organisatie: die bevat uw referentie en het bedrag." }
+  pas_ouvert: { fr: "Le compte à utiliser ne s'affiche pas pour l'instant. Réessayez plus tard, ou écrivez-nous :", en: "The account to pay into cannot be shown right now. Try again later, or write to us:", nl: "Het rekeningnummer kan nu niet worden getoond. Probeer het later opnieuw of schrijf ons:" }
   essai: { fr: "Page en test, avec un compte inventé. Ne payez rien.", en: "Test page, with a made-up account. Do not pay anything.", nl: "Testpagina, met een verzonnen rekening. Betaal niets." }
   scanner: { fr: "Scannez avec votre application bancaire", en: "Scan with your banking app", nl: "Scan met uw bankapp" }
   scanner_aide: { fr: "Le montant et la communication se remplissent tout seuls. Vérifiez, puis confirmez.", en: "The amount and the reference fill in by themselves. Check, then confirm.", nl: "Het bedrag en de mededeling worden vanzelf ingevuld. Controleer en bevestig." }

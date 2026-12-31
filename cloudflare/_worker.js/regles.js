@@ -73,19 +73,25 @@ export function conseilPlace(place, duree) {
 }
 /** Un seul jour hors du circuit J : possible au cas par cas, si le comité le valide. Le chapiteau a son propre prix d'un jour. */
 export const jourAValider = (places, duree) => duree !== "deux_jours" && places.some((p) => p.circuit !== "J" && !estChapiteau(p));
-/** Longueur, surface et prix de plusieurs places. « prix » vaut null si un tarif manque. */
-export function totaux(places, duree, tarifs, reduction = 0) {
+/** Le prix d'une place, tel que le tableau Emplacements le calcule. Sous chapiteau, il n'en existe pas pour le dimanche seul. */
+const prixDe = (p, duree) => duree === "deux_jours" ? p.prix_2_jours : estChapiteau(p) && duree === "dimanche" ? null : p.prix_1_jour;
+/** Longueur, surface et prix de plusieurs places. « prix » vaut null si celui d'une place manque. */
+export function totaux(places, duree, reduction = 0) {
   let longueur = 0, surface = 0, prix = 0;
   for (const p of places) {
     longueur += p.longueur ?? 0;
     surface += (p.longueur ?? 0) * (p.profondeur ?? 0);
-    const deux = duree === "deux_jours";
-    // Dans la rue : au m². Sous chapiteau : au mètre de table, sans tarif pour le dimanche seul.
-    const tarif = estChapiteau(p) ? (deux ? tarifs.chapiteau_deux_jours : duree === "samedi" ? tarifs.chapiteau_un_jour : NaN) : deux ? tarifs.deux_jours : tarifs.un_jour;
-    prix += (p.longueur ?? 0) * (estChapiteau(p) ? 1 : p.profondeur ?? 0) * Number(tarif);
+    prix += prixDe(p, duree) || NaN;
   }
   prix *= 1 - Math.min(100, Math.max(0, reduction || 0)) / 100;
   return { longueur: arrondi(longueur), surface: arrondi(surface), prix: places.length && prix > 0 ? arrondi(prix) : null };
+}
+
+/** Le prix d'une réservation d'après le tableau Emplacements, s'il n'est plus celui qui est noté. Rien dès que le paiement est demandé ou commencé. */
+export function nouveauPrix(r, places, reduction) {
+  if (r.statut !== "confirmee" || r.montant_paye > 0) return null;
+  const { prix } = totaux(places, r.duree, reduction);
+  return prix !== null && prix !== r.prix ? prix : null;
 }
 
 // ---------- Doublons ----------

@@ -6,7 +6,6 @@ eleventyExcludeFromCollections: true
 // Fabriqué à la publication à partir de reglages/*.yml. Ne changez rien ici.
 export default {{ {
   edition: (edition.samedi | annee),
-  prix: site.prix,
   site: { nom: site.nom, adresse: base, association: site.association, rue: site.rue, code_postal: site.code_postal, localite: site.localite, telephone: site.telephone, adresse_reservation: site.adresse_reservation },
   paiement: { compte: paiement.compte, beneficiaire: paiement.beneficiaire, essai: (paiement.compte | compteEssai), provisoire: paiement.provisoire, pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } }
 } | json | safe }};
