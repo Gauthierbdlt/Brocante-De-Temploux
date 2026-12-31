@@ -168,6 +168,19 @@
 .comite-jours button:hover { background: var(--doux); }
 .comite-jours [aria-pressed="true"], .comite-jours [aria-pressed="true"]:hover { background: var(--encre); color: #fff; }
 .comite-jours button:focus-visible { outline-offset: -4px; }
+.comite-emails { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 16px; }
+.comite-onglets + .aide { margin-top: 12px; }
+.comite-emails .formulaire { max-width: none; margin: 0; }
+.comite-emails .champ p { margin-top: 8px; }
+.comite-emails .champ select { margin-top: 6px; }
+.comite-emails textarea { line-height: 1.5; }
+.comite-morceaux { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.comite-morceaux .bouton.petit { min-height: 40px; padding: 4px 10px; font-size: .9375rem; font-weight: 500; }
+.comite-apercu { position: sticky; top: 0; }
+.comite section .comite-apercu h3 { margin: 0 0 8px; }
+.comite-objet { overflow-wrap: anywhere; }
+.comite-apercu .apercu-mail { height: calc(100dvh - 180px); min-height: 480px; margin: 8px 0 0; }
+@media (max-width: 1100px) { .comite-emails { grid-template-columns: minmax(0, 1fr); } .comite-apercu { position: static; } }
 .comite-valider { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--encre); font-weight: 600; }
 .comite-valider input { flex: none; width: 20px; height: 20px; min-height: 0; }
 .comite-rues { margin-top: 24px; }

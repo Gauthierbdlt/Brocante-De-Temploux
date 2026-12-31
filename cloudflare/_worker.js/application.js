@@ -2,7 +2,7 @@
 // Les adresses et les réponses sont décrites dans RESERVATIONS.md. Rien ici ne connaît Baserow ni l'hébergeur : « base » vient
 // de base.js, ou de style/exemples.js pour la page d'essai.
 import { ouvrirCourrier } from "./courrier.js";
-import { AU_COMITE } from "./modeles-courrier.js";
+import { AU_COMITE, AVEC_DONNEES, exemple, MODELES, PHOTO_VALABLE } from "./modeles-courrier.js";
 import { montantValable } from "./paiement.js";
 import { CHAMPS_PROFIL, etatsParJour, occupations, jourAValider, refusPlace, semblables, totaux } from "./regles.js";
 import { Refus } from "./refus.js";
@@ -78,8 +78,10 @@ const TABLEAUX_COMITE = {
     detail: texte(1000), inscrits: ids(200),
   },
 };
-const LISTES = ["emplacements", "brocanteurs", "demandes", "reservations", "benevoles", "taches"];
+const LISTES = ["emplacements", "brocanteurs", "demandes", "reservations", "benevoles", "taches", "modeles"];
 const NOMS = { emplacements: "Emplacement", brocanteurs: "Brocanteur", demandes: "Demande", reservations: "Réservation", benevoles: "Bénévole", taches: "Tâche" };
+const LANGUES = ["fr", "en", "nl"], PHOTO_MAX = 1_500_000;
+const MODELE = { photo: (v, nom) => { const t = texte(300)(v, nom); return PHOTO_VALABLE.test(t) ? t : refuser(nom); }, ...Object.fromEntries(LANGUES.flatMap((l) => [[`titre_${l}`, texte(150, l === "fr")], [`objet_${l}`, texte(200, l === "fr")], [`texte_${l}`, texte(6000, l === "fr")]])) };
 const lire = (regles, corps) => Object.fromEntries(Object.entries(regles).map(([nom, regle]) => [nom, regle(corps[nom], nom)]));
 const lirePresents = (regles, corps) => Object.fromEntries(Object.entries(corps).map(([nom, v]) => [nom, Object.hasOwn(regles, nom) ? regles[nom](v, nom) : refuser(nom)]));
 
@@ -145,6 +147,36 @@ export function ouvrirApplication({ base, reglages }) {
     const mail = courrier.composer(genre, await base.lister("modeles"), contexte);
     if (!mail.a) throw new Refus(409, "Cette personne n'a pas d'adresse e-mail");
     await base.creer("courriers", { ...mail, genre, numero: (contexte.reservation ?? contexte.demande).numero, statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
+  }
+
+  // ---------- Les textes des e-mails ----------
+  function lireModele(genre, corps) {
+    const valeurs = lire(MODELE, corps);
+    if (AVEC_DONNEES.includes(genre) && LANGUES.some((l) => valeurs[`texte_${l}`] && !valeurs[`texte_${l}`].includes("{donnees}"))) throw new Refus(400, "Gardez {donnees} dans le texte : sans lui, l'exposant ne voit ni le montant ni le compte");
+    return valeurs;
+  }
+  async function changerModele(genre, corps, qui) {
+    const valeurs = lireModele(genre, corps), avant = (await base.lister("modeles")).find((m) => m.cle === genre);
+    const faite = avant ? await base.modifier("modeles", avant.id, valeurs) : await base.creer("modeles", { cle: genre, quand: MODELES[genre].quand, ...valeurs });
+    if (faite.titre_fr !== valeurs.titre_fr) throw new Refus(409, "Il manque des colonnes dans « Modèles d'e-mails ». Cliquez d'abord sur « Préparer Baserow », puis « Enregistrer »");
+    await noter(`Texte de l'e-mail changé : ${MODELES[genre].titre.fr}`, qui);
+    return { maj: { modeles: [faite] } };
+  }
+  /** Un vrai e-mail, avec une personne inventée, à l'adresse demandée. Il passe par le même workflow que les autres. */
+  async function essayer(genre, corps, qui) {
+    const a = email(corps.a, "e-mail"), langue = choix(...LANGUES)(corps.langue, "langue"), contexte = exemple(genre, reglages.edition);
+    (contexte.brocanteur ?? contexte.demande).langue = langue;
+    const mail = courrier.composer(genre, [{ cle: genre, ...lireModele(genre, corps) }], contexte);
+    const { message, ...ligne } = await base.creer("courriers", { ...mail, a, objet: `[Essai] ${mail.objet}`, genre, numero: "Essai", statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
+    await noter(`E-mail d'essai : ${MODELES[genre].titre.fr}`, qui);
+    return { maj: { courriers: [ligne] } };
+  }
+  /** Une photo déjà réduite par la page, en JPEG. */
+  async function deposerPhoto(req) {
+    const photo = await req.arrayBuffer(), debut = new Uint8Array(photo);
+    if (photo.byteLength > PHOTO_MAX) throw new Refus(413, "Cette photo est trop lourde");
+    if (debut[0] !== 0xff || debut[1] !== 0xd8) throw new Refus(400, "Ce fichier n'est pas une photo");
+    return { adresse: await base.deposer(photo, "photo-e-mail.jpg") };
   }
 
   // ---------- Références ----------
@@ -443,6 +475,11 @@ export function ouvrirApplication({ base, reglages }) {
     if (appel === "POST courriers" && /^\d{1,12}$/.test(numero ?? "") && action === "renvoyer") {
       const { message, ...c } = trouvee(await base.modifier("courriers", Number(numero), { statut: "a_envoyer" }), "courriers");
       return repondre({ maj: { courriers: [c] } });
+    }
+    if (appel === "POST photos" && !numero) return repondre(await deposerPhoto(req), 201);
+    if (quoi === "modeles" && Object.hasOwn(MODELES, numero ?? "")) {
+      if (req.method === "PATCH" && !action) return repondre(await changerModele(numero, await lireCorps(req), qui));
+      if (req.method === "POST" && action === "essai") return repondre(await essayer(numero, await lireCorps(req), qui));
     }
     if (!Object.hasOwn(TABLEAUX_COMITE, quoi)) throw new Refus(404, "Adresse inconnue");
     if (!numero && req.method === "POST") return repondre(await creer(quoi, await lireCorps(req), qui), 201);
