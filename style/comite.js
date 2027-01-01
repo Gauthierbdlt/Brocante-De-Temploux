@@ -1,5 +1,5 @@
 // Page comite.html : la connexion, le menu et les données. Chaque partie de la page a son fichier :
-// comite-suivi (le tableau), comite-tiroir et comite-fiche (le panneau de droite), comite-demandes, comite-reservations, comite-places (le plan), comite-place (une place), comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles, comite-regles, comite-commande (la recherche et le clavier).
+// comite-suivi (le tableau), comite-colonnes (les colonnes), comite-glisser, comite-tiroir et comite-fiche (le panneau de droite), comite-demandes, comite-reservations, comite-places (le plan), comite-place (une place), comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles, comite-regles, comite-commande (la recherche et le clavier).
 // Les règles (états, priorités, prix, doublons) sont dans regles.js, le même fichier que sur le serveur.
 import { ouvrirBenevoles } from "./comite-benevoles.js";
 import { ouvrirBrocanteurs } from "./comite-brocanteurs.js";
@@ -160,10 +160,10 @@ function afficher() {
   for (const e of $$(".ouverte", contenu)) e.classList.remove("ouverte");
   // Dans la page : la ligne ouverte, et en bleu les places de la personne ou la place ouverte.
   const places = !fiche ? [] : nom === "emplacements" ? [Number(id)] : nom === "reservations" ? c.trouver(nom, Number(id))?.emplacements ?? [] : [];
-  const dessines = fiche ? [$(`tr[data-fiche="${nom}/${id}"]`, suivi), ...(vue === "emplacements" ? places.map((n) => $(`.comite-stand[href="#emplacements/${n}"]`, page(vue))) : [])].filter(Boolean) : [];
+  const dessines = fiche ? [$(`[data-fiche="${nom}/${id}"]`, suivi), ...(vue === "emplacements" ? places.map((n) => $(`.comite-stand[href="#emplacements/${n}"]`, page(vue))) : [])].filter(Boolean) : [];
   for (const e of dessines) e.classList.add("ouverte");
   if (derniere !== `${nom}/${id}`) dessines.at(-1)?.scrollIntoView({ block: "nearest" });
-  if (!fiche && ouverte && derniere) $(vue === "emplacements" ? `.comite-stand[href="#${derniere}"]` : `tr[data-fiche="${derniere}"] .qui a`, page(vue))?.focus({ preventScroll: true });
+  if (!fiche && ouverte && derniere) $(vue === "emplacements" ? `.comite-stand[href="#${derniere}"]` : `[data-fiche="${derniere}"] .qui a`, page(vue))?.focus({ preventScroll: true });
   derniere = fiche ? `${nom}/${id}` : "";
   if (vue === "suivi" && avant !== vue) { suivi.scrollTop = hauteur[0]; scrollTo(0, hauteur[1]); }
 }
@@ -174,7 +174,7 @@ setInterval(async () => {
   try {
     donnees.courriers = await serveur.liste("courriers");
     version++;
-    if (vue === "suivi" && !$("dialog[open]") && !noteEnAttente() && !document.activeElement?.matches("input, textarea, select, .comite-suivi *, [data-tiroir] *")) afficher();
+    if (vue === "suivi" && !$("dialog[open]") && !noteEnAttente() && !document.activeElement?.matches("input, textarea, select, .comite-suivi *, .comite-colonnes *, [data-tiroir] *")) afficher();
   } catch { /* la prochaine action dira ce qui ne va pas */ }
 }, 6e4);
 
@@ -299,6 +299,7 @@ const demandes = ouvrirDemandes(c), reservations = ouvrirReservations(c);
 vues = {
   suivi: ouvrirSuivi(c, page("suivi"), {
     manqueBenevoles: () => equipe.manque(), montrer: (liste, onglet) => { vues[liste].montrer(onglet); c.aller(liste); },
+    demanderPaiement: (r) => reservations.demanderPaiement(r),
     exports: { demandes: (...q) => demandes.exporter(...q), reservations: (...q) => reservations.exporter(...q), communication: (r) => r ? `${communication(r)} ${communication(r).replace(/\D/g, "")}` : "" },
   }),
   emplacements: ouvrirPlaces(c, page("emplacements")),

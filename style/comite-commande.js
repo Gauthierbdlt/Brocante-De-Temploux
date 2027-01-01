@@ -90,10 +90,10 @@ export function ouvrirCommande(c, { pages, actions, texteDe }) {
   // ---------- Les touches ----------
   /** ↓ et ↑ dans le suivi : la ligne voisine, ou la première. */
   function ligneVoisine(pas) {
-    const noms = $$(".comite-suivi .qui a"), ici = noms.indexOf(document.activeElement);
+    const noms = $$("[data-fiche] .qui a"), ici = noms.indexOf(document.activeElement);
     const suivant = ici < 0 ? noms[0] : noms[ici + pas];
     suivant?.focus();
-    suivant?.closest("tr").scrollIntoView({ block: "nearest" });
+    suivant?.closest("[data-fiche]").scrollIntoView({ block: "nearest" });
     return Boolean(suivant);
   }
   addEventListener("keydown", (e) => {
@@ -109,7 +109,7 @@ export function ouvrirCommande(c, { pages, actions, texteDe }) {
       return;
     }
     // Une page qui défile garde ses flèches, sauf si l'on est déjà dans le tableau ou que rien n'est choisi.
-    if (["ArrowDown", "ArrowUp"].includes(e.key) && !$('[data-page="suivi"]').hidden && (cible === document.body || cible.matches(".comite-suivi .qui a")) && ligneVoisine(e.key === "ArrowDown" ? 1 : -1)) e.preventDefault();
+    if (["ArrowDown", "ArrowUp"].includes(e.key) && !$('[data-page="suivi"]').hidden && (cible === document.body || cible.matches("[data-fiche] .qui a")) && ligneVoisine(e.key === "ArrowDown" ? 1 : -1)) e.preventDefault();
   });
   return { demander, aider };
 }

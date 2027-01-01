@@ -1,6 +1,7 @@
 // Page comite.html : toutes les places, rue par rue, avec leur couleur et ce qu'il reste dans chaque rue. La fiche d'une place est dans comite-place.js.
 import { $, bouton, choisirJour, COTES, el, metres, parNumero, pluriel, rue, simple, titreCircuit } from "./comite-outils.js";
-import { COULEURS, couleurDe, modifierPlace } from "./comite-place.js";
+import { depot, glissable } from "./comite-glisser.js";
+import { attendent, COULEURS, couleurDe, donnerPlace, modifierPlace, souhait } from "./comite-place.js";
 import { etatDe, JOURS as SAMEDI_DIMANCHE } from "./regles.js";
 import { CIRCUITS, choix } from "./tableaux.js";
 
@@ -12,14 +13,14 @@ export function ouvrirPlaces(c, page) {
   let etat = "", jour = "samedi", circuit = "", visibles = PAR_PAGE, montrees = 0;
   const cherche = el("input", { type: "search", placeholder: "Chercher une place, un nom…", "aria-label": "Chercher une place" });
   const compteurs = el("div", { className: "comite-onglets", role: "group", "aria-label": "Couleur des places" }), capacites = el("div", { className: "comite-capacites", role: "group", "aria-label": "Places libres par rue" });
-  const choixJour = el("div"), rues = el("div", { className: "comite-rues" }), rien = el("p", { className: "vide" });
+  const choixJour = el("div"), rues = el("div", { className: "comite-rues" }), aPlacer = el("div", { className: "comite-aplacer" }), rien = el("p", { className: "vide" });
   const suite = bouton("Voir les rues suivantes", () => { visibles = montrees + PAR_PAGE; c.afficher(); }, "clair");
   page.append(
     el("div", { className: "comite-barre" }, el("h2", {}, "Plan des places"), el("p", { className: "boutons" }, bouton("Ajouter", () => modifierPlace(c, null, circuit || "A"), "clair"), bouton("Exporter vers Excel", (b) => exporter(b), "clair"), bouton("Imprimer", () => { visibles = Infinity; c.afficher(); print(); }, "clair"))),
     el("p", { className: "comite-intro" }, "Choisissez une rue, puis cliquez sur une place : sa fiche dit qui l'occupe, ou permet de la donner à quelqu'un."),
     choixJour, capacites, el("div", { className: "comite-choix" }, el("label", { className: "comite-cherche" }, cherche)), compteurs,
     el("details", { className: "comite-plus" }, el("summary", {}, "Voir le plan du village"), $("[data-plan]").content.cloneNode(true)),
-    rues, rien, suite);
+    aPlacer, rues, rien, suite);
   const relancer = () => { visibles = PAR_PAGE; c.afficher(); };
   const choisirRue = (n) => { circuit = circuit === n ? "" : n; relancer(); };
   cherche.addEventListener("input", relancer);
@@ -33,7 +34,27 @@ export function ouvrirPlaces(c, page) {
     return lignes().filter(({ p, e }) => (!circuit || p.circuit === circuit) && mots.every((m) => simple([p.numero, p.adresse, p.remarques, ...e.par.map(nomDe)].join(" ")).includes(m))).sort((a, b) => rangDe(a.p) - rangDe(b.p) || parNumero(a.p, b.p));
   }
   /** Une place dans la rue : son numéro, sa taille, son état et qui l'occupe. */
-  const dessiner = ({ p, e, cle }) => el("a", { href: `#emplacements/${p.id}`, className: `comite-stand ton-${cle}` }, el("strong", {}, p.numero), el("small", {}, `${metres(p.longueur)} × ${metres(p.profondeur)}${p.jours && p.jours !== "tous" ? `, ${JOURS[p.jours].toLowerCase()}` : ""}`),
+  function dessiner(l) {
+    const { p, e, cle } = l, a = stand(l), r = e.par[0];
+    if (cle === "libre") return depot(a, (chose) => Boolean(chose.personne), ({ personne: x, place }) => donnerPlace(c, x, p, place));
+    return e.par.length === 1 ? glissable(a, { nom: nomDe(r), personne: { r, fiche: `reservations/${r.id}` }, place: p.id }) : a;
+  }
+  const nomCherche = el("input", { type: "search", placeholder: "Chercher un nom à placer…", "aria-label": "Chercher une personne à placer", oninput: () => dessinerNoms() });
+  const phrase = el("p"), noms = el("ul");
+  aPlacer.append(phrase, nomCherche, noms);
+  /** Les personnes à placer, à glisser sur une place libre. Celles qui demandent la rue choisie passent devant. */
+  function dessinerAPlacer() {
+    const gens = attendent(c, { circuit });
+    aPlacer.hidden = !gens.length;
+    nomCherche.hidden = gens.length <= 10;
+    phrase.replaceChildren(el("strong", {}, `${pluriel(gens.length, "personne")} à placer.`), " Glissez un nom sur une place libre. Glissez une place occupée vers une place libre pour déplacer quelqu'un.");
+    dessinerNoms(gens);
+  }
+  function dessinerNoms(tous = attendent(c, { circuit })) {
+    const gens = nomCherche.hidden ? tous : tous.filter((x) => simple(x.nom).includes(simple(nomCherche.value).trim()));
+    noms.replaceChildren(...gens.slice(0, 30).map((x) => el("li", {}, glissable(el("a", { href: `#${x.fiche}` }, x.nom, el("small", {}, souhait(x))), { nom: x.nom, personne: x }))), ...(gens.length > 30 ? [el("li", { className: "aide" }, `et ${gens.length - 30} autres`)] : gens.length ? [] : [el("li", { className: "aide" }, "Personne à ce nom.")]));
+  }
+  const stand = ({ p, e, cle }) => el("a", { href: `#emplacements/${p.id}`, className: `comite-stand ton-${cle}` }, el("strong", {}, p.numero), el("small", {}, `${metres(p.longueur)} × ${metres(p.profondeur)}${p.jours && p.jours !== "tous" ? `, ${JOURS[p.jours].toLowerCase()}` : ""}`),
     el("span", {}, e.par.length ? e.par.map(nomDe).join(", ") : e.titre), e.par.length > 0 && el("small", {}, e.titre));
   function afficher() {
     choixJour.replaceChildren(choisirJour(SAMEDI_DIMANCHE, jour, (j) => { jour = j; c.afficher(); }));
@@ -44,6 +65,7 @@ export function ouvrirPlaces(c, page) {
       return b;
     }));
     dessinerCapacites();
+    dessinerAPlacer();
     // Une rue entière à la fois, jusqu'à en avoir assez à l'écran.
     const parRue = new Map(), dessins = [];
     for (const l of liste) parRue.set(l.p.circuit, [...(parRue.get(l.p.circuit) ?? []), l]);
