@@ -15,6 +15,7 @@
 .carte-soucis li { padding: 10px 14px; background: #fff1c9; color: #4d3a08; }
 .carte-soucis:empty { display: none; }
 
+.carte-cadre { scroll-margin-top: 90px; }
 .carte-cadre .admin-carte { position: relative; border-radius: var(--rond); background: #eaf3df; overflow: hidden; }
 .carte-cadre svg { display: block; width: 100%; height: auto; max-height: 74vh; cursor: grab; touch-action: none; user-select: none; }
 .carte-cadre svg.pose { cursor: crosshair; }
@@ -29,6 +30,8 @@
 .carte-cadre .place text { fill: #fff; font: 700 1.7px Texte, sans-serif; text-anchor: middle; }
 .carte-cadre .pointe { pointer-events: none; }
 .carte-cadre .pointe circle { r: calc(var(--m) * 6); fill: #fff; stroke: var(--encre); stroke-width: calc(var(--m) * 3); }
+.carte-cadre .cote-impair circle { stroke: #a51f15; }
+.carte-cadre .cote-pair circle { stroke: #1d5fb8; }
 .carte-cadre .pointe.choisie circle { fill: var(--encre); }
 .carte-cadre .pointe text { fill: var(--encre); stroke: #fff; stroke-width: calc(var(--m) * 4); paint-order: stroke; font: 750 calc(var(--m) * 14) Texte, sans-serif; text-anchor: middle; }
 

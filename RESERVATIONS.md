@@ -87,9 +87,9 @@ L'état se calcule d'après les réservations, pour chaque jour : une place peut
 
 ### Donner une adresse aux places
 
-« Plan des places », puis « Adresses sur la carte ». Pour chaque zone : cliquez du côté pair de la rue, puis pointez les places demandées, une toutes les 50. Chaque point s'enregistre, vous pouvez continuer un autre jour. Les places entre deux points se placent avec leur colonne LONGUEUR : s'il reste de l'espace (garages, passages), il est réparti entre elles. Si une place est mal placée, écrivez son numéro, cliquez sur « Pointer » et montrez-la.
+« Plan des places », puis « Adresses sur la carte ». Pour chaque zone : cliquez du côté pair de la rue, puis pointez les places demandées : la première, une toutes les 50 et la dernière, de chaque côté. Les deux côtés se calculent séparément, leurs numéros ne sont pas face à face. Chaque point s'enregistre, vous pouvez continuer un autre jour. Les places entre deux points se placent avec leur colonne LONGUEUR : s'il reste de l'espace (garages, passages), il est réparti entre elles. Si une place est mal placée, écrivez son numéro, cliquez sur « Pointer » et montrez-la.
 
-L'adresse est celle de la maison la plus proche dans la rue. Plus loin que 70 mètres, seulement la rue. « Écrire dans Baserow » remplit ADRESSE et LIEN_GOOGLE_MAPS, qui donne le point exact. Une adresse déjà écrite ne change que si vous cochez « Remplacer ».
+L'adresse est celle de la maison la plus proche dans la rue. Plus loin que 70 mètres, seulement la rue. « Écrire dans Baserow » remplit ADRESSE et LIEN_GOOGLE_MAPS, qui donne le point exact. Si vous changez un point, les adresses écrites par cette page se corrigent au clic suivant. Une adresse écrite à la main ne change que si vous cochez « Remplacer ».
 
 ### Changer le texte des e-mails
 

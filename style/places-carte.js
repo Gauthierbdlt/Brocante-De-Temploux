@@ -40,18 +40,24 @@ export function mesurerRue(trace) {
   };
 }
 
-/** Les places à pointer : la première, une toutes les 50, la dernière, et les bouts de l'autre côté s'ils sont plus loin. */
-export function aPointer(places) {
-  const rangees = [...places].sort(parNumero), cotes = ["impair", "pair"].map((c) => rangees.filter((p) => coteDe(p.numero) === c)).filter((l) => l.length);
-  if (!cotes.length) return [];
-  const choisies = [], garder = (p) => { if (p && !choisies.includes(p)) choisies.push(p); };
-  const debuts = cotes.map((l) => l[0]).sort(parNumero), fins = cotes.map((l) => l.at(-1)).sort(parNumero), [premier, dernier] = [nombre(debuts[0].numero), nombre(fins.at(-1).numero)];
-  garder(debuts[0]);
-  if (debuts[1] && nombre(debuts[1].numero) - premier > 6) garder(debuts[1]);
-  for (let n = 50; n < dernier - 12; n += 50) garder(rangees.find((p) => nombre(p.numero) >= n));
-  if (fins[1] && dernier - nombre(fins[0].numero) > 6) garder(fins[0]);
-  garder(fins.at(-1));
-  return choisies.sort(parNumero);
+/**
+ * Les places à pointer : de chaque côté, la première, une toutes les 50, la dernière. Les deux côtés sont séparés, leurs numéros ne sont pas face à face.
+ * « deja » : les numéros déjà pointés. Un point proche remplace celui qu'on aurait demandé.
+ */
+export function aPointer(places, deja = []) {
+  const rangees = [...places].sort(parNumero), choisies = [];
+  for (const cote of ["impair", "pair"]) {
+    const siennes = rangees.filter((p) => coteDe(p.numero) === cote), sesPoints = siennes.filter((p) => deja.includes(p.numero));
+    if (!siennes.length) continue;
+    const premiere = siennes[0], derniere = siennes.at(-1), siens = [premiere];
+    for (let n = 50; n < nombre(derniere.numero) - 12; n += 50) {
+      const p = siennes.find((x) => nombre(x.numero) >= n);
+      if (nombre(p.numero) - nombre(premiere.numero) > 12 && !sesPoints.some((x) => Math.abs(nombre(x.numero) - nombre(p.numero)) <= 12 && x !== derniere)) siens.push(p);
+    }
+    siens.push(derniere);
+    choisies.push(...siens);
+  }
+  return [...new Set(choisies)].sort(parNumero);
 }
 
 /** L'adresse d'un point : la maison la plus proche dans la rue où il se trouve, de préférence du même côté. */
@@ -68,30 +74,22 @@ function adresseDe(milieu, point, fond, maisons) {
 
 /**
  * Place toute une zone. « reperes » : { A001: [x, y] }, les places pointées. « pair » : 1 ou -1, le côté pair de la rue (trouver().cote).
- * Un repère sert à son côté, et aussi à l'autre côté s'il n'a rien de pointé tout près.
+ * Chaque côté se calcule seul, avec ses propres repères et ses propres largeurs : il lui en faut deux.
  * Répond { positions: [{ id, numero, cote, x, y, angle, largeur, adresse }], soucis: ["…"] }.
  */
 export function placer({ places, trace, reperes, pair, fond, maisons }) {
   const rue = mesurerRue(trace), rangees = [...places].sort(parNumero), soucis = new Set(), positions = [];
   const poses = Object.entries(reperes).filter(([n]) => rangees.some((p) => p.numero === n)).map(([numero, p]) => ({ numero, n: nombre(numero), cote: coteDe(numero), s: rue.trouver(p).s })).sort((a, b) => parNumero(a, b));
-  if (poses.length < 2 || !pair) return { positions, soucis: [] };
-  const sens = Math.sign(poses.at(-1).s - poses[0].s) || 1;
-  for (let i = 1; i < poses.length; i++) if ((poses[i].s - poses[i - 1].s) * sens < -8) soucis.add(`${poses[i].numero} est pointée avant ${poses[i - 1].numero} dans la rue. Vérifiez ces deux points.`);
+  if (!poses.length || !pair) return { positions, soucis: [] };
   for (const cote of ["impair", "pair"]) {
     const siennes = rangees.filter((p) => coteDe(p.numero) === cote);
     if (!siennes.length) continue;
     let somme = 0;
     const milieux = siennes.map((p) => { const m = somme + (p.longueur || 0) / 2; somme += p.longueur || 0; return m; });
-    const sesPoses = poses.filter((r) => r.cote === cote), attaches = new Map();
-    for (const r of poses) {
-      if (r.cote !== cote && sesPoses.some((x) => Math.abs(x.n - r.n) < 20)) continue;
-      // En face : la place dont le numéro est le plus proche. Aux bouts, le repère de l'autre côté ne compte que s'il y a vraiment une place en face.
-      let rang = siennes.findIndex((p) => p.numero === r.numero);
-      if (rang < 0) { rang = siennes.reduce((m, p, i) => Math.abs(nombre(p.numero) - r.n) < Math.abs(nombre(siennes[m].numero) - r.n) ? i : m, 0); if (Math.abs(nombre(siennes[rang].numero) - r.n) > 6) continue; }
-      if (!attaches.has(rang)) attaches.set(rang, { rang, c: milieux[rang], s: r.s, numero: siennes[rang].numero });
-    }
-    const A = [...attaches.values()].sort((a, b) => a.rang - b.rang);
-    if (!A.length) { soucis.add(`Pointez une place du côté ${cote}.`); continue; }
+    const A = poses.filter((r) => r.cote === cote).map((r) => { const rang = siennes.findIndex((p) => p.numero === r.numero); return { rang, c: milieux[rang], s: r.s, numero: r.numero }; }).sort((a, b) => a.rang - b.rang);
+    if (A.length < Math.min(2, siennes.length)) { soucis.add(A.length ? `Côté ${cote} : pointez encore une place, il en faut deux pour calculer les autres.` : `Côté ${cote} : pointez la première et la dernière place.`); continue; }
+    const sens = Math.sign(A.at(-1).s - A[0].s) || 1;
+    for (let i = 1; i < A.length; i++) if ((A[i].s - A[i - 1].s) * sens < -8) soucis.add(`${A[i].numero} est pointée avant ${A[i - 1].numero} dans la rue. Vérifiez ces deux points.`);
     for (let i = 1; i < A.length; i++) {
       const places = A[i].c - A[i - 1].c, metres = Math.abs(A[i].s - A[i - 1].s);
       if (places > 15 && (places > metres * 1.25 || places < metres * 0.5)) soucis.add(`De ${A[i - 1].numero} à ${A[i].numero} : les places font ${Math.round(places)} m et la rue ${Math.round(metres)} m. Un point est peut-être mal mis.`);

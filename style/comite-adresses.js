@@ -19,11 +19,11 @@ export function ouvrirAdresses(c, page) {
     const p = lesPlaces().find((x) => x.numero.toLowerCase() === autre.value.trim().toLowerCase());
     autre.setCustomValidity(p ? "" : `Cette place n'existe pas dans ${titreCircuit(zone)}.`);
     if (!autre.reportValidity()) return;
-    autre.value = ""; actif = p.numero; dessiner();
+    autre.value = ""; actif = p.numero; dessiner(); cadre.scrollIntoView({ block: "nearest" });
   } }, autre, el("button", { type: "submit", className: "bouton petit clair" }, "Pointer"));
   autre.addEventListener("input", () => autre.setCustomValidity(""));
   page.append(el("div", { className: "comite-barre" }, el("h2", {}, "Adresses sur la carte"), el("p", { className: "boutons" }, bouton("Revenir au plan des places", () => c.aller("emplacements"), "clair"))),
-    el("p", { className: "comite-intro" }, "Pointez une place sur cinquante. La page calcule où sont les autres avec leur largeur, et trouve la maison la plus proche."),
+    el("p", { className: "comite-intro" }, "Pointez une place sur cinquante, de chaque côté de la rue. Chaque côté se calcule seul : la page place les autres avec leur largeur, et trouve la maison la plus proche."),
     choixZone, consigne, el("div", { className: "carte-places" }, el("div", { className: "carte-panneau" }, points, ajouter, soucis, etat), cadre), resultat);
 
   const lesPlaces = (z = zone) => c.donnees.emplacements.filter((p) => p.circuit === z);
@@ -31,7 +31,7 @@ export function ouvrirAdresses(c, page) {
   /** Les places à pointer, et celles que le comité a ajoutées. */
   function demandees(z = zone) {
     if (!estRue(z)) return [];
-    const liste = aPointer(lesPlaces(z)).map((p) => p.numero);
+    const liste = aPointer(lesPlaces(z), Object.keys(pointee(z).reperes)).map((p) => p.numero);
     return [...new Set([...liste, ...Object.keys(pointee(z).reperes)])].map((numero) => ({ numero })).sort(parNumero).map((p) => p.numero);
   }
   const ENSEMBLE = "tout", COTE = "pair"; // le point d'un chapiteau, le point du côté pair
@@ -56,11 +56,25 @@ export function ouvrirAdresses(c, page) {
     if (actif === COTE) p.pair = ici; else p.reperes[actif] = ici;
     avancer(); garder(); dessiner();
   }
-  function calculer() {
-    const p = pointee(), places = lesPlaces();
-    if (!estRue(zone)) return p.reperes[ENSEMBLE] ? placerEnsemble({ places, point: p.reperes[ENSEMBLE], nom: zone, fond, maisons }) : { positions: [], soucis: [] };
-    const trace = fond.circuits[zone].trace;
+  function refaire(z) {
+    const p = pointee(z), places = lesPlaces(z);
+    if (!estRue(z)) return p.reperes[ENSEMBLE] ? placerEnsemble({ places, point: p.reperes[ENSEMBLE], nom: z, fond, maisons }) : { positions: [], soucis: [] };
+    const trace = fond.circuits[z].trace;
     return placer({ places, trace, reperes: p.reperes, pair: p.pair && mesurerRue(trace).trouver(p.pair).cote, fond, maisons });
+  }
+  const gardes = {}; // le dernier calcul de chaque zone, tant que ses points et les places ne changent pas
+  function calculer(z = zone) {
+    const cle = `${c.version} ${JSON.stringify(pointee(z))}`;
+    if (gardes[z]?.cle !== cle) gardes[z] = { cle, calcul: refaire(z) };
+    return gardes[z].calcul;
+  }
+  /** Une adresse écrite par cette page : elle a le lien que seule cette page écrit. Les autres ne changent jamais sans la case « Remplacer ». */
+  const ecriteIci = (p) => Boolean(p.adresse) && /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=-?\d+\.\d+,-?\d+\.\d+$/.test(p.carte ?? "");
+  const differe = (p, q) => p.adresse !== q.adresse || p.carte !== lienCarte(q);
+  /** Les places dont l'adresse vient d'un calcul périmé : « pretes » à réécrire, ou « sans » nouvelle position, parce qu'il manque des points. */
+  function perimees(z) {
+    const par = new Map(calculer(z).positions.map((q) => [q.id, q])), ici = lesPlaces(z).filter(ecriteIci);
+    return { pretes: ici.filter((p) => par.has(p.id) && differe(p, par.get(p.id))).length, sans: ici.filter((p) => !par.has(p.id)) };
   }
   const lienCarte = (p) => { const [lat, lon] = versTerre([p.x, p.y], fond.origine, 6); return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`; };
 
@@ -72,7 +86,7 @@ export function ouvrirAdresses(c, page) {
       g.append(svg("title", {}, `${q.numero} : ${q.adresse}`), svg("rect", { x: -q.largeur / 2, y: -2, width: q.largeur, height: 4 }), svg("text", { y: 0.6 }, q.numero));
       calque.push(g);
     }
-    const point = (nom, [x, y], texte) => { const g = svg("g", { class: `pointe${actif === nom ? " choisie" : ""}`, transform: `translate(${x} ${y})` }); g.append(svg("circle", {}), svg("text", { dy: "-.9em" }, texte)); calque.push(g); };
+    const point = (nom, [x, y], texte) => { const g = svg("g", { class: `pointe cote-${nom === COTE ? COTE : coteDe(nom)}${actif === nom ? " choisie" : ""}`, transform: `translate(${x} ${y})` }); g.append(svg("circle", {}), svg("text", { dy: "-.9em" }, texte)); calque.push(g); };
     if (p.pair) point(COTE, p.pair, "pair");
     for (const [n, xy] of Object.entries(p.reperes)) point(n, xy, n === ENSEMBLE ? zone : n);
     carte.dessiner({ traces: estRue(zone) ? [{ id: zone, d: fond.circuits[zone].trace, couleur: 2 }] : [], calque, pose: Boolean(actif) });
@@ -80,7 +94,7 @@ export function ouvrirAdresses(c, page) {
   function dessinerResultat({ positions }) {
     const trouvees = new Map(c.donnees.emplacements.map((p) => [p.id, p]));
     const lignes = positions.map((q) => ({ q, p: trouvees.get(q.id), lien: lienCarte(q) })).filter((l) => l.p).sort((a, b) => parNumero(a.p, b.p));
-    const nouvelles = lignes.filter((l) => !l.p.adresse), changees = lignes.filter((l) => l.p.adresse && (l.p.adresse !== l.q.adresse || l.p.carte !== l.lien)), aEcrire = remplacer ? [...nouvelles, ...changees] : nouvelles;
+    const nouvelles = lignes.filter((l) => !l.p.adresse), corrigees = lignes.filter((l) => ecriteIci(l.p) && differe(l.p, l.q)), changees = lignes.filter((l) => l.p.adresse && !ecriteIci(l.p) && differe(l.p, l.q)), aEcrire = [...nouvelles, ...corrigees, ...(remplacer ? changees : [])];
     if (!positions.length) return resultat.replaceChildren();
     const coche = el("input", { type: "checkbox", checked: remplacer, onchange: (e) => { remplacer = e.target.checked; dessiner(); } });
     const ecrire = bouton(aEcrire.length ? `Écrire ${pluriel(aEcrire.length, "adresse")} dans Baserow` : "Rien à écrire", (b) => c.agir(b, async () => {
@@ -88,13 +102,13 @@ export function ouvrirAdresses(c, page) {
       remplacer = false;
     }, `${pluriel(aEcrire.length, "adresse écrite", "adresses écrites")}.`), "");
     ecrire.disabled = !aEcrire.length;
-    const montrees = lignes.map((l) => el("tr", { className: l.p.adresse && !remplacer ? "gardee" : "" }, el("td", {}, l.p.numero), el("td", {}, l.p.adresse || "Vide"), el("td", {}, l.q.adresse), el("td", {}, el("a", { href: l.lien, target: "_blank", rel: "noopener" }, "Voir"))));
+    const montrees = lignes.map((l) => el("tr", { className: changees.includes(l) && !remplacer ? "gardee" : "" }, el("td", {}, l.p.numero), el("td", {}, l.p.adresse || "Vide"), el("td", {}, l.q.adresse), el("td", {}, el("a", { href: l.lien, target: "_blank", rel: "noopener" }, "Voir"))));
     const table = tableau(["Place", "Dans Baserow", "Calculée", "Google Maps"], []);
     table.tBodies[0].append(...montrees);
     resultat.replaceChildren(...[
       el("h3", {}, `${titreCircuit(zone)} : ${pluriel(lignes.length, "place placée", "places placées")}`),
-      el("p", {}, `${pluriel(nouvelles.length, "place")} sans adresse${changees.length ? `, ${changees.length} avec une autre adresse ou un autre lien` : ""}. Rien ne change dans Baserow avant votre clic.`),
-      changees.length && el("label", { className: "comite-radio" }, coche, el("span", {}, `Remplacer aussi ${pluriel(changees.length, "adresse déjà écrite", "adresses déjà écrites")}`)),
+      el("p", {}, `${pluriel(nouvelles.length, "place")} sans adresse${corrigees.length ? `, ${corrigees.length} à corriger, écrites par cette page avec un calcul d'avant` : ""}${changees.length ? `, ${changees.length} avec une adresse écrite à la main` : ""}. Rien ne change dans Baserow avant votre clic.`),
+      changees.length && el("label", { className: "comite-radio" }, coche, el("span", {}, `Remplacer aussi ${pluriel(changees.length, "adresse écrite à la main", "adresses écrites à la main")}`)),
       el("p", { className: "boutons" }, ecrire), el("details", { className: "comite-plus" }, el("summary", {}, "Voir toutes les adresses"), table)].filter(Boolean));
   }
   function dessiner() {
@@ -107,13 +121,14 @@ export function ouvrirAdresses(c, page) {
     consigne.textContent = !combien ? "Cette zone n'a pas de place." : !actif ? "Tous les points sont posés. Regardez les places sur la carte, puis descendez pour les adresses."
       : actif === COTE ? "Cliquez sur la carte, du côté PAIR de la rue." : actif === ENSEMBLE ? `Cliquez sur la carte, au milieu du ${zone.toLowerCase()}.` : `Cliquez sur la carte, là où se trouve la place ${actif}, côté ${coteDe(actif)}.`;
     points.replaceChildren(...liste.map((e) => {
-      const b = el("button", { type: "button", className: faite(e) ? "posee" : "", onclick: () => { actif = e; dessiner(); } }, nomEtape(e), el("small", {}, faite(e) ? "posé" : "à poser"));
+      const b = el("button", { type: "button", className: faite(e) ? "posee" : "", onclick: () => { actif = e; dessiner(); cadre.scrollIntoView({ block: "nearest" }); } }, nomEtape(e), el("small", {}, faite(e) ? "posé" : "à poser"));
       b.setAttribute("aria-pressed", String(e === actif));
       const ajoutee = estRue(zone) && e !== COTE && faite(e) && !aPointer(lesPlaces()).some((p) => p.numero === e);
       return ajoutee ? el("span", {}, b, el("button", { type: "button", className: "lien-efface", onclick: () => { delete pointee().reperes[e]; avancer(); garder(); dessiner(); } }, `Retirer ${e}`)) : b;
     }));
     ajouter.hidden = !estRue(zone);
-    soucis.replaceChildren(...calcul.soucis.map((t) => el("li", {}, t)));
+    const etats = ZONES.map((z) => ({ z, ...perimees(z) })), aRefaire = etats.filter((e) => e.pretes || e.sans.length).map((e) => e.z), { sans } = etats.find((e) => e.z === zone);
+    soucis.replaceChildren(...[...calcul.soucis, sans.length && `${pluriel(sans.length, "adresse")} de cette zone ${sans.length > 1 ? "viennent" : "vient"} d'un calcul d'avant. Posez les points qui manquent pour ${sans.length > 1 ? "les" : "la"} corriger.`, aRefaire.length && `Adresses à corriger dans Baserow, zone par zone : ${aRefaire.join(", ")}.`].filter(Boolean).map((t) => el("li", {}, t)));
     dessinerCarte(calcul);
     dessinerResultat(calcul);
     if (ouverte) { const d = resultat.querySelector("details"); if (d) d.open = true; }
