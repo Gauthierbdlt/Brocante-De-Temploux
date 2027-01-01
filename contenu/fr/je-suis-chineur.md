@@ -5,6 +5,9 @@ menu: Préparer ma visite
 intro: "Pour chiner, flâner ou passer la journée en famille : tout pour profiter de Temploux sans tourner en rond."
 description: "Le guide du visiteur à la Brocante de Temploux. Horaires, entrée gratuite, parkings, bus, conseils pour chiner, repas et plan des lieux utiles."
 imprimer: true
+# Le guide en PDF, composé avec LaTeX à partir de cette page (dossier guides-latex).
+guide_pdf: guide-du-promeneur.pdf
+guide_photo: photos/3.jpg
 programme: true
 blocs_avant: [essentiel, journee]
 # Le programme vient de reglages/horaires.yml, comme sur la page Programme. Ici, en version courte.

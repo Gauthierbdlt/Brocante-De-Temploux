@@ -5,6 +5,9 @@ menu: Plan my visit
 intro: "To hunt for bargains, stroll or spend the day with your family: everything to enjoy Temploux without going in circles."
 description: "The visitor's guide to the Temploux Flea Market. Times, free entry, car parks, bus, bargain-hunting tips, food and a map of useful places."
 imprimer: true
+# Le guide en PDF, composé avec LaTeX à partir de cette page (dossier guides-latex).
+guide_pdf: visitors-guide.pdf
+guide_photo: photos/3.jpg
 programme: true
 blocs_avant: [essentiel, journee]
 # Le programme vient de reglages/horaires.yml, comme sur la page Programme. Ici, en version courte.

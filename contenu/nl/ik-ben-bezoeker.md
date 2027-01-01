@@ -5,6 +5,9 @@ menu: Mijn bezoek voorbereiden
 intro: "Om te snuffelen, te slenteren of een dag met het gezin door te brengen: alles om van Temploux te genieten."
 description: "De gids voor bezoekers van de Brocante de Temploux. Uren, gratis toegang, parkings, bus, tips om te snuffelen, eten en een plan met nuttige plaatsen."
 imprimer: true
+# Le guide en PDF, composé avec LaTeX à partir de cette page (dossier guides-latex).
+guide_pdf: gids-bezoekers.pdf
+guide_photo: photos/3.jpg
 programme: true
 blocs_avant: [essentiel, journee]
 # Le programme vient de reglages/horaires.yml, comme sur la page Programme. Ici, en version courte.

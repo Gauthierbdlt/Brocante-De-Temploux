@@ -6,6 +6,9 @@ intro: "De la demande au dernier carton : ce qu'il faut savoir, dans l'ordre où
 description: "Le guide pratique des exposants de la Brocante de Temploux. Demande, paiement, accès au circuit, horaires, zones, liste à emporter et contacts."
 bouton: { texte: Demander un stand, lien: reserver-un-stand.html }
 imprimer: true
+# Le guide en PDF, composé avec LaTeX à partir de cette page (dossier guides-latex).
+guide_pdf: guide-du-brocanteur.pdf
+guide_photo: photos/5.jpg
 blocs_avant: [essentiel, deux-temps]
 essentiel_titre: "L'essentiel"
 essentiel:

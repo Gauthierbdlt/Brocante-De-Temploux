@@ -6,6 +6,9 @@ intro: "From your request to the last box: what you need to know, in the order y
 description: "Practical guide for exhibitors at the Temploux Flea Market. Request, payment, access to the circuit, times, zones, packing list and contacts."
 bouton: { texte: Request a stand, lien: book-a-stand.html }
 imprimer: true
+# Le guide en PDF, composé avec LaTeX à partir de cette page (dossier guides-latex).
+guide_pdf: exhibitors-guide.pdf
+guide_photo: photos/5.jpg
 blocs_avant: [essentiel, deux-temps]
 essentiel_titre: "The essentials"
 essentiel:

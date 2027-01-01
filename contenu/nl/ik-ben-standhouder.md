@@ -6,6 +6,9 @@ intro: "Van uw aanvraag tot de laatste doos: wat u moet weten, in de volgorde wa
 description: "Praktische gids voor de standhouders van de Brocante de Temploux. Aanvraag, betaling, toegang tot het circuit, uren, zones, paklijst en contact."
 bouton: { texte: Een stand aanvragen, lien: stand-reserveren.html }
 imprimer: true
+# Le guide en PDF, composé avec LaTeX à partir de cette page (dossier guides-latex).
+guide_pdf: gids-standhouders.pdf
+guide_photo: photos/5.jpg
 blocs_avant: [essentiel, deux-temps]
 essentiel_titre: "Het belangrijkste"
 essentiel:

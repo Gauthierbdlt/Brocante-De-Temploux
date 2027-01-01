@@ -86,7 +86,11 @@ La ligne `image:` est facultative : mieux vaut pas d'image qu'une image inventé
 
 ### Les deux guides
 
-« Le guide du promeneur » (`je-suis-chineur.md`) et « Le guide du brocanteur » (`je-suis-brocanteur.md`) commencent par quatre informations clés (`essentiel:`), et finissent par une liste à cocher (`cocher:`). Une photo seule sur sa ligne se place à droite du texte sur un grand écran. Les deux guides ont un bouton d'impression. Le PDF est fait par le navigateur à partir de la page : il est donc toujours à jour.
+« Le guide du promeneur » (`je-suis-chineur.md`) et « Le guide du brocanteur » (`je-suis-brocanteur.md`) commencent par quatre informations clés (`essentiel:`), et finissent par une liste à cocher (`cocher:`). Une photo seule sur sa ligne se place à droite du texte sur un grand écran. Chaque guide est aussi un PDF composé avec LaTeX, avec le logo de la brocante (`contenu/documents/guide-du-brocanteur.pdf`, etc.).
+
+Ne changez pas les PDF vous-même : changez le texte de la page, les dates, le programme, les prix ou le plan. GitHub refait alors les PDF tout seul, en quelques minutes (onglet **Actions**, « Refaire les guides en PDF »). La photo de couverture est à la ligne `guide_photo:` de la page.
+
+Pour un informaticien : `guides-latex/composer.mjs` écrit un fichier `.tex` par guide à partir du site, et `guides-latex/guide.sty` fait la mise en page. Sur un ordinateur : installez XeLaTeX (la liste des paquets est dans `.github/workflows/guides.yml`), puis `npm run guides`.
 
 ### Ajouter une photo
 
