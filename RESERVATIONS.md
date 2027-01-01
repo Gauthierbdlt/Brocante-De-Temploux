@@ -12,6 +12,8 @@ Les quatre ronds disent où en est la personne : demande reçue, placé, place e
 
 Un clic sur une ligne ouvre la fiche à droite, sans quitter la liste. Elle montre les infos de l'exposant, les notes du comité, le fil de tout ce qui s'est passé et les actions. Les flèches `‹` et `›`, ou les touches ← et →, passent à la personne précédente ou suivante de la liste. La croix ou la touche Échap ferme la fiche. Un e-mail pas parti s'y relance avec « Réessayer ».
 
+**Aller plus vite.** Ctrl + K (⌘ + K sur Mac) cherche partout : un nom, un e-mail, un téléphone, une place (« a12 » trouve A012) ou une page. Dans une fiche, → et ← passent à la suivante ou à la précédente, V va au bouton de l'étape et Entrée confirme, N ouvre les notes, Échap ferme. La touche ? montre toute la liste. Aucune lettre ne fait une action seule.
+
 ### Une année, étape par étape
 
 1. **La demande arrive.** Baserow lui donne sa référence, `2026-12-31_Nom_Prénom`. L'exposant reçoit un accusé de réception. L'avis au comité part si vous l'avez activé dans « Préparer Baserow ». À une permanence, le bouton « Ajouter une demande » du suivi fait la même chose.
@@ -157,7 +159,7 @@ Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `clou
 | `cloudflare/_worker.js/courrier.js`, `modeles-courrier.js` | écrit les e-mails | non |
 | `cloudflare/_worker.js/reservations.js` | relie l'application, Baserow et les réglages | oui |
 | `contenu/reglages-serveur.njk` | donne au programme les réglages de `reglages/*.yml` | non |
-| `style/comite*.js`, `contenu/comite.njk` | la page du comité, un fichier par partie. `comite-suivi` : le tableau ; `comite-tiroir` et `comite-fiche` : le panneau de droite ; `comite-statut` : les statuts et leurs couleurs. Seul `reservations-serveur.js` parle au serveur | non |
+| `style/comite*.js`, `contenu/comite.njk` | la page du comité, un fichier par partie. `comite-suivi` : le tableau ; `comite-tiroir` et `comite-fiche` : le panneau de droite ; `comite-statut` : les statuts et leurs couleurs ; `comite-commande` : la recherche et le clavier. Seul `reservations-serveur.js` parle au serveur | non |
 | `style/exemples.js` | la page d'essai, avec des personnes inventées | non |
 | `style/reservations-serveur.js` | le seul fichier du site qui appelle le programme | non |
 

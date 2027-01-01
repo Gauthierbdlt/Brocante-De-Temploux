@@ -236,6 +236,7 @@
 .comite-message { position: fixed; bottom: 24px; left: 50%; z-index: 30; display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100vw - 32px); padding: 14px 24px; border-radius: var(--rond-petit); background: var(--encre); color: #fff; font-weight: 600; transform: translateX(-50%); }
 .comite-message button { min-height: 32px; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-decoration: underline; cursor: pointer; }
 .fiche-demande { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 28px; border: 0; border-radius: var(--rond); background: var(--fond); color: var(--texte); overflow-y: auto; }
+.fiche-demande .champ > select { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 8px 12px; background: var(--fond); color: var(--encre); font: inherit; }
 .fiche-demande.etroite { width: min(480px, calc(100vw - 24px)); }
 .fiche-demande::backdrop { background: rgb(27 27 29 / .45); }
 .fiche-demande header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }

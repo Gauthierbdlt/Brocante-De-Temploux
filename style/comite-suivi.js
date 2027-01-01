@@ -46,10 +46,12 @@ export function ouvrirSuivi(c, page, { manqueBenevoles, montrer, exports }) {
     el("details", { className: "comite-plus" }, el("summary", {}, "Les chiffres de la brocante"), chiffres));
 
   const dans = (p, f) => FILTRES[f][1](c, p);
+  /** Tout ce qui permet de retrouver une personne. */
+  const texteDe = (p) => [p.nom, p.email, p.b?.telephone, p.d?.telephone, p.b?.localite ?? p.d?.localite, p.d?.numero, p.r?.numero, exports.communication(p.r), p.places.map((x) => x.numero).join(" "), p.d?.marchandises, p.r?.commentaires].join(" ");
   let gens = [];
   function choisies() {
     const mots = simple(cherche.value).split(/\s+/).filter(Boolean);
-    const texte = (p) => simple([p.nom, p.email, p.b?.telephone, p.d?.telephone, p.b?.localite ?? p.d?.localite, p.d?.numero, p.r?.numero, exports.communication(p.r), p.places.map((x) => x.numero).join(" "), p.d?.marchandises, p.r?.commentaires].join(" "));
+    const texte = (p) => simple(texteDe(p));
     // Une recherche regarde partout, pas seulement dans l'onglet ouvert.
     return gens.filter((p) => (mots.length ? mots.every((m) => texte(p).includes(m)) : dans(p, filtre)) && (!priorite.value || (p.d && genreDe(p.d) === priorite.value)) && (!duree.value || (p.r ?? p.d).duree === duree.value)
       && (!circuit.value || (p.places.length ? p.places.some((x) => x.circuit === circuit.value) : p.d?.circuit === circuit.value))).sort((a, b) => (a.etape || 9) - (b.etape || 9) || String(a.date).localeCompare(String(b.date)));
@@ -104,6 +106,6 @@ export function ouvrirSuivi(c, page, { manqueBenevoles, montrer, exports }) {
     aussi.replaceChildren(...(c.donnees.emplacements.length ? [] : [el("p", { className: "avis" }, "La liste des places est vide. Remplissez le tableau « Emplacements » dans Baserow.")]), ...(autres.length ? [el("p", { className: "comite-aussi" }, "À voir aussi : ", autres.flatMap((b, i) => i ? [", ", b] : [b]))] : []));
     chiffrer();
   }
-  return { afficher, /** L'ordre du tableau, pour passer d'une fiche à l'autre. « cle » change avec le filtre ou la recherche. */
+  return { afficher, texteDe, /** L'ordre du tableau, pour passer d'une fiche à l'autre. « cle » change avec le filtre ou la recherche. */
     ordre: () => ({ cle: [filtre, cherche.value, circuit.value, duree.value, priorite.value].join("|"), gens: choisies() }) };
 }
