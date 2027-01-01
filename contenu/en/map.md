@@ -18,6 +18,6 @@ galerie:
 
 **Around the central square** you will find the first-aid post, the police, the Info stand, the Comic Strip Festival, the souvenir shop, the Affaire conclue area with VivaCité and the baby stop.
 
-Coming to browse? Print the [treasure hunter's manual](i-am-a-visitor.html).
+Coming to browse? Print the [visitor's guide](i-am-a-visitor.html).
 
-Exhibiting? Read the [exhibitor's manual](i-am-an-exhibitor.html). There is also a [map of the circuit sectors (PDF)](documents/plan-brocante-expo-a3.pdf).
+Exhibiting? Read the [exhibitor's guide](i-am-an-exhibitor.html). There is also a [map of the circuit sectors (PDF)](documents/plan-brocante-expo-a3.pdf).

@@ -1,16 +1,17 @@
 {% set jours = [["samedi", edition.samedi], ["dimanche", edition.dimanche]] %}
-<section class="journee" data-filtre>
+<section class="journee{% if journee_courte %} courte"{% else %}" data-filtre{% endif %}>
   <h2>{{ textes.programme_jours | tr(lang) }}</h2>
-  <fieldset class="filtres" hidden><legend>{{ textes.filtrer | tr(lang) }}</legend>
+  {% if not journee_courte %}<fieldset class="filtres" hidden><legend>{{ textes.filtrer | tr(lang) }}</legend>
     <label><input type="radio" name="genre" value="" checked><span>{{ textes.tout | tr(lang) }}</span></label>
     {% for g in ["brocante", "expo", "musique", "famille", "saveurs"] %}<label><input type="radio" name="genre" value="{{ g }}"><span>{{ textes["genre_" + g] | tr(lang) }}</span></label>{% endfor %}
-  </fieldset>
+  </fieldset>{% endif %}
   <div class="journee-jours">
     {% for j in jours %}<div>
       <h3>{{ textes[j[0]] | tr(lang) }}</h3>
       <ul>
-        {% for a in horaires[j[0]] %}<li data-genre="{{ a.genre }}"><p class="moment">{% if a.debut %}{{ a.debut | heure(lang) }}{% if a.fin %} – {{ a.fin | heure(lang) }}{% endif %}{% else %}{{ a.quand | tr(lang) }}{% endif %}</p><div>{% if a.image %}<img src="images/{{ a.image }}" alt="">{% endif %}<h4>{% if a.page %}<a href="{{ a.page | lien(lang, collections.pages) }}">{{ a.titre | tr(lang) }}</a>{% else %}{{ a.titre | tr(lang) }}{% endif %}</h4><p class="lieu">{{ a.lieu | tr(lang) }}</p><p>{{ a.texte | tr(lang) }}</p>{% if a.acces %}<p>{{ textes.accessibilite | tr(lang) }} {{ a.acces | tr(lang) }}</p>{% endif %}</div></li>{% endfor %}
+        {% for a in horaires[j[0]] %}<li data-genre="{{ a.genre }}"><p class="moment">{% if a.debut %}{{ a.debut | heure(lang) }}{% if a.fin %} – {{ a.fin | heure(lang) }}{% endif %}{% else %}{{ a.quand | tr(lang) }}{% endif %}</p><div>{% if a.image %}<img src="images/{{ a.image }}" alt="">{% endif %}<h4>{% if a.page %}<a href="{{ a.page | lien(lang, collections.pages) }}">{{ a.titre | tr(lang) }}</a>{% else %}{{ a.titre | tr(lang) }}{% endif %}</h4><p class="lieu">{{ a.lieu | tr(lang) }}</p>{% if not journee_courte %}<p>{{ a.texte | tr(lang) }}</p>{% endif %}{% if a.acces %}<p>{{ textes.accessibilite | tr(lang) }} {{ a.acces | tr(lang) }}</p>{% endif %}</div></li>{% endfor %}
       </ul>
     </div>{% endfor %}
   </div>
+  {% if journee_courte %}<p><a href="{{ 'programme' | lien(lang, collections.pages) }}">{{ textes.programme_complet | tr(lang) }}</a></p>{% endif %}
 </section>

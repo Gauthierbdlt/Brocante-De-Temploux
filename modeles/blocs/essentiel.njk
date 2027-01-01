@@ -1,0 +1,6 @@
+<section class="essentiel">
+  <h2>{{ essentiel_titre }} <span>{{ edition | weekend(lang) }}</span></h2>
+  <ul>
+    {% for e in essentiel %}<li><h3>{{ e.titre }}</h3>{{ e.texte | paragraphes | safe }}</li>{% endfor %}
+  </ul>
+</section>

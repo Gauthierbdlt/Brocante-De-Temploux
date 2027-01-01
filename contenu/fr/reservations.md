@@ -10,8 +10,8 @@ etapes_titre: "Quatre étapes pour réserver"
 etapes:
   - { quand: "D'abord", titre: "Préparez votre demande", texte: "Lisez les règles et les prix ci-dessous, puis repérez votre zone sur [le plan](plan.html)." }
   - { quand: "En ligne ou sur papier", titre: "Envoyez-la", texte: "Remplissez [la demande en ligne](reserver-un-stand.html), ou le [formulaire PDF](#documents) à renvoyer par e-mail ou par la poste." }
-  - { quand: "Jusque fin mai", titre: "Le comité attribue les places", texte: "Une demande n'est pas encore une réservation. Le comité choisit l'emplacement, puis vous envoie la confirmation et la demande de paiement." }
-  - { quand: "Deux semaines avant", titre: "Recevez vos laissez-passer", texte: "Une fois le paiement fait, il reste à charger la camionnette. [Le manuel du brocanteur](je-suis-brocanteur.html) vous guide jusqu'au stand." }
+  - { quand: "Jusque fin mai", titre: "Le comité attribue les places", texte: "Une demande n'est pas encore une réservation. Le comité choisit l'emplacement. Fin mai, un seul e-mail vous donne votre place et le montant à payer." }
+  - { quand: "Deux semaines avant", titre: "Recevez vos laissez-passer", texte: "Une fois le paiement fait, il reste à charger la camionnette. [Le guide du brocanteur](je-suis-brocanteur.html) vous guide jusqu'au stand." }
 blocs: [documents, faq, appel]
 documents:
   - { fichier: fr-temploux-reservation-2026.pdf, titre: "Formulaire de réservation", annee: 2026 }
@@ -20,7 +20,7 @@ documents:
 # Les questions viennent de la page FAQ : 1 = le deuxième thème de cette page.
 faq_theme: 1
 faq_titre: "Questions des exposants"
-appel: { titre: "Prêt à déballer ?", texte: "Le formulaire prend quelques minutes. Le comité vous répond ensuite.", bouton: "Demander un emplacement", lien: reserver-un-stand.html, texte_2: "Lire le manuel du brocanteur", lien_2: je-suis-brocanteur.html }
+appel: { titre: "Prêt à déballer ?", texte: "Le formulaire prend quelques minutes. Le comité vous répond ensuite.", bouton: "Demander un emplacement", lien: reserver-un-stand.html, texte_2: "Lire le guide du brocanteur", lien_2: je-suis-brocanteur.html }
 ---
 ## Pourquoi Temploux
 

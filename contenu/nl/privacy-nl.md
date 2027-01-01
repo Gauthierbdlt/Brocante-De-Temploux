@@ -16,6 +16,7 @@ De openbare pagina's van deze site plaatsen er geen. Ze meten uw bezoek ook niet
 | Vrijwilligers | Uw gegevens en beschikbaarheid, om de taken te regelen |
 | Contact en partners | Het bericht vertrekt uit uw eigen mailprogramma, zodat we u kunnen antwoorden |
 | Nieuwsbrief | Uw naam en e-mail, zolang u ingeschreven blijft |
+| Afvinklijst van de gidsen | Uw vinkjes blijven in uw browser, zodat u ze later terugvindt. Ze worden niet naar ons gestuurd. |
 | Plan van het circuit | De knop om uzelf te situeren gebruikt uw positie op uw toestel. Ze wordt niet naar ons gestuurd. |
 
 De verantwoordelijke is de A.S.B.L. Brocante Temploux. Alleen wie de brocante organiseert, leest deze gegevens, en we verkopen ze niet. Ze worden bewaard bij de bedrijven die onze site, onze reservatiedatabank en onze mailbox hosten.

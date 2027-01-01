@@ -286,6 +286,37 @@ article.cadre > :is(.texte, .etapes, .documents, .faq, .journee) + :is(.texte, .
 .plan-site h2 { margin-bottom: 8px; font-size: 1.375rem; }
 .plan-site li a { display: inline-block; padding: 6px 0; }
 
+/* Guides du brocanteur et du promeneur */
+.essentiel { padding: clamp(22px, 3.4vw, 36px); border-radius: var(--rond); background: var(--encre); color: #ddd2e4; }
+.essentiel h2 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; color: #fff; font-size: clamp(1.5rem, 3vw, 2rem); }
+.essentiel h2 span { color: var(--soleil); font-size: .8em; }
+.essentiel ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 20px 32px; margin-top: 20px; }
+.essentiel li { padding-top: 14px; border-top: 2px solid rgb(255 255 255 / .25); }
+.essentiel h3 { margin-bottom: 6px; color: #fff; }
+.essentiel a { color: #fff; white-space: nowrap; }
+.deux-temps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 48px 64px; }
+.deux-temps h2 { margin-bottom: 22px; font-size: clamp(1.5rem, 3vw, 2rem); }
+.deux-temps .deroule h3 { font-size: 1.1875rem; }
+.deux-temps .deroule li { padding-bottom: 22px; }
+.guide > * + :is(.deux-temps, .journee, .cocher, .plan) { margin-top: clamp(48px, 6vw, 72px); }
+.guide .plan > h2:first-child { margin-top: 0; }
+.guide td a[href^="tel"] { white-space: nowrap; }
+.cocher { max-width: 820px; }
+.cocher ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0 40px; margin-top: 16px; }
+.cocher li { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--trait); }
+.cocher label { flex: 1; padding: 13px 0; color: var(--encre); cursor: pointer; }
+.cocher input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--pre-fonce); }
+.cocher :checked + label { color: var(--texte); text-decoration: line-through; }
+.cocher .aide { margin-top: 14px; font-size: .9375rem; }
+.journee.courte li { padding: 11px 0; }
+.journee.courte .lieu { color: var(--texte); }
+.journee.courte > p { margin-top: 20px; }
+/* Les photos occupent la marge de droite, à côté du texte. */
+@media (min-width: 1160px) {
+  .guide .texte > p:has(> img:only-child) { float: right; clear: right; width: 360px; margin: 6px -420px 24px 0; }
+  .guide .texte > p:has(> img:only-child) img { width: 100%; max-height: 440px; object-fit: cover; }
+}
+
 /* Programme, jour par jour */
 .journee-jours { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 32px 56px; margin-top: 16px; }
 .journee h3 { padding-bottom: 12px; border-bottom: 3px solid var(--encre); font-size: 1.5rem; }
@@ -502,7 +533,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .logos { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .logos img { width: 72px; height: 72px; margin: 10px; }
 }
-/* ---------- Impression : les manuels tiennent sur du papier A4 ---------- */
+/* ---------- Impression : les guides tiennent sur du papier A4 ---------- */
 @media print {
   @page { size: A4; margin: 14mm; }
   .entete, .barre, .pied, .bandeau-projet, .titre-page .boutons, .filtres, .plan-outils, .plan .situer, .plan-fiche { display: none !important; }
@@ -519,11 +550,33 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .plan-carte { break-inside: avoid; }
   .plan-vue { max-height: none; overflow: visible; }
   .plan-vue svg { width: 100% !important; }
-  .zones { grid-template-columns: 1fr 1fr; }
+  .zones { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .zones, .lieux { font-size: 9pt; line-height: 1.35; }
   .zones li { padding: 10px; }
   .zones a, .lieux a[href*="google"] { display: none; }
-  .lieux { columns: 2; }
+  .lieux { display: block; columns: 4; column-gap: 18px; margin-top: 8px; font-size: 8.5pt; }
+  .lieux > div { margin-bottom: 10px; break-inside: auto; }
+  .zones .aide { font-size: 8.5pt; }
+  .lieux li { padding: 4px 0; }
   article.cadre { padding-bottom: 0; }
+  .guide > * + * { margin-top: 18px !important; }
+  .guide .texte p:has(> img), .guide .faq, .cocher .aide, .journee.courte > p { display: none; }
+  .essentiel { padding: 14px 18px; }
+  .essentiel ul, .deux-temps { grid-template-columns: repeat(2, 1fr); gap: 10px 24px; }
+  .essentiel li { padding-top: 8px; }
+  .deux-temps .deroule li { padding-bottom: 8px; break-inside: avoid; }
+  .guide h2 { margin-bottom: 8px; }
+  .guide .plan h2 { margin-top: 16px; }
+  .guide .texte li { break-inside: avoid; }
+  .guide .texte > h2 { margin-top: 1.1em; }
+  .guide h3 { font-size: 11.5pt !important; }
+  .journee-jours { grid-template-columns: 1fr 1fr; gap: 0 28px; margin-top: 4px; }
+  .journee.courte li { padding: 5px 0; break-inside: avoid; }
+  .journee h4 { font-size: 10.5pt; }
+  .cocher ul { grid-template-columns: 1fr 1fr; }
+  .cocher label { padding: 5px 0; }
+  .cocher input { width: 14px; height: 14px; appearance: none; border: 1.5px solid #2b1b33; border-radius: 3px; }
+  .cocher { break-inside: avoid; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

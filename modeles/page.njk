@@ -6,7 +6,7 @@
     <p class="boutons"><a class="bouton" href="{{ 'index' | lien(lang, collections.pages) }}">{{ textes.accueil | tr(lang) }}</a></p>
   </header>
 </article>{% else %}
-<article class="cadre">
+<article class="cadre{% if imprimer %} guide{% endif %}">
   <header class="titre-page">
     <h1>{{ titre }}</h1>
     {% if intro %}<p class="intro">{{ intro }}</p>{% endif %}

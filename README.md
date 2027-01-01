@@ -84,9 +84,9 @@ Les pages « Manger et boire », « Coxa Nostra », « Camping » et « Les Avia
 
 La ligne `image:` est facultative : mieux vaut pas d'image qu'une image inventée. Les quatre Volkswagen de Coxa Nostra sont dessinées (`contenu/images/dessins`), en attendant des photos. Le grand dessin du village se change à la ligne `image_accueil:` des pages d'accueil, et à `image_pied:` dans `reglages/site.yml` pour le bas des pages.
 
-### Les deux manuels
+### Les deux guides
 
-« Je suis chineur » et « Je suis brocanteur » ont un bouton d'impression. Le PDF est fait par le navigateur à partir de la page : il est donc toujours à jour.
+« Le guide du promeneur » (`je-suis-chineur.md`) et « Le guide du brocanteur » (`je-suis-brocanteur.md`) commencent par quatre informations clés (`essentiel:`), et finissent par une liste à cocher (`cocher:`). Une photo seule sur sa ligne se place à droite du texte sur un grand écran. Les deux guides ont un bouton d'impression. Le PDF est fait par le navigateur à partir de la page : il est donc toujours à jour.
 
 ### Ajouter une photo
 

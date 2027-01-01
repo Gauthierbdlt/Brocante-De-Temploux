@@ -51,7 +51,7 @@ questions:
     liste:
       - question: Hoe bereik ik mijn stand?
         reponse: |
-          Via de Chaussée de Nivelles of de Route de Spy, met uw doorgangsbewijs, vanaf vrijdag 18 uur. De [handleiding voor standhouders](ik-ben-standhouder.html) toont de zones op een plan.
+          Via de Chaussée de Nivelles of de Route de Spy, met uw doorgangsbewijs, vanaf vrijdag 18 uur. De [gids voor standhouders](ik-ben-standhouder.html) toont de zones op een plan.
       - question: Hoeveel kost een standplaats?
         reponse: |
           In 2026: {prix_un_jour} per m² voor één dag, {prix_deux_jours} per m² voor twee dagen. In een tent {prix_chapiteau_un_jour} per meter tafel voor één dag en {prix_chapiteau_deux_jours} voor twee dagen.
@@ -69,7 +69,7 @@ questions:
           Vanaf vrijdag 18 uur. Alle verkoop is verboden op vrijdagavond.
       - question: Wanneer krijg ik mijn bevestiging?
         reponse: |
-          De bevestiging en het overschrijvingsformulier vertrekken eind mei, de doorgangsbewijzen ongeveer twee weken voor de brocante.
+          Eind mei krijgt u per e-mail uw standplaats en het te betalen bedrag. Zodra uw betaling is aangekomen, krijgt u de bevestiging, met een pdf om te bewaren. De doorgangsbewijzen vertrekken ongeveer twee weken voor de brocante.
   - theme: Meedoen
     liste:
       - question: Hoe word ik vrijwilliger?

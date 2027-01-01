@@ -35,7 +35,7 @@
 
 - Les pages « Partenaires », « Devenir bénévole » et la FAQ. Le comité veut-il recevoir ces demandes par e-mail ?
 - La page « Demander un stand » reprend le formulaire du cahier des charges. Il ne remplit plus le PDF.
-- Les manuels « Je suis brocanteur » et « Je suis chineur », et le plan interactif. Les listes d'objets à emporter et les conseils d'achat sont des conseils généraux, à relire.
+- Le guide du brocanteur et le guide du promeneur, et le plan interactif. Les listes d'objets à emporter et les conseils d'achat sont des conseils généraux, à relire.
 - La FAQ ne contient que des réponses trouvées sur le site actuel, plus l'entrée gratuite, annoncée par la presse.
 - Questions encore sans réponse, à ajouter à la FAQ : chiens, prix des parkings, parking vélos.
 

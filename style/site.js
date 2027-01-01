@@ -15,8 +15,16 @@ document.addEventListener("keydown", (e) => {
 $$("[data-ouvre]").forEach((b) => b.addEventListener("click", () => document.getElementById(b.dataset.ouvre).showModal()));
 $$("dialog").forEach((d) => d.addEventListener("click", (e) => (e.target === d || e.target.closest("[data-ferme]")) && d.close()));
 
-// Manuels : impression ou enregistrement en PDF
+// Guides : impression ou enregistrement en PDF
 $$("[data-imprimer]").forEach((b) => { b.hidden = false; b.addEventListener("click", () => print()); });
+
+// Listes des guides : les coches sont gardées dans ce téléphone ou cet ordinateur, par le texte de la ligne.
+$$("[data-cocher]").forEach((liste) => {
+  const cle = `cocher-${liste.dataset.cocher}`, nom = (c) => c.nextElementSibling.textContent;
+  const cases = $$("input", liste);
+  try { const faites = JSON.parse(localStorage.getItem(cle)) || []; cases.forEach((c) => { c.checked = faites.includes(nom(c)); }); } catch { /* mémoire refusée */ }
+  liste.addEventListener("change", () => { try { localStorage.setItem(cle, JSON.stringify(cases.filter((c) => c.checked).map(nom))); } catch { /* mémoire refusée */ } });
+});
 
 // Programme et galerie : un bouton ne montre qu'un genre à la fois.
 $$("[data-filtre]").forEach((zone) => {

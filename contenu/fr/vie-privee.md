@@ -16,6 +16,7 @@ Les pages publiques de ce site n'en déposent aucun. Elles ne mesurent pas non p
 | Bénévoles | Vos coordonnées et vos disponibilités, pour organiser les tâches |
 | Contact et partenaires | Le message part de votre propre messagerie, pour que nous puissions vous répondre |
 | Newsletter | Votre nom et votre e-mail, tant que vous restez inscrit |
+| Liste à cocher des guides | Vos coches restent dans votre navigateur, pour les retrouver plus tard. Elles ne nous sont pas envoyées. |
 | Plan du circuit | Le bouton « Me situer » utilise votre position dans votre appareil. Elle ne nous est pas envoyée. |
 
 Le responsable est l'A.S.B.L. Brocante Temploux. Seules les personnes qui organisent la brocante lisent ces données, et nous ne les vendons pas. Elles sont enregistrées chez les prestataires qui hébergent notre site, notre base de réservations et notre messagerie.

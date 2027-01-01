@@ -18,6 +18,6 @@ galerie:
 
 **Rond het centrale plein** vindt u de medische post, de politie, de infostand, het Stripfestival, de souvenirwinkel, de ruimte van Affaire conclue met VivaCité en de babyhalte.
 
-Komt u snuffelen? Druk de [handleiding voor snuffelaars](ik-ben-bezoeker.html) af.
+Komt u snuffelen? Druk de [gids voor bezoekers](ik-ben-bezoeker.html) af.
 
-Bent u exposant? Lees de [handleiding voor standhouders](ik-ben-standhouder.html). Er is ook een [plan van de sectoren van het circuit (PDF)](documents/plan-brocante-expo-a3.pdf).
+Bent u exposant? Lees de [gids voor standhouders](ik-ben-standhouder.html). Er is ook een [plan van de sectoren van het circuit (PDF)](documents/plan-brocante-expo-a3.pdf).
