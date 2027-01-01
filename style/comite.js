@@ -1,5 +1,5 @@
 // Page comite.html : la connexion, le menu et les données. Chaque partie de la page a son fichier :
-// comite-suivi (le tableau), comite-tiroir et comite-fiche (le panneau de droite), comite-demandes, comite-reservations, comite-places, comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles, comite-regles.
+// comite-suivi (le tableau), comite-tiroir et comite-fiche (le panneau de droite), comite-demandes, comite-reservations, comite-places (le plan), comite-place (une place), comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles, comite-regles.
 // Les règles (états, priorités, prix, doublons) sont dans regles.js, le même fichier que sur le serveur.
 import { ouvrirBenevoles } from "./comite-benevoles.js";
 import { ouvrirBrocanteurs } from "./comite-brocanteurs.js";
@@ -8,6 +8,7 @@ import { ouvrirEmails } from "./comite-emails.js";
 import { $, $$, el, exporter, fenetre, jourCourt, ligne, moment, pluriel, simple } from "./comite-outils.js";
 import { noteEnAttente } from "./comite-fiche.js";
 import { ouvrirPaiements } from "./comite-paiements.js";
+import { ouvrirPlace } from "./comite-place.js";
 import { ouvrirPlaces } from "./comite-places.js";
 import { ouvrirRegles } from "./comite-regles.js";
 import { ouvrirReservations } from "./comite-reservations.js";
@@ -50,6 +51,8 @@ async function charger() {
 /** Ce que toutes les parties de la page partagent. */
 const c = {
   serveur, donnees, reglages, erreur, essai,
+  /** La place choisie sur le plan pour une personne, en attendant sa fiche : { demande, reservation, place }. */
+  placePour: null,
   get edition() { return edition; },
   /** Change à chaque écriture : ce qui est gardé en mémoire d'une version à l'autre est périmé. */
   get version() { return version; },
@@ -130,7 +133,7 @@ function dire(message) {
   minuterie = setTimeout(() => { p.hidden = true; }, 6000);
 }
 /** Ces fiches s'ouvrent dans le panneau de droite, par-dessus la page où l'on est. */
-const FICHES = ["demandes", "reservations"];
+const FICHES = ["demandes", "reservations", "emplacements"];
 let hauteur = [0, 0], retour = "suivi", derniere = "", tiroir = null; // où en était la liste du suivi, où revient « Fermer », la dernière fiche, le panneau
 /** L'adresse dit quoi montrer : #suivi, ou #reservations/12 pour une fiche. */
 function afficher() {
@@ -139,6 +142,7 @@ function afficher() {
   const avant = vue, suivi = page("suivi"), ouverte = !$("[data-tiroir]").hidden;
   if (avant === "suivi") hauteur = [suivi.scrollTop, scrollY];
   // Une fiche garde la page d'où l'on vient. Seul un profil de brocanteur doit se rouvrir à la fermeture.
+  if (!avant && nom === "emplacements") retour = nom;
   if (!fiche) retour = nom === "brocanteurs" && id ? `${nom}/${id}` : vues[nom] ? nom : "suivi";
   const [fond, idFond] = fiche ? retour.split("/") : [retour.split("/")[0], id];
   vue = fond;
@@ -148,13 +152,17 @@ function afficher() {
   $("[data-edition]").replaceChildren(...annees.map((n) => new Option(`Édition ${n}`, n, false, n === edition)));
   vues[vue].afficher(idFond ? Number(idFond) : null);
   contenu.classList.toggle("fiche-ouverte", Boolean(idFond));
-  // Le suivi se serre pour rester lisible à côté de la fiche ; les autres pages passent dessous.
-  contenu.classList.toggle("cote-a-cote", fiche && vue === "suivi");
+  // Le suivi et le plan se serrent pour rester lisibles à côté de la fiche ; les autres pages passent dessous.
+  contenu.classList.toggle("cote-a-cote", fiche && ["suivi", "emplacements"].includes(vue));
+  contenu.classList.toggle("etroit", fiche && nom === "emplacements");
   if (fiche) tiroir.afficher(nom, Number(id)); else tiroir.cacher();
-  $("tr.ouverte", suivi)?.classList.remove("ouverte");
-  const sienne = fiche && $(`tr[data-fiche="${nom}/${id}"]`, suivi);
-  if (sienne) { sienne.classList.add("ouverte"); sienne.scrollIntoView({ block: "nearest" }); }
-  if (!fiche && ouverte && derniere) $(`tr[data-fiche="${derniere}"] .qui a`, suivi)?.focus({ preventScroll: true });
+  for (const e of $$(".ouverte", contenu)) e.classList.remove("ouverte");
+  // Dans la page : la ligne ouverte, et en bleu les places de la personne ou la place ouverte.
+  const places = !fiche ? [] : nom === "emplacements" ? [Number(id)] : nom === "reservations" ? c.trouver(nom, Number(id))?.emplacements ?? [] : [];
+  const dessines = fiche ? [$(`tr[data-fiche="${nom}/${id}"]`, suivi), ...(vue === "emplacements" ? places.map((n) => $(`.comite-stand[href="#emplacements/${n}"]`, page(vue))) : [])].filter(Boolean) : [];
+  for (const e of dessines) e.classList.add("ouverte");
+  if (derniere !== `${nom}/${id}`) dessines.at(-1)?.scrollIntoView({ block: "nearest" });
+  if (!fiche && ouverte && derniere) $(vue === "emplacements" ? `.comite-stand[href="#${derniere}"]` : `tr[data-fiche="${derniere}"] .qui a`, page(vue))?.focus({ preventScroll: true });
   derniere = fiche ? `${nom}/${id}` : "";
   if (vue === "suivi" && avant !== vue) { suivi.scrollTop = hauteur[0]; scrollTo(0, hauteur[1]); }
 }
@@ -299,7 +307,7 @@ vues = {
   benevoles: equipe,
   regles: ouvrirRegles(c, page("regles")),
 };
-tiroir = ouvrirTiroir(c, $("[data-tiroir]"), { fiches: { demandes: demandes.rendre, reservations: reservations.rendre }, ordre: () => vues.suivi.ordre(), fermer: () => c.aller(retour) });
+tiroir = ouvrirTiroir(c, $("[data-tiroir]"), { fiches: { demandes: demandes.rendre, reservations: reservations.rendre, emplacements: ouvrirPlace(c, { fermer: () => c.aller(retour) }) }, ordre: () => vues.suivi.ordre(), fermer: () => c.aller(retour) });
 
 erreur.textContent = sessionStorage.getItem("comite-message") ?? "";
 sessionStorage.removeItem("comite-message");

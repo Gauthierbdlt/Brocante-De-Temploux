@@ -282,7 +282,7 @@ const VUES = {
         champ({ titre: "Téléphone", valeur: s.telephone, change: (v) => { f.ecrire(["telephone"], v, true); f.ecrire(["telephone_lien"], v.replace(/\(0\)/g, "").replace(/(?!^\+)\D/g, ""), true); } }),
         t("adresse_general", "E-mail général", { type: "email" }), t("adresse_reservation", "E-mail des réservations", { type: "email", indication: "Elle reçoit aussi les nouvelles demandes de stand." }),
         t("association", "Association"), t("rue", "Rue"), t("code_postal", "Code postal", { moitie: true }), t("localite", "Localité", { moitie: true }), t("facebook", "Page Facebook", { type: "url" })),
-      el("h3", {}, "Prix des stands, en euros"), aide("Ils servent à calculer le montant sur le formulaire et sur la page du comité. Le tableau des prix est un texte à changer aussi, en trois langues : ", el("a", { href: "#pages", onclick: (e) => { e.preventDefault(); ouvrirPage("reservations"); } }, "Règles et prix"), "."),
+      el("h3", {}, "Prix des stands, en euros"), aide("Un seul tarif pour tout. Quand vous publiez, le prix change dans le formulaire, dans les pages en trois langues, et pour toutes les places du tableau Baserow. Votre mot de passe Baserow sera demandé. Les réservations déjà faites gardent leur prix."),
       el("div", { className: "formulaire admin-champs" }, n("prix", "un_jour", "Rue, un jour, par m²"), n("prix", "deux_jours", "Rue, deux jours, par m²"), n("prix", "chapiteau_un_jour", "Chapiteau, un jour, par mètre"), n("prix", "chapiteau_deux_jours", "Chapiteau, deux jours, par mètre"))];
   },
 
@@ -671,6 +671,18 @@ function echec(e) {
 }
 const enBase64 = (blob) => new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result.split(",")[1]); l.onerror = () => non(l.error); l.readAsDataURL(blob); });
 
+/** Les prix à écrire aussi dans Baserow, s'ils ont changé depuis la dernière publication. */
+function prixChanges() {
+  const f = R("site"), prix = f.lire("prix");
+  return JSON.stringify(prix) === JSON.stringify(f.lireDepart("prix")) ? null : prix;
+}
+const demanderSecret = () => {
+  const c = el("input", { type: "password", id: "secret-prix", required: true, autocomplete: "current-password" });
+  return demander({ titre: "Changer aussi les prix dans Baserow", oui: "Changer et publier", lire: () => c.value,
+    corps: [el("p", {}, "Le nouveau prix s'écrit pour toutes les places du tableau Emplacements. Les réservations déjà faites gardent leur prix."),
+      el("div", { className: "champ" }, el("label", { htmlFor: c.id }, "Votre mot de passe Baserow"), c, aide("Demandé pour ce changement seulement. Il n'est pas gardé."))] });
+};
+
 $("[data-publier]").addEventListener("click", async (e) => {
   const b = e.currentTarget;
   erreur.textContent = "";
@@ -681,10 +693,14 @@ $("[data-publier]").addEventListener("click", async (e) => {
   }
   const noms = resumer();
   if (!await demander({ titre: essai ? "Publier (essai)" : "Publier sur le site ?", oui: essai ? "D'accord" : "Publier", corps: [el("p", {}, essai ? "En essai, rien n'est publié. En vrai, ces parties du site changeraient en une ou deux minutes :" : "Ces parties du site changent en une ou deux minutes :"), el("ul", { className: "admin-soucis" }, noms.map((n) => el("li", {}, n)))] }) || essai) return;
+  const tarifs = prixChanges(), secret = tarifs && await demanderSecret();
+  if (tarifs && !secret) return;
   b.disabled = enCours = true;
   zone.inert = true;
   try {
     const fichiers = [];
+    // Baserow d'abord : si le mot de passe est refusé, rien n'est publié. Recommencer est sans danger.
+    if (tarifs) { b.textContent = "Prix dans Baserow…"; comite.reprendre(jeton); await comite.changerReglages("tarifs", { ...tarifs, mot_de_passe: secret, site: false }); }
     for (const { chemin, fichier, noter } of contenu.ajouts()) {
       b.textContent = "Envoi des images…";
       noter.sha ??= (await appeler("POST", "/fichier", { contenu: await enBase64(fichier) })).sha;

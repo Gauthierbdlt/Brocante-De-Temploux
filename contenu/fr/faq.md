@@ -54,7 +54,7 @@ questions:
           Par la chaussée de Nivelles ou la route de Spy, avec votre laissez-passer, dès le vendredi 18 h. Le [manuel du brocanteur](je-suis-brocanteur.html) montre les zones sur un plan.
       - question: Combien coûte un emplacement ?
         reponse: |
-          En 2026 : 5,50 € par m² pour un jour, 9,50 € par m² pour deux jours. Sous chapiteau, 10 € par mètre de table pour un jour et 18 € pour deux jours.
+          En 2026 : {prix_un_jour} par m² pour un jour, {prix_deux_jours} par m² pour deux jours. Sous chapiteau, {prix_chapiteau_un_jour} par mètre de table pour un jour et {prix_chapiteau_deux_jours} pour deux jours.
       - question: Quand faut-il réserver ?
         reponse: |
           Jusqu'au 31 mars, la priorité va aux riverains et aux exposants qui gardent leur emplacement. À partir du 15 avril, c'est ouvert aux changements d'emplacement et aux nouveaux brocanteurs.

@@ -1,0 +1,60 @@
+/* Page comite.html : les couleurs des places, les rues et la fiche d'une place. Se charge après comite-tiroir.css. */
+.ton-libre { --ton: #1f8a50; --pale: #e2f3e9; }
+.ton-reserve { --ton: #dd8500; --pale: #fdeccd; }
+.ton-paye { --ton: #c4291d; --pale: #fbdcd8; }
+.ton-ferme { --ton: #87878b; --pale: #ececee; }
+.comite-stand, .pair .comite-stand { border-color: var(--ton); background: var(--pale); }
+.comite-stand strong, .comite-place { font-family: var(--chiffres); }
+.comite-stand small, .comite-stand span { color: var(--encre); }
+.comite-place small { font-family: Texte, sans-serif; }
+.comite-stand:hover { color: var(--encre); background: color-mix(in srgb, var(--ton) 26%, #fff); }
+/* Bleu : la place ouverte ou choisie. */
+.comite-stand.ouverte, .comite-place.choisie { border-color: #174ea6; background: #2264c9; color: #fff; }
+.comite-stand.ouverte :is(strong, small, span) { color: #fff; }
+.comite-place { border: 1px solid #1f8a50; background: #e2f3e9; }
+.comite-place:hover { background: #c9e8d6; }
+.comite-place.choisie:hover { background: #174ea6; }
+.comite-place.prise, .comite-place.prise:hover { border-color: var(--ton); background: var(--pale); color: #51445a; }
+.attribution-plan .emplacement-repere.selectionne circle { fill: #2264c9; stroke: #fff; }
+.attribution-plan .emplacement-repere.selectionne text { fill: #fff; }
+
+/* Les onglets servent aussi de légende. */
+.comite-onglets [class^="ton-"]::before, .legende [class^="ton-"]::before, .legende .ton-choisie::before { content: ""; flex: none; width: 14px; height: 14px; border: 2px solid var(--ton); border-radius: 4px; background: var(--ton); }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: .9375rem; }
+.legende span { display: inline-flex; align-items: center; gap: 6px; }
+.ton-choisie { --ton: #2264c9; }
+
+/* Combien il reste dans chaque rue. */
+.comite-capacites { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 10px; margin-top: 16px; }
+.comite-capacites button { display: grid; gap: 4px; padding: 10px 14px 12px; border: 1px solid var(--trait); border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; line-height: 1.3; text-align: left; cursor: pointer; }
+.comite-capacites button:hover { background: var(--doux); }
+.comite-capacites [aria-pressed="true"], .comite-capacites [aria-pressed="true"]:hover { border-color: #2264c9; background: #e7eefb; box-shadow: inset 0 0 0 1px #2264c9; }
+.comite-capacites b { font-weight: 650; }
+.comite-capacites small { color: var(--texte); }
+.comite-capacites .plein { color: var(--rouge-fonce); }
+.jauge { display: flex; height: 8px; margin-top: 4px; border-radius: 99px; background: #1f8a50; overflow: hidden; }
+.jauge i { background: var(--ton); }
+
+[data-page="emplacements"] { container: plan / inline-size; }
+@container plan (max-width: 520px) {
+  .comite-capacites { grid-template-columns: 1fr 1fr; }
+  .comite-chaussee { column-gap: 44px; background-size: 2px 100%, 32px 100%; }
+}
+.cote-a-cote [data-page="emplacements"] { padding-inline: 16px; }
+
+/* La fiche d'une place n'a besoin que d'une colonne étroite. */
+.comite-contenu.cote-a-cote.etroit { grid-template-columns: 220px minmax(0, 1fr) 420px; }
+.etroit .comite-tiroir { width: 420px; }
+.comite-tiroir .comite-fiche > div > dl { grid-template-columns: 130px minmax(0, 1fr); }
+.place-jours { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.place-jours div { padding: 10px 14px; border-left: 6px solid var(--ton); border-radius: var(--rond-petit); background: var(--pale); color: var(--encre); }
+.place-jours :is(small, strong) { display: block; color: inherit; }
+.comite-tiroir .fiche-suite { min-width: 0; }
+.place-gens button { display: block; width: 100%; padding: 9px 12px; border: 1px solid var(--trait); border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; line-height: 1.35; text-align: left; cursor: pointer; }
+.place-gens button:hover { border-color: #2264c9; background: #e7eefb; }
+.place-gens li + li { margin-top: 6px; }
+.place-gens small { display: block; color: var(--texte); }
+@media (max-width: 1099px) { .comite-contenu.cote-a-cote.etroit { grid-template-columns: 220px minmax(0, 1fr); } .etroit .comite-tiroir, .cote-a-cote.etroit .comite-tiroir { width: min(420px, 100vw); } }
+@media (max-width: 899px) { .etroit .comite-tiroir, .cote-a-cote.etroit .comite-tiroir { width: auto; } }
+@media print { .comite-capacites { display: none; } }
+.comite-place.choisie small { color: #fff; }

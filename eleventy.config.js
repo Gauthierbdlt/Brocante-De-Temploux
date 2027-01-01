@@ -110,6 +110,15 @@ export default function (config) {
   };
   config.addFilter("completer", completer);
 
+  // Remplace {prix_un_jour}, {prix_deux_jours}, {prix_chapiteau_un_jour} et {prix_chapiteau_deux_jours} par les prix de reglages/site.yml.
+  const euros = (n, langue) => new Intl.NumberFormat(LOCALES[langue], { style: "currency", currency: "EUR", minimumFractionDigits: n % 1 ? 2 : 0 }).format(n);
+  const ecrirePrix = (texte = "", prix, langue) => texte.replace(/\{prix_(\w+)\}/g, (_, nom) => {
+    if (!prix[nom]) throw new Error(`Prix inconnu entre accolades : {prix_${nom}}. Prix possibles : ${Object.keys(prix).map((n) => `{prix_${n}}`).join(", ")}`);
+    return euros(prix[nom], langue);
+  });
+  config.addFilter("ecrirePrix", ecrirePrix);
+  config.addPreprocessor("prix", "md", ({ site, lang }, texte) => ecrirePrix(texte, site.prix, lang));
+
   // Remplace {adresse_general} et {adresse_reservation} par celles de reglages/site.yml, avant la mise en page du texte.
   config.addPreprocessor("adresses", "md", ({ site }, texte) =>
     texte.replace(/\{(adresse_\w+)\}/g, (_, nom) => {

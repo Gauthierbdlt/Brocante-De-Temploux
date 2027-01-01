@@ -68,6 +68,7 @@ export function ouvrirDemandes(c) {
     const option = (id, titre, detail) => el("li", {}, el("label", { className: "comite-option" }, el("input", { type: "radio", name: "profil", checked: choisi.profil === id, onchange: () => { choisi = { demande: d.id, profil: id, choix: {} }; c.afficher(); } }), el("span", {}, el("strong", {}, titre), el("small", {}, detail))));
     const passe = (x) => c.reservationsDe(x).map((r) => `${r.edition} : ${c.placesDe(r).map((p) => p.numero).join(", ") || "sans place"}`).slice(0, 3).join(" ; ");
     return maintenant(1, "D'abord, qui est cette personne ?",
+      c.placePour?.demande === d.id && el("p", { className: "avis" }, `Ensuite, la place ${c.trouver("emplacements", c.placePour.place)?.numero} sera déjà choisie pour elle.`),
       el("p", {}, proches.length ? "Elle a peut-être déjà un profil. Choisissez la bonne ligne, puis vous passerez à sa place." : "Personne ne lui ressemble dans les brocanteurs connus."),
       proches.length ? el("ul", { className: "comite-options" }, proches.map((x) => option(x.brocanteur.id, nomDe(x.brocanteur), [x.pourquoi, x.brocanteur.localite, passe(x.brocanteur)].filter(Boolean).join(". "))), option(0, "C'est une autre personne", "Un nouveau profil sera créé"))
         : el("p", {}, "Un nouveau profil de brocanteur sera créé."),

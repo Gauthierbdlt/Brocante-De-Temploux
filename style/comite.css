@@ -136,10 +136,6 @@
 .fiche-suite .haute { max-height: 520px; overflow-y: auto; }
 .comite-place { min-width: 84px; min-height: 48px; padding: 5px 10px; border: 1px solid #1f7a4a; border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; font-weight: 650; line-height: 1.25; text-align: left; cursor: pointer; }
 .comite-place small { display: block; color: var(--texte); font-size: .8125rem; font-weight: 400; }
-.comite-place:hover { background: #eef6f1; }
-.comite-place.choisie { background: #1f5636; color: #fff; }
-.comite-place.choisie small { color: #fff; }
-.comite-place.prise { border-color: var(--trait); background: var(--doux); color: var(--texte); font-weight: 500; cursor: default; }
 /* La rue : les places de chaque côté, la chaussée au milieu. */
 .comite-rue { max-width: 720px; }
 .comite-rue-tete { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: 12px; padding: 8px 0; }
@@ -181,24 +177,10 @@
 .comite-stand small { color: var(--texte); font-size: .8125rem; align-self: center; }
 .comite-stand span, .comite-stand span + small { grid-column: 1 / -1; font-size: .9375rem; overflow-wrap: anywhere; }
 .impair .comite-stand span { order: 2; }
-.page-comite .comite-stand.etat-libre { --ton: #b9d8c6; }
-.comite-stand:hover { background: var(--doux); }
-.comite-stand:is(.etat-proposee, .etat-reservee, .etat-a_payer, .etat-payee) { background: color-mix(in srgb, var(--ton) 12%, #fff); }
-.comite-stand:is(.etat-bloquee, .etat-commercial) { background: var(--doux); color: var(--texte); }
 .comite-reglages { margin: 20px 0 0; padding: 0; border: 0; }
 .comite-reglages legend { padding: 0; color: var(--encre); font-weight: 600; }
 .comite-reglages input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--rouge-fonce); }
 .comite-conseil { color: var(--alerte); }
-.comite-etat { white-space: nowrap; }
-.comite-etat::before, .comite-onglets [class^="etat-"]::before { content: ""; display: inline-block; flex: none; width: 10px; height: 10px; margin-right: 8px; border: 2px solid var(--ton, var(--bord)); border-radius: 50%; background: var(--ton, transparent); }
-.comite-onglets [class^="etat-"]::before { margin-right: 0; }
-.etat-libre { --ton: #1f7a4a; }
-.etat-libre.comite-etat::before, .comite-onglets .etat-libre::before { background: #fff; }
-.etat-proposee { --ton: #2264c9; }
-.etat-reservee { --ton: #30243a; }
-.etat-a_payer { --ton: #c97a00; }
-.etat-payee { --ton: #1f7a4a; }
-.etat-bloquee, .etat-commercial { --ton: #87878b; }
 .comite-occupant { display: block; color: inherit; }
 .comite-page .plan { margin-top: 12px; }
 .comite-page section + section > .comite-barre:first-child { margin-top: 36px; }

@@ -17,6 +17,7 @@ Un clic sur une ligne ouvre la fiche à droite, sans quitter la liste. Elle mont
 1. **La demande arrive.** Baserow lui donne sa référence, `2026-12-31_Nom_Prénom`. L'exposant reçoit un accusé de réception. L'avis au comité part si vous l'avez activé dans « Préparer Baserow ». À une permanence, le bouton « Ajouter une demande » du suivi fait la même chose.
 2. **Qui est-ce ?** La page compare le nom, le prénom et l'e-mail avec les profils connus. Choisissez le bon profil. S'il est différent de la demande, l'ancien et le nouveau s'affichent côte à côte et vous gardez ce que vous voulez, ligne par ligne. Sinon, créez un nouveau profil.
 3. **Le comité choisit les places** : par numéro, ou dans la rue dessinée, les impairs d'un côté et les pairs de l'autre. La page montre leur état et calcule le prix. Elle ne propose rien et refuse seulement une place déjà prise, pas disponible, ou réservée aux deux jours. Il y a un plan par jour, samedi et dimanche. Dans le circuit J, un ou deux jours au choix. Dans une autre rue, un seul jour demande de cocher « Le comité accepte un seul jour hors du circuit J » ; l'historique le garde.
+   Le **plan des places** a les mêmes couleurs partout : vert = libre, orange = réservée mais pas payée, rouge = payée, gris = pas disponible, bleu = celle que vous avez choisie. En haut, chaque rue dit combien de places et de mètres restent. Un clic sur une place ouvre sa fiche à droite : qui l'occupe chaque jour, ou « Donner cette place à… » si elle est libre. La fiche de la personne s'ouvre alors avec la place déjà choisie ; rien n'est enregistré avant « Attribuer ces places ».
 4. **« Attribuer ces places »** enregistre les places. Aucun e-mail ne part. En cas de doute, écrivez vous-même à la personne.
 5. **Quand tout est décidé, page Paiements** : un seul e-mail par personne, avec sa place et le paiement, pour tout le monde en une fois. Les personnes sans prix ou sans e-mail sont dans une liste à part.
 6. **Quand l'argent arrive**, importez le relevé de la banque, ou « Valider le paiement ». « Payé en cash » pour un paiement de la main à la main. Si le montant est complet, la confirmation part toute seule. Les retards ont leur bouton de rappel.
@@ -47,9 +48,9 @@ Celui de `reglages/paiement.yml` est un compte d'attente (`provisoire: true`) : 
 Même page, **Règles et prix**.
 
 - **Les prix viennent du tableau Emplacements** : le prix d'une réservation est la somme de `PRIX_1_JOUR` ou `PRIX_2_JOURS` de ses places, moins la réduction de la personne. Une taille changée dans Baserow change donc le prix.
-- « Modifier les prix » remplace les prix au m² dans les deux formules de Baserow. Il faut le mot de passe d'un membre qui peut changer les tableaux.
+- **Un seul tarif.** « Modifier les prix » remplace les prix au m² dans les deux formules de Baserow, donc pour toutes les places, puis dans `reglages/site.yml`, d'où viennent le formulaire, la page des prix et la FAQ. Les changer dans « Modifier le site » (Contact et prix) fait la même chose. Il faut le mot de passe d'un membre qui peut changer les tableaux.
 - **Une réservation déjà faite garde son prix.** Si le tableau donne un autre prix, la page Paiements la signale, avec un bouton pour le prendre. Dès que le paiement est demandé, le prix ne change plus.
-- Les prix montrés aux visiteurs restent dans `reglages/site.yml` (« Modifier le site »).
+- Une formule changée à la main dans Baserow ne change pas le site : « Règles et prix » le signale, et enregistrer les prix remet les mêmes partout.
 - Les règles sont un aide-mémoire : changer leur texte ne change pas ce que la page permet.
 
 Le compte et les règles sont dans le tableau « Réglages », ajouté par « Préparer Baserow ».

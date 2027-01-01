@@ -44,7 +44,10 @@ chiffres:
   visiteurs_min: 180000
   visiteurs_max: 200000
 
-# Prix des emplacements, en euros
+# Prix des emplacements, en euros, au m² (sous chapiteau : au mètre de table).
+# Changez-les dans la page du comité (« Règles et prix ») ou dans « Modifier le site » : Baserow change en même temps.
+# Changés ici à la main, ils ne changent que le site. Dans une page, écrivez {prix_un_jour}, {prix_deux_jours},
+# {prix_chapiteau_un_jour} ou {prix_chapiteau_deux_jours}.
 prix:
   un_jour: 5.5
   deux_jours: 9.5

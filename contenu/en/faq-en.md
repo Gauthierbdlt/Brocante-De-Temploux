@@ -54,7 +54,7 @@ questions:
           By the Chaussée de Nivelles or the Route de Spy, with your pass, from Friday 6 p.m. The [exhibitor's manual](i-am-an-exhibitor.html) shows the zones on a map.
       - question: How much does a location cost?
         reponse: |
-          In 2026: €5.50 per m² for one day, €9.50 per m² for two days. In a marquee, €10 per metre of table for one day and €18 for two days.
+          In 2026: {prix_un_jour} per m² for one day, {prix_deux_jours} per m² for two days. In a marquee, {prix_chapiteau_un_jour} per metre of table for one day and {prix_chapiteau_deux_jours} for two days.
       - question: When should I book?
         reponse: |
           Until 31 March, priority goes to residents and to exhibitors keeping their location. From 15 April, booking opens to location changes and new exhibitors.
