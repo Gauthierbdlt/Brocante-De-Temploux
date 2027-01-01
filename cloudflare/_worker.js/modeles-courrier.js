@@ -1,6 +1,7 @@
 // Les e-mails de départ, d'après le cahier des charges. L'installation les copie dans le tableau « Modèles d'e-mails »
 // de Baserow. Le comité les change là, ou dans la page « E-mails » de comite.html, qui montre le résultat. Ceux-ci ne servent plus que si un modèle manque.
-// Entre accolades : {prenom}, {nom}, {numero}, {annee}, {date} et {donnees}, le tableau des informations de l'e-mail.
+// Entre accolades : {prenom}, {nom}, {reference}, {numero}, {annee}, {date} et {donnees}, le tableau des informations de l'e-mail.
+// L'objet commence toujours par [AAAA-MM-JJ_Nom_Prénom], la référence de la demande : ne l'écrivez pas ici.
 // Une ligne vide sépare deux paragraphes. **Deux étoiles** mettent en gras. Le logo, les étapes et la signature s'ajoutent tout seuls :
 // « etape » (de 1 à 4, 0 pour ne pas les montrer) se change ici, la signature dans reglages/site.yml.
 const merci = { fr: "Cordialement.", en: "Kind regards.", nl: "Met vriendelijke groeten." };
@@ -35,7 +36,7 @@ export const MODELES = {
   demande_recue: {
     titre: { fr: "Votre demande est bien arrivée", en: "We have received your request", nl: "Uw aanvraag is goed aangekomen" }, etape: 1, photo: "village.jpg",
     quand: "Quand un exposant envoie le formulaire",
-    objet: { fr: "Nous avons bien reçu votre demande {numero}", en: "We have received your request {numero}", nl: "We hebben uw aanvraag {numero} ontvangen" },
+    objet: { fr: "Nous avons bien reçu votre demande", en: "We have received your request", nl: "We hebben uw aanvraag ontvangen" },
     texte: {
       fr: `Bonjour,\n\nNous avons bien reçu votre demande d'emplacement. Celle-ci sera traitée dans les plus brefs délais. Ce n'est pas encore une réservation : attendez notre confirmation.\n\nVotre demande :\n\n{donnees}\n\n${merci.fr}`,
       en: `Hello,\n\nWe have received your request for a stand. We will deal with it as soon as possible. It is not a booking yet: please wait for our confirmation.\n\nYour request:\n\n{donnees}\n\n${merci.en}`,
@@ -45,13 +46,13 @@ export const MODELES = {
   nouvelle_demande: {
     titre: { fr: "Une nouvelle demande est arrivée" }, etape: 0, photo: "",
     quand: "Au comité, quand une demande arrive",
-    objet: { fr: "Nouvelle demande {numero} : {prenom} {nom}" },
+    objet: { fr: "Nouvelle demande : {prenom} {nom}" },
     texte: { fr: "Une nouvelle demande d'emplacement est arrivée.\n\n{donnees}\n\nElle attend dans la page du comité, sous « Demandes à traiter »." },
   },
   paiement: {
     titre: { fr: "Votre emplacement est attribué", en: "Your stand is ready", nl: "Uw standplaats is toegewezen" }, etape: 3, photo: "exposants.jpg",
     quand: "Quand le comité demande les paiements : la place et le paiement",
-    objet: { fr: "Brocante de Temploux {annee} : votre emplacement et le paiement, réservation {numero}", en: "Temploux Flea Market {annee}: your stand and payment, booking {numero}", nl: "Brocante de Temploux {annee}: uw standplaats en betaling, reservering {numero}" },
+    objet: { fr: "Brocante de Temploux {annee} : votre emplacement et le paiement", en: "Temploux Flea Market {annee}: your stand and payment", nl: "Brocante de Temploux {annee}: uw standplaats en betaling" },
     texte: {
       fr: `Bonjour,\n\nVoici votre emplacement pour la brocante de Temploux {annee}. Pour le garder, merci de payer avant le {date}.\n\n{donnees}\n\nRecopiez bien la communication : elle nous permet de retrouver votre paiement.\n\n${merci.fr}`,
       en: `Hello,\n\nHere is your stand at the Temploux Flea Market {annee}. To keep it, please pay before {date}.\n\n{donnees}\n\nPlease copy the reference exactly: it lets us find your payment.\n\n${merci.en}`,
@@ -61,7 +62,7 @@ export const MODELES = {
   rappel: {
     titre: { fr: "Votre paiement n'est pas encore arrivé", en: "We have not received your payment yet", nl: "Uw betaling is nog niet aangekomen" }, etape: 3, photo: "",
     quand: "Quand le paiement n'est pas arrivé",
-    objet: { fr: "Rappel : paiement de votre emplacement, réservation {numero}", en: "Reminder: payment for your stand, booking {numero}", nl: "Herinnering: betaling van uw standplaats, reservering {numero}" },
+    objet: { fr: "Rappel : paiement de votre emplacement", en: "Reminder: payment for your stand", nl: "Herinnering: betaling van uw standplaats" },
     texte: {
       fr: `Bonjour,\n\nNous n'avons pas encore reçu le paiement de votre emplacement. Merci de payer avant le {date}. Si vous venez de payer, ne tenez pas compte de ce message.\n\n{donnees}\n\n${merci.fr}`,
       en: `Hello,\n\nWe have not yet received the payment for your stand. Please pay before {date}. If you have just paid, please ignore this message.\n\n{donnees}\n\n${merci.en}`,
@@ -71,7 +72,7 @@ export const MODELES = {
   paiement_recu: {
     titre: { fr: "Merci, votre emplacement est réservé", en: "Thank you, your stand is booked", nl: "Bedankt, uw standplaats is gereserveerd" }, etape: 4, photo: "visiteurs.jpg",
     quand: "Automatique, quand le comité note un paiement complet",
-    objet: { fr: "Paiement bien reçu, réservation {numero}", en: "Payment received, booking {numero}", nl: "Betaling ontvangen, reservering {numero}" },
+    objet: { fr: "Paiement bien reçu", en: "Payment received", nl: "Betaling ontvangen" },
     texte: {
       fr: `Bonjour,\n\nNous avons bien reçu votre paiement. Votre emplacement est réservé.\n\n{donnees}\n\nÀ bientôt à Temploux !\n\n${merci.fr}`,
       en: `Hello,\n\nWe have received your payment. Your stand is booked.\n\n{donnees}\n\nSee you soon in Temploux!\n\n${merci.en}`,
@@ -81,7 +82,7 @@ export const MODELES = {
   refus: {
     titre: { fr: "Votre demande d'emplacement", en: "Your stand request", nl: "Uw aanvraag voor een standplaats" }, etape: 0, photo: "",
     quand: "Quand le comité refuse une demande",
-    objet: { fr: "Votre demande d'emplacement {numero}", en: "Your stand request {numero}", nl: "Uw aanvraag voor een standplaats {numero}" },
+    objet: { fr: "Votre demande d'emplacement", en: "Your stand request", nl: "Uw aanvraag voor een standplaats" },
     texte: {
       fr: `Bonjour,\n\nNous ne pouvons malheureusement pas vous donner d'emplacement pour la brocante de Temploux {annee}. Merci de votre intérêt.\n\n${merci.fr}`,
       en: `Hello,\n\nUnfortunately we cannot offer you a stand at the Temploux Flea Market {annee}. Thank you for your interest.\n\n${merci.en}`,

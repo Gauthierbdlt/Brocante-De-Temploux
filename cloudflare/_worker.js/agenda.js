@@ -1,6 +1,6 @@
 // L'événement à ajouter au calendrier, depuis l'e-mail « paiement reçu » : un fichier .ics (Apple, Outlook) ou une page de Google Agenda.
 // Les phrases et les heures viennent de reglages/confirmation.yml, la place et le nom de Baserow.
-import { MOTS } from "./courrier.js";
+import { MOTS, referenceDe } from "./courrier.js";
 import { adresseCalculee, lienCarte } from "./regles.js";
 
 const FUSEAU = "Europe/Brussels";
@@ -27,7 +27,7 @@ function decrire({ reservation: r, brocanteur: qui, places }, { site, samedi, di
     lieu: /temploux/i.test(adresse) ? adresse : [adresse, village].filter(Boolean).join(", "),
     texte: [
       ...(vendredi ? [dire(heures.texte), ""] : []),
-      `${t.places}${deux} ${numeros}`, `${t.duree}${deux} ${t.jours[r.duree]}`, `${t.nom}${deux} ${qui.prenom} ${qui.nom}`, `${t.numero}${deux} ${r.numero}`, ...(cartes.length ? ["", ...cartes] : []), ...(places.some(adresseCalculee) ? [dire(c.adresse_calculee)] : []), "",
+      `${t.places}${deux} ${numeros}`, `${t.duree}${deux} ${t.jours[r.duree]}`, `${t.nom}${deux} ${qui.prenom} ${qui.nom}`, `${t.numero}${deux} ${referenceDe(qui)}`, `${t.demande}${deux} ${r.numero}`, ...(cartes.length ? ["", ...cartes] : []), ...(places.some(adresseCalculee) ? [dire(c.adresse_calculee)] : []), "",
       `${dire(c.titre)} (PDF)${deux}`, pdf, "",
       ...c.horaires.filter((h) => ["tous", r.duree].includes(h.jours) || (r.duree === "deux_jours" && ["samedi", "dimanche"].includes(h.jours)) || (r.duree === "samedi" && h.jours === "samedi_seul")).map((h) => `${dire(h.titre)}${deux} ${dire(h.texte)}`),
       ...(c.confirme ? [] : [dire(c.a_confirmer)]), "", `${dire(c.contacts[0].titre)}${deux} ${site.telephone}`,
