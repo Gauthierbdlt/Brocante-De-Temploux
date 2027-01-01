@@ -1,5 +1,6 @@
 // Page comite.html : le suivi, première page du comité. Une ligne par personne : son statut, ses quatre étapes et la prochaine chose à faire.
 import { bouton, el, euros, jourChiffres, ligne, metres, pluriel, simple } from "./comite-outils.js";
+import { ouvrirColonnes } from "./comite-colonnes.js";
 import { doublons } from "./comite-brocanteurs.js";
 import { ajouterDemande } from "./comite-demandes.js";
 import { avancement, enRetard, mailBloque, mailDe, personnesDe, resteDe } from "./comite-etapes.js";
@@ -25,7 +26,7 @@ const PRECIS = {
 };
 const FILTRES = { ...ONGLETS, ...PRECIS };
 
-export function ouvrirSuivi(c, page, { manqueBenevoles, montrer, exports }) {
+export function ouvrirSuivi(c, page, { manqueBenevoles, montrer, exports, demanderPaiement }) {
   let filtre = "", visibles = PAR_PAGE;
   const onglets = el("div", { className: "comite-pilules", role: "group", "aria-label": "Montrer un statut" }), precis = el("div", { className: "comite-onglets", role: "group", "aria-label": "Préciser" });
   const cherche = el("input", { type: "search", placeholder: "Chercher un nom, une place, un e-mail…", "aria-label": "Chercher une personne" });
@@ -36,11 +37,16 @@ export function ouvrirSuivi(c, page, { manqueBenevoles, montrer, exports }) {
   const aussi = el("div"), chiffres = el("div");
   const relancer = () => { visibles = PAR_PAGE; c.afficher(); };
   cherche.addEventListener("input", relancer);
+  // Tableau ou colonnes : chacun garde son choix dans son navigateur.
+  const VUE = "comite-vue", colonnes = ouvrirColonnes(c, { demanderPaiement }), choixVue = el("div", { className: "comite-jours comite-vues", role: "group", "aria-label": "Présentation" });
+  let enColonnes = false;
+  try { enColonnes = localStorage.getItem(VUE) === "colonnes"; } catch { /* navigation privée */ }
+  const choisirVue = (oui) => () => { enColonnes = oui; if (oui) filtre = ""; try { localStorage.setItem(VUE, oui ? "colonnes" : "tableau"); } catch { /* le choix vaut pour cette fois */ } relancer(); };
   const COLONNES = ["Exposant", "Statut", "Avancement", "Places", "Taille", "Montant", "Reçue le", ""];
   const liste = el("table", { className: "comite-suivi" }, el("thead", {}, el("tr", {}, COLONNES.map((t) => el("th", { scope: "col" }, t || el("span", { className: "cache" }, "À faire"))))), corps);
   page.append(
-    el("div", { className: "comite-barre" }, el("h2", {}, "Suivi des exposants"), bouton("Ajouter une demande", () => ajouterDemande(c), "clair")),
-    onglets, el("div", { className: "comite-choix" }, el("label", { className: "comite-cherche" }, cherche), circuit, duree, priorite), precis, aide, liste, rien, suite, aussi,
+    el("div", { className: "comite-barre" }, el("h2", {}, "Suivi des exposants"), el("div", { className: "boutons" }, choixVue, bouton("Ajouter une demande", () => ajouterDemande(c), "clair"))),
+    onglets, el("div", { className: "comite-choix" }, el("label", { className: "comite-cherche" }, cherche), circuit, duree, priorite), precis, aide, liste, colonnes.boite, rien, suite, aussi,
     el("details", { className: "comite-plus" }, el("summary", {}, "Exporter vers Excel, imprimer"),
       el("p", { className: "boutons" }, bouton("Excel des demandes", (b) => exports.demandes(choisies().map((p) => p.d).filter(Boolean), b), "clair"), bouton("Excel des réservations", (b) => exports.reservations(choisies().map((p) => p.r).filter(Boolean), b), "clair"), bouton("Imprimer", () => { visibles = Infinity; c.afficher(); print(); }, "clair"))),
     el("details", { className: "comite-plus" }, el("summary", {}, "Les chiffres de la brocante"), chiffres));
@@ -95,12 +101,18 @@ export function ouvrirSuivi(c, page, { manqueBenevoles, montrer, exports }) {
     onglets.replaceChildren(...Object.keys(ONGLETS).map((f) => pilule(f, actif(f) || (f === "attente" && attente.some(actif)))));
     precis.replaceChildren(...Object.keys(PRECIS).filter((f) => (n(f) && (f !== "prevenir" && f !== "encaisser" || actif("attente") || attente.some(actif))) || filtre === f).map((f) => pilule(f, actif(f))));
     const trouvees = choisies(), doubles = doublons(c).length, postes = manqueBenevoles();
-    aide.replaceChildren(el("p", {}, cherche.value ? `${pluriel(trouvees.length, "personne trouvée", "personnes trouvées")}.` : FILTRES[filtre][2]), ...((actif("prevenir") || actif("attente")) && n("prevenir") ? [el("a", { className: "bouton petit", href: "#paiements" }, "Envoyer les places et les paiements")] : []));
-    corps.replaceChildren(...trouvees.slice(0, visibles).map(rangee));
-    rien.hidden = trouvees.length > 0;
-    liste.hidden = !trouvees.length;
+    aide.replaceChildren(el("p", {}, cherche.value ? `${pluriel(trouvees.length, "personne trouvée", "personnes trouvées")}.` : enColonnes && !filtre ? "Une colonne par étape. Glissez une personne vers la droite, ou cliquez dessus. Rien ne se fait sans votre accord." : FILTRES[filtre][2]), ...((actif("prevenir") || actif("attente")) && n("prevenir") ? [el("a", { className: "bouton petit", href: "#paiements" }, "Envoyer les places et les paiements")] : []));
+    choixVue.replaceChildren(...[[false, "Tableau"], [true, "Colonnes"]].map(([oui, titre]) => { const b = el("button", { type: "button", onclick: choisirVue(oui) }, titre); b.setAttribute("aria-pressed", String(oui === enColonnes)); return b; }));
+    // Les colonnes disent déjà les statuts. Les annulés n'y ont pas de place : ils se lisent dans le tableau.
+    const parColonnes = enColonnes && filtre !== "annules";
+    onglets.hidden = parColonnes;
+    colonnes.boite.hidden = !parColonnes;
+    if (parColonnes) colonnes.afficher(trouvees); else colonnes.boite.replaceChildren();
+    corps.replaceChildren(...(parColonnes ? [] : trouvees.slice(0, visibles).map(rangee)));
+    rien.hidden = parColonnes || trouvees.length > 0;
+    liste.hidden = parColonnes || !trouvees.length;
     rien.textContent = cherche.value ? "Personne ne correspond." : filtre ? "Personne ici pour l'instant." : "Aucune demande pour l'instant. Elles arrivent ici toutes seules quand quelqu'un remplit le formulaire du site.";
-    suite.hidden = trouvees.length <= visibles;
+    suite.hidden = parColonnes || trouvees.length <= visibles;
     const releves = c.donnees.releves.filter((m) => m.statut === "a_valider").length;
     const autres = [releves && bouton(`${pluriel(releves, "paiement")} du relevé à vérifier`, () => c.aller("paiements"), "lien"), doubles && bouton(`${pluriel(doubles, "doublon possible", "doublons possibles")} dans les brocanteurs`, () => montrer("brocanteurs", "doubles"), "lien"), postes.postes && bouton(`${pluriel(postes.postes, "bénévole")} à trouver`, () => c.aller("benevoles"), "lien")].filter(Boolean);
     aussi.replaceChildren(...(c.donnees.emplacements.length ? [] : [el("p", { className: "avis" }, "La liste des places est vide. Remplissez le tableau « Emplacements » dans Baserow.")]), ...(autres.length ? [el("p", { className: "comite-aussi" }, "À voir aussi : ", autres.flatMap((b, i) => i ? [", ", b] : [b]))] : []));

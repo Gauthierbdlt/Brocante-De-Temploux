@@ -159,7 +159,7 @@ Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `clou
 | `cloudflare/_worker.js/courrier.js`, `modeles-courrier.js` | écrit les e-mails | non |
 | `cloudflare/_worker.js/reservations.js` | relie l'application, Baserow et les réglages | oui |
 | `contenu/reglages-serveur.njk` | donne au programme les réglages de `reglages/*.yml` | non |
-| `style/comite*.js`, `contenu/comite.njk` | la page du comité, un fichier par partie. `comite-suivi` : le tableau ; `comite-tiroir` et `comite-fiche` : le panneau de droite ; `comite-statut` : les statuts et leurs couleurs ; `comite-commande` : la recherche et le clavier. Seul `reservations-serveur.js` parle au serveur | non |
+| `style/comite*.js`, `contenu/comite.njk` | la page du comité, un fichier par partie. `comite-suivi` : le tableau ; `comite-tiroir` et `comite-fiche` : le panneau de droite ; `comite-statut` : les statuts et leurs couleurs ; `comite-commande` : la recherche et le clavier. `comite-colonnes` : le suivi en colonnes ; `comite-glisser` : le glisser-déposer, qui ouvre toujours une confirmation et n'enregistre rien seul. Seul `reservations-serveur.js` parle au serveur | non |
 | `style/exemples.js` | la page d'essai, avec des personnes inventées | non |
 | `style/reservations-serveur.js` | le seul fichier du site qui appelle le programme | non |
 

@@ -43,11 +43,11 @@ export function ouvrirReservations(c) {
   const circuitVoulu = (r) => { const d = demandeDe(r); return lirePlaces(d?.places_precedentes ?? "").places[0]?.circuit ?? (Object.keys(CIRCUITS).includes(d?.circuit) ? d.circuit : ""); };
   function choisirPlaces(r) {
     if (choixPlaces.reservation !== r.id) choixPlaces = { reservation: r.id, ids: [...r.emplacements], duree: r.duree, circuit: c.placesDe(r)[0]?.circuit ?? circuitVoulu(r) };
-    // Une place donnée depuis le plan arrive déjà choisie.
+    // Une place donnée depuis le plan arrive déjà choisie. « remplace » : celle qu'elle quitte.
     const pour = c.placePour;
     if (pour && (pour.reservation === r.id || r.demande.includes(pour.demande))) {
       const place = c.trouver("emplacements", pour.place);
-      if (place) Object.assign(choixPlaces, { ids: [...new Set([...choixPlaces.ids, place.id])], circuit: place.circuit });
+      if (place) Object.assign(choixPlaces, { ids: [...new Set([...choixPlaces.ids.filter((n) => n !== pour.remplace), place.id])], circuit: place.circuit });
       c.placePour = null;
     }
     const e = choixPlaces, prises = c.prises(r.id), d = demandeDe(r);
@@ -137,6 +137,7 @@ export function ouvrirReservations(c) {
   }
   function rendre(r) {
     const b = brocanteurDe(r), d = demandeDe(r), places = c.placesDe(r), changement = nouveauPrix(r, places, b?.reduction);
+    if (c.placePour?.reservation === r.id && !aPlacer(r) && r.statut !== "annulee") { modifie = r.id; choixPlaces = { reservation: null }; } // déplacée sur le plan
     if (choixPlaces.reservation !== r.id && modifie !== r.id) modifie = null;
     const p = personne(c, d, r), passe = (b ? c.reservationsDe(b) : []).filter((x) => x.id !== r.id);
     return fiche({
@@ -160,5 +161,5 @@ export function ouvrirReservations(c) {
       fil: [notes(c, "reservations", r, "commentaires"), journal(c, p)],
     });
   }
-  return { rendre, exporter };
+  return { rendre, exporter, demanderPaiement: (r) => ecrire(r, "paiement") };
 }

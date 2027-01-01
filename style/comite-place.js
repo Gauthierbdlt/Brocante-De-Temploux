@@ -14,6 +14,12 @@ export const couleurDe = (etat) => ({ libre: "libre", payee: "paye", bloquee: "f
 const cle = (n) => String(n).toUpperCase().replace(/[\s-]/g, "").replace(/^([A-Z]*)0*/, "$1");
 const cite = (d, p) => String(d?.places_precedentes ?? "").split(/[,;/+\s]+/).some((m) => m && cle(m) === cle(p.numero));
 
+/** Les personnes qui attendent une place. Avec « p », une place ou un circuit : celles qui la demandent d'abord, puis les plus anciennes. */
+export const attendent = (c, p = {}) => personnesDe(c).filter((x) => x.etape === 1).sort((a, b) => (p.numero ? cite(b.d, p) - cite(a.d, p) : 0) || (p.circuit ? (b.d?.circuit === p.circuit) - (a.d?.circuit === p.circuit) : 0) || String(a.date).localeCompare(String(b.date)));
+export const souhait = (x) => [x.d?.circuit && titreCircuit(x.d.circuit), x.d?.longueur && `${metres(x.d.longueur)} m`].filter(Boolean).join(", ") || "Pas de souhait";
+/** Ouvre la fiche de la personne, la place déjà choisie. « remplace » : la place qu'elle quitte. */
+export function donnerPlace(c, x, p, remplace) { c.placePour = { demande: x.d?.id, reservation: x.r?.id, place: p.id, remplace }; c.aller(x.fiche); }
+
 export const modifierPlace = (c, p, circuit = "A") => fenetre({
   titre: p ? `Modifier la place ${p.numero}` : "Ajouter une place", champs: [
     { nom: "numero", titre: "Numéro", valeur: p?.numero, required: true, maxLength: 20, moitie: true }, { nom: "circuit", titre: "Circuit", type: "select", options: CIRCUITS, valeur: p?.circuit || circuit, moitie: true },
@@ -29,12 +35,12 @@ export function ouvrirPlace(c, { fermer }) {
   const nomDe = (r) => c.trouver("brocanteurs", r.brocanteur[0])?.nom_complet ?? r.numero;
   /** Les personnes qui attendent une place. Cliquer ouvre leur fiche, la place déjà choisie : rien n'est enregistré avant « Attribuer ». */
   function donner(p) {
-    const gens = personnesDe(c).filter((x) => x.etape === 1).sort((a, b) => cite(b.d, p) - cite(a.d, p) || (b.d?.circuit === p.circuit) - (a.d?.circuit === p.circuit) || String(a.date).localeCompare(String(b.date)));
+    const gens = attendent(c, p);
     const ul = el("ul", { className: "place-gens" }), cherche = el("input", { type: "search", placeholder: "Chercher un nom…", "aria-label": "Chercher une personne qui attend une place" });
     const montrer = () => {
       const trouves = gens.filter((x) => simple(`${x.nom} ${x.email}`).includes(simple(cherche.value.trim())));
-      ul.replaceChildren(...trouves.slice(0, 8).map((x) => el("li", {}, el("button", { type: "button", onclick: () => { c.placePour = { demande: x.d?.id, reservation: x.r?.id, place: p.id }; c.aller(x.fiche); } },
-        el("strong", {}, x.nom), el("small", {}, cite(x.d, p) ? "A demandé cette place" : [x.d?.circuit && titreCircuit(x.d.circuit), x.d?.longueur && `${metres(x.d.longueur)} m`].filter(Boolean).join(", ") || "Pas de souhait")))),
+      ul.replaceChildren(...trouves.slice(0, 8).map((x) => el("li", {}, el("button", { type: "button", onclick: () => donnerPlace(c, x, p) },
+        el("strong", {}, x.nom), el("small", {}, cite(x.d, p) ? "A demandé cette place" : souhait(x))))),
         ...(trouves.length > 8 ? [el("li", { className: "aide" }, `Et ${trouves.length - 8} autres : écrivez leur nom.`)] : trouves.length ? [] : [el("li", { className: "aide" }, gens.length ? "Personne ne correspond." : "Personne n'attend une place.")]));
     };
     cherche.addEventListener("input", montrer);
