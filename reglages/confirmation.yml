@@ -20,6 +20,11 @@ horaires:
   - { jours: deux_jours, titre: { fr: "Samedi soir", en: "Saturday evening", nl: "Zaterdagavond" }, texte: { fr: "Restez jusqu'à 22 h au moins.", en: "Stay until at least 10 p.m.", nl: "Blijf minstens tot 22 uur." } }
   - { jours: dimanche, titre: { fr: "Dimanche à 7 h", en: "Sunday at 7 a.m.", nl: "Zondag om 7 uur" }, texte: { fr: "Début de la vente.", en: "Sales start.", nl: "Begin van de verkoop." } }
   - { jours: dimanche, titre: { fr: "Dimanche à 18 h", en: "Sunday at 6 p.m.", nl: "Zondag om 18 uur" }, texte: { fr: "Fin de la brocante. Vous pouvez remballer.", en: "The flea market ends. You can pack up.", nl: "Einde van de brocante. U kunt inpakken." } }
+# L'événement que l'exposant ajoute à son calendrier : du début de son premier jour à la fin du dernier.
+agenda:
+  deux_jours: { debut: "07:00", fin: "18:00" }
+  samedi: { debut: "07:00", fin: "20:00" }
+  dimanche: { debut: "07:00", fin: "18:00" }
 contacts:
   - { titre: { fr: "Stand Info, au pied de l'église", en: "Info stand, by the church", nl: "Infostand, bij de kerk" }, texte: "{telephone}" }
   - { titre: { fr: "Poste médical, à côté de l'église", en: "First aid, next to the church", nl: "Medische post, naast de kerk" }, texte: "0496 23 15 23" }

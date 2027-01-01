@@ -20,7 +20,7 @@ export default function (config) {
   config.addPassthroughCopy({ style: "style" });
   config.addPassthroughCopy({ cloudflare: "/" });
   // Les mêmes calculs pour le serveur, la page du comité et sa version d'essai.
-  for (const nom of ["regles", "paiement", "tableaux", "refus", "limite", "courrier", "modeles-courrier", "liste-places", "pdf", "confirmation", "application"]) {
+  for (const nom of ["regles", "paiement", "tableaux", "refus", "limite", "courrier", "modeles-courrier", "liste-places", "pdf", "confirmation", "agenda", "application"]) {
     config.addPassthroughCopy({ [`cloudflare/_worker.js/${nom}.js`]: `style/${nom}.js` });
   }
   config.addPassthroughCopy({ "node_modules/pdf-lib/dist/pdf-lib.min.js": "style/pdf-lib.min.js" });
