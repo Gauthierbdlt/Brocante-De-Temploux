@@ -6,6 +6,9 @@ fichier: { fr: confirmation, en: confirmation, nl: bevestiging }
 garder: { fr: "Gardez ce document sur votre téléphone ou imprimez-le. Il s'ouvre sans internet.", en: "Keep this document on your phone or print it. It opens without internet.", nl: "Bewaar dit document op uw telefoon of druk het af. Het opent zonder internet." }
 votre_place: { fr: Votre emplacement, en: Your stand, nl: Uw standplaats }
 vos_places: { fr: Vos emplacements, en: Your stands, nl: Uw standplaatsen }
+# Sous l'adresse, dans les e-mails, le PDF et l'agenda. Seulement pour les adresses calculées sur la carte, pas pour celles écrites à la main.
+adresse_calculee: { fr: "Cette adresse est calculée : nous mesurons environ une place sur cinquante et nous déduisons les autres. Elle peut donc être un peu décalée. Le numéro de votre emplacement reste la référence.", en: "This address is calculated: we measure about one stand in fifty and work out the others. It may therefore be slightly off. Your stand number remains the reference.", nl: "Dit adres is berekend: we meten ongeveer één standplaats op vijftig en leiden de andere daaruit af. Het kan dus wat afwijken. Het nummer van uw standplaats blijft de referentie." }
+voir_carte: { fr: Ouvrir dans Google Maps, en: Open in Google Maps, nl: Openen in Google Maps }
 vos_donnees: { fr: Vos informations, en: Your details, nl: Uw gegevens }
 paiement: { fr: Votre paiement, en: Your payment, nl: Uw betaling }
 paye: { fr: Payé, en: Paid, nl: Betaald }

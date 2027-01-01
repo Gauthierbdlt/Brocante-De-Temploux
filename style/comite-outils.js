@@ -33,20 +33,29 @@ export const jourChiffres = ecrire({ day: "2-digit", month: "2-digit", year: "2-
 export const moment = ecrire({ day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 export const dans = (jours) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date(Date.now() + jours * 864e5));
 export const COTES = { impair: "Côté impair", pair: "Côté pair" };
+const MAISON = '<svg viewBox="0 0 40 34" aria-hidden="true"><path d="M20 1 39 15h-5v18H6V15H1z"/></svg>';
 /**
- * La rue vue d'en haut : les impairs à gauche, les pairs à droite, chaque place en face de sa voisine (A001 et A002, A003 et A004).
- * « dessiner » donne le bouton d'une place.
+ * La rue vue d'en haut : les impairs à gauche, les pairs à droite. « dessiner » donne le bouton d'une place.
+ * « dessin » (comite-rue.js) met chaque place et chaque maison à sa vraie hauteur dans la rue. Sans lui, les numéros se suivent simplement.
  */
-export function rue(titre, places, dessiner) {
+export function rue(titre, places, dessiner, dessin = null) {
   const rangs = new Map();
-  for (const p of [...places].sort(parNumero)) {
-    const rang = Math.ceil(Number(/\d+/.exec(p.numero)?.[0] ?? 0) / 2);
+  for (const p of [...places].sort(dessin ? (a, b) => dessin.ordre.get(a.id) - dessin.ordre.get(b.id) : parNumero)) {
+    const rang = dessin ? dessin.rangs.get(p.id) : Math.ceil(Number(/\d+/.exec(p.numero)?.[0] ?? 0) / 2);
     if (!rangs.has(rang)) rangs.set(rang, { impair: [], pair: [] });
     rangs.get(rang)[p.cote].push(p);
   }
-  return el("div", { className: "comite-rue", role: "group", "aria-label": titre },
-    el("div", { className: "comite-rue-tete" }, el("h4", {}, COTES.impair), el("strong", {}, titre), el("h4", {}, COTES.pair)),
-    el("div", { className: "comite-chaussee" }, [...rangs].sort(([a], [b]) => a - b).map(([, r]) => ["impair", "pair"].map((cote) => el("div", { className: cote }, r[cote].map(dessiner))))));
+  const maisons = (rang, cote) => el("div", { className: `maisons ${cote}` }, dessin.maisons.filter((m) => m.rang === rang && m.cote === cote).map((m) => el("span", { title: `${m.nom} ${m.numero}`, innerHTML: MAISON }, el("b", {}, el("span", { className: "cache" }, "Maison "), m.numero))));
+  let nom = "";
+  const lignes = [...rangs].sort(([a], [b]) => a - b).map(([rang, r]) => {
+    const [impair, pair] = ["impair", "pair"].map((cote) => el("div", { className: cote }, r[cote].map(dessiner)));
+    if (!dessin) return [impair, pair];
+    const change = dessin.rues.get(rang) !== nom;
+    nom = dessin.rues.get(rang);
+    return [change && nom && el("p", { className: "nom-rue" }, el("span", {}, nom)), maisons(rang, "impair"), impair, pair, maisons(rang, "pair")];
+  });
+  return el("div", { className: `comite-rue${dessin ? " avec-maisons" : ""}`, role: "group", "aria-label": titre },
+    el("div", { className: "comite-rue-tete" }, el("h4", {}, COTES.impair), el("strong", {}, titre), el("h4", {}, COTES.pair)), el("div", { className: "comite-chaussee" }, lignes));
 }
 /** Le choix du plan à regarder : un par jour. */
 export const choisirJour = (jours, actuel, choisir) => el("div", { className: "comite-jours", role: "group", "aria-label": "Plan du jour" }, jours.map((j) => {

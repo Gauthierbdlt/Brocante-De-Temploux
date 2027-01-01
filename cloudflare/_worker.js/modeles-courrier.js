@@ -28,7 +28,7 @@ export function exemple(genre, edition) {
   const numero = `${edition - 1}-12-01_Exemple_Camille`;
   const demande = { ...qui, numero, edition, marchandises: "Vaisselle, livres", present: false, circuit: "A", longueur: 4, profondeur: 3, duree: "deux_jours", remarques: "" };
   if (["demande_recue", "nouvelle_demande", "refus"].includes(genre)) return { demande };
-  return { reservation: { id: 999999, numero, edition, duree: "deux_jours", longueur: 4, surface: 12, prix: 114, montant_paye: genre === "paiement_recu" ? 114 : 0 }, brocanteur: qui, places: [{ numero: "A012", longueur: 4, profondeur: 3 }], date: `${edition}-06-15` };
+  return { reservation: { id: 999999, numero, edition, duree: "deux_jours", longueur: 4, surface: 12, prix: 114, montant_paye: genre === "paiement_recu" ? 114 : 0 }, brocanteur: qui, places: [{ numero: "A012", circuit: "A", longueur: 4, profondeur: 3, adresse: "Rue Arsène Grosjean 6", carte: "https://www.google.com/maps/search/?api=1&query=50.485433,4.749198" }], date: `${edition}-06-15` };
 }
 
 export const MODELES = {

@@ -2,15 +2,16 @@
 // montre les adresses, et n'écrit dans Baserow qu'après un clic. Les points sont gardés dans le tableau « Réglages ».
 import { ouvrirCarte, versTerre } from "./administration-carte.js";
 import { bouton, el, parNumero, pluriel, tableau, titreCircuit } from "./comite-outils.js";
-import { aPointer, mesurerRue, placer, placerEnsemble } from "./places-carte.js";
+import { ENSEMBLE, estRue } from "./comite-rue.js";
+import { aPointer } from "./places-carte.js";
+import { adresseCalculee as ecriteIci } from "./regles.js";
 import { CIRCUITS, coteDe } from "./tableaux.js";
 
 const PAR_ENVOI = 200, ZONES = Object.keys(CIRCUITS);
 const svg = (balise, attributs, texte = "") => { const e = document.createElementNS("http://www.w3.org/2000/svg", balise); for (const [n, v] of Object.entries(attributs)) e.setAttribute(n, v); e.textContent = texte; return e; };
-const estRue = (zone) => zone.length === 1;
 
 export function ouvrirAdresses(c, page) {
-  let fond = null, maisons = null, carte = null, zone = "A", actif = "", remplacer = false, attente = Promise.resolve();
+  let carte = null, zone = "A", actif = "", remplacer = false, attente = Promise.resolve();
   const choixZone = el("div", { className: "comite-onglets", role: "group", "aria-label": "Zones" });
   const consigne = el("p", { className: "carte-consigne", role: "status" }), points = el("div", { className: "carte-points" }), autre = el("input", { type: "text", "aria-label": "Numéro d'une autre place à pointer", placeholder: "Autre place, par exemple A075", maxLength: 20 });
   const soucis = el("ul", { className: "carte-soucis" }), etat = el("p", { className: "aide", role: "status" }), cadre = el("div", { className: "carte-cadre" }), resultat = el("div", { className: "carte-resultat" });
@@ -26,15 +27,14 @@ export function ouvrirAdresses(c, page) {
     el("p", { className: "comite-intro" }, "Pointez une place sur cinquante, de chaque côté de la rue. Chaque côté se calcule seul : la page place les autres avec leur largeur, et trouve la maison la plus proche."),
     choixZone, consigne, el("div", { className: "carte-places" }, el("div", { className: "carte-panneau" }, points, ajouter, soucis, etat), cadre), resultat);
 
-  const lesPlaces = (z = zone) => c.donnees.emplacements.filter((p) => p.circuit === z);
-  const pointee = (z = zone) => { c.carte ??= {}; return c.carte[z] ??= { pair: null, reperes: {} }; };
+  const lesPlaces = (z = zone) => c.positions.lesPlaces(z), pointee = (z = zone) => c.positions.pointee(z), calculer = (z = zone) => c.positions.calculer(z);
   /** Les places à pointer, et celles que le comité a ajoutées. */
   function demandees(z = zone) {
     if (!estRue(z)) return [];
     const liste = aPointer(lesPlaces(z), Object.keys(pointee(z).reperes)).map((p) => p.numero);
     return [...new Set([...liste, ...Object.keys(pointee(z).reperes)])].map((numero) => ({ numero })).sort(parNumero).map((p) => p.numero);
   }
-  const ENSEMBLE = "tout", COTE = "pair"; // le point d'un chapiteau, le point du côté pair
+  const COTE = "pair"; // le point du côté pair
   const etapes = (z = zone) => estRue(z) ? [COTE, ...demandees(z)] : [ENSEMBLE];
   const faite = (e, z = zone) => e === COTE ? Boolean(pointee(z).pair) : Boolean(pointee(z).reperes[e]);
   const nomEtape = (e) => e === COTE ? "Côté pair" : e === ENSEMBLE ? "Le chapiteau" : e;
@@ -56,31 +56,17 @@ export function ouvrirAdresses(c, page) {
     if (actif === COTE) p.pair = ici; else p.reperes[actif] = ici;
     avancer(); garder(); dessiner();
   }
-  function refaire(z) {
-    const p = pointee(z), places = lesPlaces(z);
-    if (!estRue(z)) return p.reperes[ENSEMBLE] ? placerEnsemble({ places, point: p.reperes[ENSEMBLE], nom: z, fond, maisons }) : { positions: [], soucis: [] };
-    const trace = fond.circuits[z].trace;
-    return placer({ places, trace, reperes: p.reperes, pair: p.pair && mesurerRue(trace).trouver(p.pair).cote, fond, maisons });
-  }
-  const gardes = {}; // le dernier calcul de chaque zone, tant que ses points et les places ne changent pas
-  function calculer(z = zone) {
-    const cle = `${c.version} ${JSON.stringify(pointee(z))}`;
-    if (gardes[z]?.cle !== cle) gardes[z] = { cle, calcul: refaire(z) };
-    return gardes[z].calcul;
-  }
-  /** Une adresse écrite par cette page : elle a le lien que seule cette page écrit. Les autres ne changent jamais sans la case « Remplacer ». */
-  const ecriteIci = (p) => Boolean(p.adresse) && /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=-?\d+\.\d+,-?\d+\.\d+$/.test(p.carte ?? "");
   const differe = (p, q) => p.adresse !== q.adresse || p.carte !== lienCarte(q);
   /** Les places dont l'adresse vient d'un calcul périmé : « pretes » à réécrire, ou « sans » nouvelle position, parce qu'il manque des points. */
   function perimees(z) {
     const par = new Map(calculer(z).positions.map((q) => [q.id, q])), ici = lesPlaces(z).filter(ecriteIci);
     return { pretes: ici.filter((p) => par.has(p.id) && differe(p, par.get(p.id))).length, sans: ici.filter((p) => !par.has(p.id)) };
   }
-  const lienCarte = (p) => { const [lat, lon] = versTerre([p.x, p.y], fond.origine, 6); return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`; };
+  const lienCarte = (p) => { const [lat, lon] = versTerre([p.x, p.y], c.positions.fond.origine, 6); return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`; };
 
   function dessinerCarte({ positions }) {
     const p = pointee(), calque = [];
-    for (const liste of Object.values(maisons)) for (const [n, x, y] of liste) calque.push(svg("text", { class: "maison", x, y }, n));
+    for (const liste of Object.values(c.positions.maisons)) for (const [n, x, y] of liste) calque.push(svg("text", { class: "maison", x, y }, n));
     for (const q of estRue(zone) ? positions : []) {
       const g = svg("g", { class: `place ${q.cote}`, transform: `translate(${q.x} ${q.y}) rotate(${Math.abs(q.angle) > 90 ? q.angle + 180 : q.angle})` });
       g.append(svg("title", {}, `${q.numero} : ${q.adresse}`), svg("rect", { x: -q.largeur / 2, y: -2, width: q.largeur, height: 4 }), svg("text", { y: 0.6 }, q.numero));
@@ -89,7 +75,7 @@ export function ouvrirAdresses(c, page) {
     const point = (nom, [x, y], texte) => { const g = svg("g", { class: `pointe cote-${nom === COTE ? COTE : coteDe(nom)}${actif === nom ? " choisie" : ""}`, transform: `translate(${x} ${y})` }); g.append(svg("circle", {}), svg("text", { dy: "-.9em" }, texte)); calque.push(g); };
     if (p.pair) point(COTE, p.pair, "pair");
     for (const [n, xy] of Object.entries(p.reperes)) point(n, xy, n === ENSEMBLE ? zone : n);
-    carte.dessiner({ traces: estRue(zone) ? [{ id: zone, d: fond.circuits[zone].trace, couleur: 2 }] : [], calque, pose: Boolean(actif) });
+    carte.dessiner({ traces: estRue(zone) ? [{ id: zone, d: c.positions.fond.circuits[zone].trace, couleur: 2 }] : [], calque, pose: Boolean(actif) });
   }
   function dessinerResultat({ positions }) {
     const trouvees = new Map(c.donnees.emplacements.map((p) => [p.id, p]));
@@ -135,19 +121,16 @@ export function ouvrirAdresses(c, page) {
   }
   function choisir(z) {
     zone = z; remplacer = false; etat.textContent = ""; avancer(); dessiner();
-    const trace = fond.circuits[estRue(z) ? z : "CH"].trace.match(/-?\d+(\.\d+)?/g).map(Number), xs = trace.filter((_, i) => !(i % 2)), ys = trace.filter((_, i) => i % 2);
+    const trace = c.positions.fond.circuits[estRue(z) ? z : "CH"].trace.match(/-?\d+(\.\d+)?/g).map(Number), xs = trace.filter((_, i) => !(i % 2)), ys = trace.filter((_, i) => i % 2);
     const [x, y] = [Math.min(...xs), Math.min(...ys)];
     carte.montrer([x, y, Math.max(...xs) - x, Math.max(...ys) - y], 200);
   }
   async function afficher() {
     if (carte) return dessiner();
     consigne.textContent = "La carte s'ouvre…";
-    try {
-      const lire = async (nom) => { const r = await fetch(new URL(`${nom}.json`, import.meta.url)); if (!r.ok) throw new Error(nom); return await r.json(); };
-      if (!fond) [fond, maisons] = await Promise.all([lire("plan_fond"), lire("maisons")]);
-    } catch { consigne.textContent = "La carte ne s'ouvre pas. Rechargez la page."; return; }
+    try { await c.positions.charger(); } catch { consigne.textContent = "La carte ne s'ouvre pas. Rechargez la page."; return; }
     if (carte) return;
-    carte = ouvrirCarte({ fond, surClic: pointer, zoomMax: 30 });
+    carte = ouvrirCarte({ fond: c.positions.fond, surClic: pointer, zoomMax: 30 });
     cadre.append(carte.element, el("p", { className: "aide" }, "Plan : © OpenStreetMap. Numéros de maison : BeST Address, SPF BOSA."));
     choisir(ZONES.find((z) => lesPlaces(z).length && !finie(z)) ?? zone);
   }

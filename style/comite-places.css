@@ -35,7 +35,7 @@
 .jauge { display: flex; height: 8px; margin-top: 4px; border-radius: 99px; background: #1f8a50; overflow: hidden; }
 .jauge i { background: var(--ton); }
 
-[data-page="emplacements"] { container: plan / inline-size; }
+[data-page="emplacements"], .haute { container: plan / inline-size; }
 @container plan (max-width: 520px) {
   .comite-capacites { grid-template-columns: 1fr 1fr; }
   .comite-chaussee { column-gap: 44px; background-size: 2px 100%, 32px 100%; }
@@ -58,3 +58,25 @@
 @media (max-width: 899px) { .etroit .comite-tiroir, .cote-a-cote.etroit .comite-tiroir { width: auto; } }
 @media print { .comite-capacites { display: none; } }
 .comite-place.choisie small { color: #fff; }
+
+/* Les maisons au bord de la rue, à leur vraie hauteur. */
+.avec-maisons { max-width: 860px; }
+.avec-maisons .comite-chaussee { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 46px; column-gap: 10px; row-gap: 0; }
+.avec-maisons .comite-chaussee > div { padding-block: 3px; }
+.avec-maisons .comite-chaussee > .impair:not(.maisons) { margin-right: 39px; }
+.avec-maisons .comite-chaussee > .pair:not(.maisons) { margin-left: 39px; }
+.maisons > span { position: relative; display: block; width: 44px; height: 38px; }
+.comite-chaussee .maisons.impair > * { text-align: center; }
+.maisons svg { display: block; width: 100%; height: 100%; fill: #d9d2c5; stroke: #7a6f5d; stroke-width: 1; }
+.maisons b { position: absolute; inset: 14px 0 auto; color: var(--encre); font: 650 .8125rem/1.2 var(--chiffres); text-align: center; }
+.nom-rue { grid-column: 1 / -1; margin: 10px 0 6px; text-align: center; }
+.nom-rue span { display: inline-block; padding: 3px 12px; border-radius: 4px; background: #174ea6; color: #fff; font-size: .875rem; font-weight: 600; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+@container plan (max-width: 520px) {
+  .avec-maisons .comite-chaussee { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 30px; column-gap: 5px; }
+  .avec-maisons .comite-chaussee > .impair:not(.maisons) { margin-right: 20px; }
+  .avec-maisons .comite-chaussee > .pair:not(.maisons) { margin-left: 20px; }
+  .avec-maisons .comite-stand, .avec-maisons .pair .comite-stand { gap: 0 6px; padding-inline: 7px; }
+  .avec-maisons .comite-stand small { white-space: nowrap; }
+  .maisons > span { width: 30px; height: 28px; }
+  .maisons b { top: 10px; font-size: .6875rem; }
+}

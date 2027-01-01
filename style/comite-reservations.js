@@ -90,7 +90,7 @@ export function ouvrirReservations(c) {
       el("div", { className: "comite-saisie" }, el("label", {}, "La rue", circuit), duCircuit.length > 0 && el("p", { className: "aide" }, `${libres} places libres ${vus.length > 1 ? "les deux jours" : `le ${ceJour}`} sur ${duCircuit.length}. Cliquez pour choisir.`)),
       duCircuit.length > 0 && choisirJour(vus, ceJour, (j) => { e.jour = j; c.afficher(); }),
       duCircuit.length > 0 && el("p", { className: "legende" }, [["libre", "Libre"], ["reserve", "Réservée"], ["paye", "Payée"], ["ferme", "Pas possible"], ["choisie", "Choisie"]].map(([t, titre]) => el("span", { className: `ton-${t}` }, titre))),
-      duCircuit.length > 0 && el("div", { className: "haute" }, rue(`${titreCircuit(e.circuit)}, ${ceJour}`, duCircuit, (p) => pastille(p, [ceJour]))),
+      duCircuit.length > 0 && el("div", { className: "haute" }, rue(`${titreCircuit(e.circuit)}, ${ceJour}`, duCircuit, (p) => pastille(p, [ceJour]), c.positions.dessin(e.circuit))),
       choisies.length > 0 && el("div", {}, el("p", { className: "aide" }, "Choisies"), el("div", { className: "comite-places-liste" }, choisies.map((p) => pastille(p))),
         el("p", { className: "comite-chiffre" }, el("strong", {}, total.prix == null ? "Prix à fixer" : euros(total.prix)), el("span", {}, `${metres(total.longueur)} m, ${metres(total.surface)} m²${brocanteurDe(r)?.reduction ? `, réduction de ${metres(brocanteurDe(r).reduction)} %` : ""}`))),
       refus.map((t) => el("p", { className: "comite-souci" }, `${t}.`)), conseils.map((t) => el("p", { className: "comite-conseil" }, `${t}.`)),

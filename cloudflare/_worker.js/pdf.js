@@ -18,7 +18,7 @@ const LARGE = 595, HAUT = 842;
 
 /** « y » se compte depuis le haut de la page. « logo » : { jpeg (en base64), largeur, hauteur }. */
 export function ouvrirPdf({ titre, langue, logo }) {
-  const pages = [];
+  const pages = [], liens = [];
   const ajouter = (t) => pages.at(-1).push(t);
   /** Coupe un texte en lignes qui tiennent dans « largeur ». Un mot trop long est coupé aussi. */
   function couper(texte, corps, largeur, gras) {
@@ -37,7 +37,10 @@ export function ouvrirPdf({ titre, langue, logo }) {
     return lignes;
   }
   const outils = {
-    page() { pages.push([]); },
+    page() { pages.push([]); liens.push([]); },
+    /** Une zone à toucher qui ouvre une page web. */
+    lien(x, y, l, h, url) { liens.at(-1).push(`<< /Type /Annot /Subtype /Link /Rect [${x} ${(HAUT - y - h).toFixed(2)} ${(x + l).toFixed(2)} ${(HAUT - y).toFixed(2)}] /Border [0 0 0] /A << /S /URI /URI (${texteBrut(url)}) >> >>`); },
+    largeur: largeurDe,
     fond(x, y, l, h, teinte) { ajouter(`${couleur(teinte)} rg ${x} ${HAUT - y - h} ${l} ${h} re f`); },
     trait(x, y, l, teinte = "#dcdedf") { ajouter(`${couleur(teinte)} RG 0.75 w ${x} ${HAUT - y} m ${x + l} ${HAUT - y} l S`); },
     logo(x, y, l) { const h = l * logo.hauteur / logo.largeur; ajouter(`q ${l} 0 0 ${h.toFixed(2)} ${x} ${(HAUT - y - h).toFixed(2)} cm /Logo Do Q`); },
@@ -60,7 +63,7 @@ export function ouvrirPdf({ titre, langue, logo }) {
       objets.push(flux(`/Type /XObject /Subtype /Image /Width ${logo.largeur} /Height ${logo.hauteur} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`, atob(logo.jpeg)));
       objets.push(`<< /Title ${utf16(titre)} >>`);
       pages.forEach((contenu, i) => {
-        objets.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${LARGE} ${HAUT}] /Resources << /Font << /N 3 0 R /G 4 0 R >> /XObject << /Logo 5 0 R >> >> /Contents ${8 + i * 2} 0 R >>`);
+        objets.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${LARGE} ${HAUT}] /Resources << /Font << /N 3 0 R /G 4 0 R >> /XObject << /Logo 5 0 R >> >> /Contents ${8 + i * 2} 0 R${liens[i].length ? ` /Annots [${liens[i].join(" ")}]` : ""} >>`);
         objets.push(flux("", contenu.join("\n")));
       });
       let sortie = "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n";

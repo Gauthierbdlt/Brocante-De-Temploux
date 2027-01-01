@@ -2,6 +2,7 @@
 import { MOTS, LOCALES } from "./courrier.js";
 import { communication, euros } from "./paiement.js";
 import { ouvrirPdf } from "./pdf.js";
+import { adresseCalculee, lienCarte } from "./regles.js";
 
 const ENCRE = "#2b1b33", GAUCHE = 56, LARGEUR = 483, DROITE = 316, DEMI = 223;
 /** Quelles lignes du week-end concernent cette personne. */
@@ -44,9 +45,14 @@ export function creerConfirmation({ reservation: r, brocanteur: qui, places }, {
   for (const d of jours ? jours.map(complet) : [t.jours[r.duree]]) y = pdf.ecrire(d[0].toUpperCase() + d.slice(1), GAUCHE, y, { corps: 13, ...fort, interligne: 18 });
   y += 4;
   for (const p of places) {
-    tenir(20);
+    tenir(36);
     y = pdf.ecrire([`${p.numero} : ${nombre(p.longueur)} x ${nombre(p.profondeur)} m`, /chapiteau/i.test(p.circuit ?? "") ? p.circuit : p.circuit && `${t.circuit} ${p.circuit}`, p.adresse].filter(Boolean).join(", "), GAUCHE, y, { corps: 10.5, interligne: 15 });
+    if (!lienCarte(p)) continue;
+    const texte = dire(c.voir_carte);
+    pdf.lien(GAUCHE, y - 11, pdf.largeur(texte, 10.5, true), 15, lienCarte(p));
+    y = pdf.ecrire(texte, GAUCHE, y, { corps: 10.5, gras: true, teinte: "#a51f15", interligne: 18 });
   }
+  if (places.some(adresseCalculee)) { tenir(40); y = pdf.ecrire(dire(c.adresse_calculee), GAUCHE, y + 2, { corps: 9.5, largeur: LARGEUR, interligne: 13 }) + 4; }
 
   tenir(170);
   pdf.trait(GAUCHE, y, LARGEUR);

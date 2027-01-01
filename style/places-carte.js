@@ -15,7 +15,7 @@ function surSegment(p, a, b) {
   const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
   return { t, d: ecart(p, [a[0] + t * dx, a[1] + t * dy]) };
 }
-/** La rue d'une zone comme une règle : « a(s) » est le point à s mètres du début, « trouver(p) » les mètres du point le plus proche. */
+/** La rue d'une zone comme une règle : « a(s) » est le point à s mètres du début, « trouver(p) » les mètres du point le plus proche, « d » sa distance. */
 export function mesurerRue(trace) {
   const cotes = [];
   let longueur = 0;
@@ -34,8 +34,8 @@ export function mesurerRue(trace) {
     trouver(p) {
       let mieux = null;
       for (const c of cotes) { const r = surSegment(p, c.a, c.b); if (!mieux || r.d < mieux.d) mieux = { ...r, c }; }
-      const { c, t } = mieux, croix = (c.b[0] - c.a[0]) * (p[1] - c.a[1]) - (c.b[1] - c.a[1]) * (p[0] - c.a[0]);
-      return { s: c.debut + t * c.l, cote: croix < 0 ? -1 : 1 };
+      const { c, t, d } = mieux, croix = (c.b[0] - c.a[0]) * (p[1] - c.a[1]) - (c.b[1] - c.a[1]) * (p[0] - c.a[0]);
+      return { s: c.debut + t * c.l, cote: croix < 0 ? -1 : 1, d };
     },
   };
 }
@@ -60,13 +60,18 @@ export function aPointer(places, deja = []) {
   return [...new Set(choisies)].sort(parNumero);
 }
 
-/** L'adresse d'un point : la maison la plus proche dans la rue où il se trouve, de préférence du même côté. */
-function adresseDe(milieu, point, fond, maisons) {
+/** Le nom de la rue la plus proche d'un point. */
+export function rueDe(milieu, fond) {
   let rue = "", loin = Infinity;
   for (const r of fond.rues) if (r.nom) for (const points of lirePoints(r.trace)) for (let i = 1; i < points.length; i++) {
     const { d } = surSegment(milieu, points[i - 1], points[i]);
     if (d < loin) { loin = d; rue = r.nom; }
   }
+  return rue;
+}
+/** L'adresse d'un point : la maison la plus proche dans la rue où il se trouve, de préférence du même côté. */
+function adresseDe(milieu, point, fond, maisons) {
+  const rue = rueDe(milieu, fond);
   const enFace = (m) => (m[1] - milieu[0]) * (point[0] - milieu[0]) + (m[2] - milieu[1]) * (point[1] - milieu[1]) < 0;
   const [mieux] = (maisons[rue] ?? []).map((m) => ({ n: m[0], d: ecart(point, [m[1], m[2]]) + (enFace(m) ? 10 : 0) })).filter((m) => m.d < MAISON_LOIN).sort((a, b) => a.d - b.d);
   return mieux ? `${rue} ${mieux.n}` : rue;
@@ -75,7 +80,7 @@ function adresseDe(milieu, point, fond, maisons) {
 /**
  * Place toute une zone. « reperes » : { A001: [x, y] }, les places pointées. « pair » : 1 ou -1, le côté pair de la rue (trouver().cote).
  * Chaque côté se calcule seul, avec ses propres repères et ses propres largeurs : il lui en faut deux.
- * Répond { positions: [{ id, numero, cote, x, y, angle, largeur, adresse }], soucis: ["…"] }.
+ * Répond { positions: [{ id, numero, cote, s, x, y, angle, largeur, adresse }], soucis: ["…"] }.
  */
 export function placer({ places, trace, reperes, pair, fond, maisons }) {
   const rue = mesurerRue(trace), rangees = [...places].sort(parNumero), soucis = new Set(), positions = [];
@@ -100,8 +105,9 @@ export function placer({ places, trace, reperes, pair, fond, maisons }) {
       if (k === 0) s = A[0].s - sens * (A[0].c - m);
       else if (k < 0) s = A.at(-1).s + sens * (m - A.at(-1).c);
       else { const [a, b] = [A[k - 1], A[k]]; serre = b.c === a.c ? 1 : Math.abs(b.s - a.s) / (b.c - a.c); s = b.c === a.c ? b.s : a.s + (b.s - a.s) * (m - a.c) / (b.c - a.c); }
-      const { x, y, u } = rue.a(Math.max(0, Math.min(rue.longueur, s))), d = (cote === "pair" ? pair : -pair) * BORD, point = [x - u[1] * d, y + u[0] * d];
-      positions.push({ id: p.id, numero: p.numero, cote, x: point[0], y: point[1], angle: Math.atan2(u[1], u[0]) * 180 / Math.PI, largeur: (p.longueur || 0) * Math.min(1, serre), adresse: adresseDe([x, y], point, fond, maisons) });
+      s = Math.max(0, Math.min(rue.longueur, s));
+      const { x, y, u } = rue.a(s), d = (cote === "pair" ? pair : -pair) * BORD, point = [x - u[1] * d, y + u[0] * d];
+      positions.push({ id: p.id, numero: p.numero, cote, s, x: point[0], y: point[1], angle: Math.atan2(u[1], u[0]) * 180 / Math.PI, largeur: (p.longueur || 0) * Math.min(1, serre), adresse: adresseDe([x, y], point, fond, maisons) });
     });
   }
   return { positions, soucis: [...soucis] };
