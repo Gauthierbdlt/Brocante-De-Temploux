@@ -129,3 +129,19 @@ export function retirerLiens(html, adresses) {
   }
   return html;
 }
+
+/** La taille choisie pour une image, en CSS. 50 : la moitié de la place ; "50 centre" : au milieu ; "120x80" : en pixels. */
+export function styleTaille(taille) {
+  const [, l, h] = /^(\d{1,4})x(\d{1,4})$/.exec(taille) ?? [];
+  if (l) return `width:${l}px;height:${h}px;max-width:100%`;
+  const [, part, centre] = /^(\d{1,3})( centre)?$/.exec(taille) ?? [];
+  return part ? `width:${Math.min(100, part)}%;height:auto;max-width:100%${centre ? ";margin-inline:auto" : ""}` : "";
+}
+/** Applique les tailles d'une page (« tailles » en haut de son fichier) à ses images, hors en-tête et pied de page. */
+export function redimensionner(html, tailles) {
+  if (!tailles || !Object.keys(tailles).length) return html;
+  return html.replace(/<main[\s\S]*<\/main>/, (main) => main.replace(/<img ([^>]*?src="images\/([^"]+)")/g, (balise, reste, src) => {
+    const nom = decodeURI(src.replace(/\uE000\d+\uE002/g, "")), style = Object.hasOwn(tailles, nom) && styleTaille(tailles[nom]); // sans les signes de l'éditeur
+    return style ? `<img style="${style}" ${reste}` : balise;
+  }));
+}

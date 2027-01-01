@@ -8,7 +8,7 @@ import { load as lireYaml } from "js-yaml";
 import { imageSizeFromFile } from "image-size/fromFile";
 import { estTexte } from "./cloudflare/_worker.js/fichiers.js";
 import sharp from "sharp";
-import { creerFiltres, LOCALES, retirerLiens } from "./style/filtres.js";
+import { creerFiltres, LOCALES, redimensionner, retirerLiens } from "./style/filtres.js";
 import { COMPTE_ESSAI, compteValable } from "./cloudflare/_worker.js/paiement.js";
 
 export default function (config) {
@@ -153,6 +153,17 @@ export default function (config) {
   });
   config.addTransform("cachees", function (html) {
     return this.page.outputPath?.endsWith(".html") ? retirerLiens(html, cachees) : html;
+  });
+
+  // Les images agrandies ou réduites depuis administration.html (« tailles » en haut d'une page).
+  let tailles = new Map();
+  config.addCollection("tailles", (api) => {
+    const liste = api.getAll().filter((p) => p.data.lang && p.data.tailles);
+    tailles = new Map(liste.map((p) => [p.inputPath, p.data.tailles]));
+    return liste;
+  });
+  config.addTransform("tailles", function (html) {
+    return this.page.outputPath?.endsWith(".html") ? redimensionner(html, tailles.get(this.page.inputPath)) : html;
   });
 
   // Typographie : apostrophes courbes et espaces insécables, dans le texte seulement.

@@ -136,3 +136,7 @@
   .page-admin .comite-menu { align-items: center; }
 }
 .page-admin .comite-message { bottom: 96px; }
+.admin-visibles label { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--trait); color: var(--encre); font-weight: 600; cursor: pointer; }
+.admin-visibles input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--encre); }
+.admin-visibles small { display: block; font-weight: 400; }
+.admin-visibles label:has(:disabled) { cursor: default; }

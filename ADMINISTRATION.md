@@ -12,7 +12,9 @@ Sur la page, vous pouvez aussi :
 
 - **Ajouter** : une phrase, un titre, une liste, une photo, un PDF, une date de brocante, un évènement, une actualité, une affiche, une annonce, ou un **stand de nourriture** (cliquez à son endroit sur le plan).
 - Déplacer, retirer ou compléter un élément : la petite barre qui s'ouvre près de lui.
-- **Cacher cette page**, puis **Remettre cette page**. Une page cachée quitte les menus, la recherche et les liens, dans les trois langues.
+- Ajouter au bon endroit : **+ Ajouter** au bout de chaque liste (brocantes, évènements, photos, stands, questions…).
+- Changer la taille d'une image : cliquez dessus, puis tirez le rond bleu, ou appuyez sur **Plus petite** et **Plus grande**.
+- **Cacher cette page**, puis **Remettre cette page**. Toutes les pages sont aussi dans l'onglet **Pages visibles**, avec une case à cocher. Une page cachée quitte les menus, la recherche et les liens, dans les trois langues.
 - **Annuler**, en haut, défait le dernier changement, avant de publier.
 
 Les mêmes réglages existent en listes dans le menu de gauche.
@@ -53,7 +55,7 @@ administration.html ── /api/site (cloudflare/_worker.js/site.js) ── GitH
 - `cloudflare/_worker.js/fichiers.js` liste ce que la page a le droit de changer. Le compte bancaire, les modèles et le programme n'y sont pas.
 - Chaque publication est un seul « commit », dont le message commence par `Site : `. Elle va sur la branche qui a servi à construire le site : `main` pour le site en ligne, sa propre branche pour un aperçu.
 - L'éditeur sur la page (`style/administration-page.js`) montre les vrais modèles : `style/administration-rendu.js` les fait tourner dans le navigateur avec Nunjucks, et `style/filtres.js` sert à la fois à la construction et à l'éditeur. Un nouveau filtre de modèle va donc dans `style/filtres.js`.
-- Une page cachée porte `cachee: true` en haut de ses trois fichiers.
+- Une page cachée porte `cachee: true` en haut de ses trois fichiers. La taille des images est dans `tailles`, au même endroit : `50` (pour cent de la place), `50 centre` ou `120x80` (pixels).
 - La construction écrit `version.json` (version en ligne, branche, dépôt) et `administration.json` (les textes publiés et les modèles). Le dépôt est dans `reglages/site.yml`, ligne `depot`.
 - Si quelqu'un a changé le même fichier entre-temps, la publication est refusée. Rien n'est écrasé.
 - L'accès est celui de la page du comité : le compte Baserow de la brocante.

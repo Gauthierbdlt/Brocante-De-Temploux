@@ -1,11 +1,12 @@
 // « Sur la page » : on voit la page comme un visiteur, et on clique dessus pour la changer.
 // administration-rendu.js dessine la page et dit d'où vient chaque texte. Ici : les clics, l'écriture et la petite barre d'outils.
 import { creerRendu, enBlocs } from "./administration-rendu.js";
+import { styleTaille } from "./filtres.js";
 import { EXEMPLES, estImage } from "./administration-contenu.js";
 
 const LANGUES = [["fr", "Français"], ["nl", "Nederlands"], ["en", "English"]];
 // Des e-mails ou la loi y renvoient : ces pages restent toujours visibles.
-const JAMAIS_CACHEES = ["index", "mentions", "vie-privee", "plan-site", "recherche", "contact", "payer"];
+export const JAMAIS_CACHEES = ["index", "mentions", "vie-privee", "plan-site", "recherche", "contact", "payer"];
 // La rubrique de la liste qui règle chaque fichier de « reglages ».
 const RUBRIQUES = { edition: "dates", evenements: "evenements", annonce: "annonce", site: "infos", affiches: "affiches", photos: "photos", partenaires: "partenaires", dessinateurs: "dessinateurs", videos: "videos", actualites: "actualites", horaires: "horaires" };
 const STYLE = `
@@ -19,16 +20,23 @@ const STYLE = `
   img.visuel-choisi { outline-offset: -3px; }
   [contenteditable]:focus { outline: 3px solid #2264c9 !important; outline-offset: 3px; }
   [data-mot] { border-radius: 3px; background: rgb(34 100 201 / .14); cursor: not-allowed; }
+  .visuel-ajout { display: block; width: fit-content; min-height: 44px; margin: 16px 0; padding: 8px 18px; border: 2px dashed #2264c9; border-radius: 10px; background: #fff; color: #1b4f9e; font: 600 1rem/1.3 Texte, system-ui, sans-serif; cursor: pointer; grid-column: 1 / -1; }
+  li > .visuel-ajout:only-child { margin: 0; }
+  .visuel-ajout:hover, .visuel-ajout:focus-visible { background: #e8f0fc; }
   .visuel-cachee { padding: 12px 24px; background: #fff3cd; color: #2b1b33; font-weight: 600; text-align: center; }`;
 const STYLE_OUTILS = `
   :host { all: initial; position: absolute; z-index: 2147483647; }
   div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; width: max-content; max-width: min(620px, calc(100vw - 16px)); padding: 5px; border-radius: 10px; background: #2b1b33; box-shadow: 0 6px 24px rgb(43 27 51 / .35); font: 600 15px/1.2 Texte, system-ui, sans-serif; }
   button { min-height: 40px; padding: 6px 12px; border: 0; border-radius: 7px; background: none; color: #fff; font: inherit; cursor: pointer; }
   button:hover { background: rgb(255 255 255 / .16); } button:focus-visible { outline: 3px solid #ffc52e; }`;
+const STYLE_POIGNEE = `
+  :host { all: initial; position: absolute; z-index: 2147483646; }
+  button { display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; cursor: nwse-resize; touch-action: none; }
+  button::after { content: ""; width: 20px; height: 20px; border: 3px solid #fff; border-radius: 50%; background: #2264c9; box-shadow: 0 2px 8px rgb(43 27 51 / .5); }`;
 const net = (t) => String(t ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 
 export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
-  const { el, bouton, demander, choisirImage, choisirPdf, demanderLien, marquer, dire, fenetre, vueDansFenetre, champsElement, ouvrirVue } = outils;
+  const { el, bouton, demander, choisirImage, choisirPdf, demanderLien, marquer, dire, fenetre, vueDansFenetre, champsElement, ouvrirVue, ajouterSuivante } = outils;
   const rendu = creerRendu({ sources, contenu, pages });
   const { md } = rendu;
   let page = pages.find((p) => p.cle === "index" && p.lang === "fr");
@@ -84,7 +92,7 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
     const sansPhoto = !fichier().lire("image") && page.cle !== "index";
     const menu = el("details", { className: "visuel-menu" }, el("summary", { className: "bouton petit" }, "Ajouter"), el("div", {},
       el("p", {}, "Sur cette page"), ligne("Une phrase", () => ajouterBloc(EXEMPLES[1])), ligne("Un titre", () => ajouterBloc(`## ${EXEMPLES[0]}`)), ligne("Une liste", () => ajouterBloc(`- ${EXEMPLES[1]}`)),
-      ligne("Une photo", ajouterPhoto), sansPhoto && ligne("Une photo d'en-tête", ajouterEnTete), ligne("Un document PDF", ajouterPdf),
+      ligne("Une photo", () => ajouterPhoto()), sansPhoto && ligne("Une photo d'en-tête", ajouterEnTete), ligne("Un document PDF", ajouterPdf),
       el("p", {}, "Sur le site"), ligne("Une date de brocante", () => vue("dates")), ligne("Un évènement", () => nouveau("evenements", { titre: { fr: "" } })), ligne("Une actualité", () => nouveau("actualites", { date: new Date().toLocaleDateString("sv-SE"), titre: { fr: "" }, texte: { fr: "" } })),
       ligne("Une affiche", async () => { const annee = Math.max(...reglage("affiches").lire().map((a) => a.annee)) + 1, image = await choisirImage("affiches", String(annee)); if (image) nouveau("affiches", { annee, image }); }),
       ligne("Un stand de nourriture", () => partir("lieux", { genre: "manger", poser: true })), ligne("Une annonce", () => vue("annonce"))));
@@ -118,6 +126,7 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
     doc.body.replaceChildren(...doc.adoptNode(r.corps).childNodes);
     if (ouverts.length === doc.querySelectorAll("main details").length) doc.querySelectorAll("main details").forEach((d, i) => { d.open = ouverts[i]; });
     if (fichier().lire("cachee")) doc.querySelector("main").prepend(Object.assign(doc.createElement("p"), { className: "visuel-cachee", textContent: "Cette page est cachée : les visiteurs ne la voient pas." }));
+    proposerAjouts();
     doc.defaultView.scrollTo(0, haut);
   }
   /** Les éléments de la rubrique. La page s'affiche quand son cadre est prêt. */
@@ -147,9 +156,11 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
   // ---------- Les clics ----------
   function surClic(e) {
     const t = e.target;
-    if (t === hote) return;
+    if (t === hote || t === poignee) return;
     if (t.closest(".entete summary")) return; // le menu du site s'ouvre
     e.preventDefault();
+    const ajout = ajouts.get(t.closest(".visuel-ajout"));
+    if (ajout) { lacher(); ajout(); return; }
     if (actif?.el.contains(t)) return;
     // Quitter un texte redessine la page : on retrouve ensuite l'élément cliqué à la même place.
     const selecteur = ["[data-texte]", "[data-bloc]", "[data-point]", "[data-rang]", "img", "a", "li", "svg", "main *"].find((s) => t.closest(s)), rang = selecteur ? [...doc.querySelectorAll(selecteur)].indexOf(t.closest(selecteur)) : -1;
@@ -190,8 +201,8 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
   }
 
   // ---------- La petite barre, près de l'élément choisi ----------
-  let hote = null, pres = null;
-  function fermerOutils() { hote?.remove(); pres?.classList.remove("visuel-choisi"); hote = pres = null; }
+  let hote = null, pres = null, poignee = null;
+  function fermerOutils() { hote?.remove(); poignee?.remove(); poignee = null; pres?.classList.remove("visuel-choisi"); hote = pres = null; }
   function montrerOutils(element, actions) {
     fermerOutils();
     pres = element;
@@ -215,6 +226,7 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
   }
   function placer() {
     if (!hote || !pres?.isConnected) return;
+    if (poignee) { const i = pres.getBoundingClientRect(); poignee.style.left = `${i.right + doc.defaultView.scrollX}px`; poignee.style.top = `${i.bottom + doc.defaultView.scrollY}px`; }
     const r = pres.getBoundingClientRect(), { innerWidth: l, innerHeight: h, scrollX: x, scrollY: y } = doc.defaultView, b = hote.shadowRoot.querySelector("div").getBoundingClientRect();
     // Au-dessus, sauf si l'en-tête du site ou le bord la cacherait.
     const haut = r.top - b.height - 12 > 76 ? r.top - b.height - 12 : Math.min(r.bottom + 12, h - b.height - 12);
@@ -330,7 +342,7 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
     const bouger = (pas) => () => { lacher(); changer(() => { for (const g of listesSoeurs(x)) g.deplacer(x.liste, x.rang, pas); }); reprendre(x, x.rang + pas, cible); };
     return [
       !triee && !plan && x.rang > 0 && ["Monter", bouger(-1)], !triee && !plan && x.rang < x.total - 1 && ["Descendre", bouger(1)],
-      ["Ajouter après", () => plan ? partir("lieux", { genre: x.f.lire("lieux", x.liste[1], "genre"), poser: true }) : ajouterApres(x)],
+      ["+ Ajouter", () => plan ? partir("lieux", { genre: x.f.lire("lieux", x.liste[1], "genre"), poser: true }) : ajouterApres(x)],
       (typeof x.objet === "object") && ["Détails", () => details(cible)],
       ["Retirer", async () => {
         lacher();
@@ -351,11 +363,13 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
     const nom = nomDe(x.f);
     if (typeof x.objet !== "object") { changer(() => x.f.inserer(x.liste, x.rang + 1, EXEMPLES[1])); return reprendre(x, x.rang + 1, null, true); }
     const cleImage = Object.keys(x.objet).find(estImage), dossier = { affiches: "affiches", photos: "photos", partenaires: "partenaires", dessinateurs: "dessinateurs", videos: "videos" }[nom] ?? "";
+    if (x.objet.fichier !== undefined) { const pdf = await choisirPdf(); if (pdf) changer(() => x.f.inserer(x.liste, x.rang + 1, { titre: pdf.titre, fichier: pdf.nom })); return; }
     let image = "";
     if (cleImage) { suspendu = true; image = await choisirImage(dossier); suspendu = false; if (!image) return; }
     const neuf = (k, v) => k === cleImage ? image : ["lien", "page", "genre", "categorie", "jours", "debut", "date", "annee", "source"].includes(k) ? v
       : typeof v === "string" ? { titre: EXEMPLES[0], question: EXEMPLES[0], texte: EXEMPLES[1], reponse: EXEMPLES[1] }[k] ?? ""
-      : Array.isArray(v) ? [] : v && typeof v === "object" && "fr" in v ? { fr: { titre: EXEMPLES[0], texte: EXEMPLES[1] }[k] ?? "" } : undefined;
+      : Array.isArray(v) ? v.length ? [typeof v[0] === "object" ? Object.fromEntries(Object.entries(v[0]).map(([a, b]) => [a, neuf(a, b)])) : EXEMPLES[1]] : [] : v && typeof v === "object" && "fr" in v ? { fr: { titre: EXEMPLES[0], texte: EXEMPLES[1] }[k] ?? "" } : undefined;
+    if (nom === "affiches" && image) Object.assign(x, { objet: { annee: Math.max(...x.f.lire().map((a) => a.annee)) + 1, image } });
     const objet = Object.fromEntries(Object.entries(x.objet).map(([k, v]) => [k, neuf(k, v)]).filter(([, v]) => v !== undefined));
     const placer = () => x.f.inserer(x.liste, x.rang + 1, objet);
     if (RUBRIQUES[nom]) return vue(RUBRIQUES[nom], nom === "horaires" ? { jour: x.liste[0], rang: x.rang + 1 } : x.rang + 1, placer);
@@ -391,6 +405,72 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
         const r = await demanderLien({ lang: page.lang, adresse: f.lire(...cleLien), seulement: true });
         if (r) changer(() => f.ecrire(cleLien, r.adresse, true));
       }]]);
+  }
+
+  // ---------- « Ajouter », au bout de chaque liste ----------
+  const ajouts = new WeakMap(); // le bouton, et ce qu'il fait
+  const NOMS_AJOUT = { horaires: "une activité", evenements: "un évènement", actualites: "une actualité", affiches: "une affiche", photos: "une photo", partenaires: "un partenaire", dessinateurs: "un dessinateur", videos: "une vidéo",
+    galerie: "une photo", chine: "une photo", liste: "une question", questions: "un thème de questions", deroule: "une étape", etapes: "une étape", documents: "un document", cartes: "une carte", choix: "un choix" };
+  function proposer(apres, nom, action, dedans = false) {
+    const b = Object.assign(doc.createElement("button"), { type: "button", className: "visuel-ajout", textContent: `+ Ajouter ${nom}` });
+    ajouts.set(b, action);
+    if (dedans) apres.append(b); else apres.after(b);
+  }
+  function proposerAjouts() {
+    // Chaque liste affichée : les éléments d'un même rang vont ensemble, et leur boîte commune reçoit le bouton.
+    const listes = new Map();
+    for (const e of doc.querySelectorAll("main :is([data-texte], [data-image])")) {
+      if (e.closest("svg, .envol, .bande")) continue;
+      const { f, cle } = cibles[e.dataset.image ?? e.dataset.texte];
+      cle.forEach((rang, k) => {
+        if (typeof rang !== "number" || !Array.isArray(f.lire(...cle.slice(0, k)))) return;
+        const nom = `${f.chemin} ${cle.slice(0, k).join("/")}`;
+        if (!listes.has(nom)) listes.set(nom, { f, liste: cle.slice(0, k), membres: new Map() });
+        listes.get(nom).membres.set(e, rang);
+      });
+    }
+    for (const { f, liste, membres } of listes.values()) {
+      const boites = new Map();
+      for (const [e, rang] of membres) {
+        // Monte jusqu'à la boîte qui contient aussi d'autres éléments de la liste. S'il n'y en a qu'un, il s'arrête à sa propre boîte.
+        let item = e, seul = null;
+        while (item.parentNode.localName !== "main" && [...membres].every(([x, r]) => r === rang || !item.parentNode.contains(x))) {
+          if (!seul && item.matches("li, article, details, .galerie > a")) seul = item;
+          item = item.parentNode;
+        }
+        if (seul && new Set(membres.values()).size === 1) item = seul;
+        boites.set(item.parentNode, item);
+      }
+      for (const [boite, dernier] of boites) {
+        const genre = nomDe(f) === "plan" && liste[0] === "lieux" && f.lire("lieux", liste[1], "genre");
+        if (nomDe(f) === "plan" && !genre) continue;
+        if (nomDe(f) === "plan" && liste.length < 3) continue; // les sortes de lieux elles-mêmes
+        if (liste[0] === "questions" && liste.length === 1 && page.cle !== "faq") continue; // ici, un seul thème de la page FAQ
+        const cle = liste.at(-1) ?? nomDe(f), nom = genre ? genre === "manger" ? "un stand de nourriture" : "un point sur le plan" : cle === "fiches" && page.cle === "manger" ? "un stand" : NOMS_AJOUT[cle] ?? NOMS_AJOUT[nomDe(f)] ?? "un élément";
+        // À côté de la liste et non dedans, pour ne pas casser sa mise en page.
+        proposer(boite.matches("ul, ol") || boite.matches(".galerie, .photos") ? boite : dernier, nom, () => {
+          const tous = f.lire(...liste), recentDabord = !liste.length && ["evenements", "actualites", "affiches"].includes(nomDe(f));
+          if (genre) return partir("lieux", { genre, poser: true });
+          ajouterApres({ f, liste, rang: recentDabord ? -1 : tous.length - 1, objet: tous.at(recentDabord ? 0 : -1), total: tous.length });
+        });
+      }
+    }
+    for (const d of doc.querySelectorAll("main .dates")) {
+      const li = doc.createElement("li");
+      d.querySelector(".liste").append(li);
+      proposer(li, "une brocante", () => vue("dates", reglage("edition").lire("suivantes").length, ajouterSuivante), true);
+    }
+    const vide = doc.querySelector("main .agenda[data-vide]");
+    if (vide) proposer(vide, "un évènement", () => nouveau("evenements", { titre: { fr: "" } }), true);
+    // Les listes et les tableaux du grand texte.
+    for (const l of doc.querySelectorAll(".texte > :is(ul, ol)[data-bloc]")) proposer(l, "à la liste", () => {
+      const [debut, fin] = bornes(l.lastElementChild), signe = /^\s*(?:[-*+]|\d+[.)])\s+/.exec(lignes()[debut])?.[0] ?? "- ";
+      ajouterBloc(signe + EXEMPLES[1], fin, false);
+    });
+    for (const t of doc.querySelectorAll(".texte > table[data-bloc]")) proposer(t, "une ligne", () => {
+      const [, fin] = bornes(t), colonnes = t.rows[0].cells.length;
+      ajouterBloc(`| ${[EXEMPLES[1], ...Array(colonnes - 1).fill("…")].join(" | ")} |`, fin, false);
+    });
   }
 
   // ---------- Le grand texte de la page ----------
@@ -473,7 +553,8 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
         changer(() => { const b = doc.querySelectorAll(".texte > [data-bloc]")[rangListe], [d, f] = bornes(b), l = lignes(), t = l.slice(d, f).join(" "); l.splice(d, f - d, titre ? t.replace(/^#+\s+/, "") : `## ${t}`); ecrireLignes(l); });
       }],
       rang > 0 && ["Monter", bouger(-1)], rang < tous.length - 1 && ["Descendre", bouger(1)],
-      ["Ajouter après", () => { lacher(); const b = point ? listeA()[rang] : doc.querySelectorAll(".texte > [data-bloc]")[rangListe], [d, f] = bornes(b); ajouterBloc(point ? (/^\s*(?:[-*+]|\d+[.)])\s+/.exec(lignes()[d])?.[0] ?? "- ") + EXEMPLES[1] : EXEMPLES[1], f, !point); }],
+      ["+ Ajouter", () => { lacher(); const b = point ? listeA()[rang] : doc.querySelectorAll(".texte > [data-bloc]")[rangListe], [d, f] = bornes(b); ajouterBloc(point ? (/^\s*(?:[-*+]|\d+[.)])\s+/.exec(lignes()[d])?.[0] ?? "- ") + EXEMPLES[1] : EXEMPLES[1], f, !point); }],
+      !point && ["+ Photo", () => { lacher(); ajouterPhoto(bornes(doc.querySelectorAll(".texte > [data-bloc]")[rangListe])[1]); }],
       ["Retirer", () => { lacher(); changer(() => { const b = point ? listeA()[rang] : doc.querySelectorAll(".texte > [data-bloc]")[rangListe], [d, f] = bornes(b), l = lignes(); l.splice(d, f - d); ecrireLignes(l); }); dire("Retiré. « Annuler », en haut, le remet."); }]];
   }
   /** Ajoute un passage, à la fin du texte de la page ou après la ligne « ou ». */
@@ -504,10 +585,10 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
       return r;
     } });
   }
-  async function ajouterPhoto() {
+  async function ajouterPhoto(ou = null) {
     lacher();
     const image = await choisirImage(""), d = image && await decrire(image, [page.lang]);
-    if (d) ajouterBloc(`![${d[page.lang]}](images/${encodeURI(image)})`);
+    if (d) ajouterBloc(`![${d[page.lang]}](images/${encodeURI(image)})`, ou);
   }
   async function ajouterEnTete() {
     lacher();
@@ -519,8 +600,11 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
   // ---------- Les photos ----------
   function choisirPhoto(image) {
     const cible = cibles[image.dataset.image], src = decodeURI(image.getAttribute("src"));
-    const nomActuel = cible ? cible.f.lire(...cible.cle) : /^images\//.test(src) ? src.slice(7) : [...contenu.nouveaux].find(([, n]) => n.url === src)?.[0].slice(15);
+    // « nomPage » : le nom complet, avec son dossier, comme dans la page.
+    const nomPage = /^images\//.test(src) ? src.slice(7) : [...contenu.nouveaux].find(([, n]) => n.url === src)?.[0].slice(15);
+    const nomActuel = cible ? cible.f.lire(...cible.cle) : nomPage;
     const bloc = !cible && image.closest("[data-bloc]");
+    const garderTaille = (nouvelle) => { for (const p of soeurs()) { const f = fichier(p), t = f.lire("tailles")?.[nomPage]; if (t) { ecrireTaille(f, nomPage, null); ecrireTaille(f, nouvelle, t); } } };
     const remplacer = async () => {
       lacher();
       // « 2026.jpg » dans la liste des affiches, « photos/3.jpg » dans une page.
@@ -529,7 +613,7 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
       if (!nouvelle || nouvelle === nomActuel) return;
       if (!cible) {
         const d = await decrire(nouvelle, soeurs().filter((p) => fichier(p).corps.includes(`(images/${encodeURI(nomActuel)})`) || fichier(p).corps.includes(`(images/${nomActuel})`)).map((p) => p.lang));
-        if (d) changer(() => { for (const p of soeurs()) if (d[p.lang]) { const f = fichier(p); f.corps = f.corps.replace(/!\[[^\]]*\]\(images\/([^)\s]+)\)/g, (tout, i) => decodeURI(i) === nomActuel ? `![${d[p.lang]}](images/${encodeURI(nouvelle)})` : tout); } });
+        if (d) changer(() => { garderTaille(nouvelle); for (const p of soeurs()) if (d[p.lang]) { const f = fichier(p); f.corps = f.corps.replace(/!\[[^\]]*\]\(images\/([^)\s]+)\)/g, (tout, i) => decodeURI(i) === nomActuel ? `![${d[p.lang]}](images/${encodeURI(nouvelle)})` : tout); } });
         return;
       }
       const { f, cle } = cible, k = cle.at(-1), parent = cle.slice(0, -1), objet = (g) => parent.length ? g.lire(...parent) : g.lire();
@@ -539,11 +623,56 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
       const d = phrase ? await decrire(nouvelle, voisins.map((p) => p.lang)) : {};
       if (!d) return;
       changer(() => {
+        garderTaille(dossier ? `${dossier}/${nouvelle}` : nouvelle);
         if (!voisins.length) return f.ecrire(cle, nouvelle);
         for (const p of voisins) { fichier(p).ecrire(cle, nouvelle); if (phrase) fichier(p).ecrire([...parent, phrase], d[p.lang]); }
       });
     };
-    montrerOutils(image, [["Changer la photo", remplacer], ...(cible ? actionsListe(cible) : bloc ? actionsBloc(bloc, bloc) : [])]);
+    const lire = () => fichier().lire("tailles")?.[nomPage], ranger = (v) => {
+      changer(() => { for (const p of soeurs()) ecrireTaille(fichier(p), nomPage, v); });
+      const neuve = [...doc.querySelectorAll("main img")].find((i) => i.getAttribute("src") === image.getAttribute("src"));
+      if (neuve) { neuve.scrollIntoView({ block: "nearest" }); choisirPhoto(neuve); }
+    };
+    // Ces images remplissent un dessin ou un défilé : leur taille vient de la page.
+    const fixe = !nomPage || image.closest(".village, .defile, .envol, .pied"), petite = image.closest(".logos, .choix, .videos, .dessinateurs, .agenda, .journee");
+    const mesure = () => { const { width: l, height: h } = image.getBoundingClientRect(), b = image.closest("picture")?.parentNode ?? image.parentNode, c = doc.defaultView.getComputedStyle(b); return { l, h, place: b.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) }; };
+    /** La taille à écrire pour une largeur voulue, en pixels sur cet écran. */
+    const enTaille = (largeur) => {
+      const { l, h, place } = mesure();
+      if (petite) { const x = Math.round(Math.max(40, Math.min(400, largeur))); return `${x}x${Math.round(x * h / l)}`; }
+      const part = Math.round(Math.max(10, Math.min(100, largeur / place * 100)) / 5) * 5;
+      return String(lire() ?? "").endsWith("centre") && part < 100 ? `${part} centre` : part;
+    };
+    const taille = fixe ? undefined : lire(), part = Math.round(mesure().l / mesure().place * 100);
+    const pas = (k) => () => ranger(enTaille(petite ? mesure().l * k : mesure().l + mesure().place * (k > 1 ? .1 : -.1)));
+    montrerOutils(image, [["Changer la photo", remplacer], !fixe && ["Plus petite", pas(1 / 1.2)], !fixe && (petite || part < 99) && ["Plus grande", pas(1.2)],
+      !fixe && !petite && part < 99 && (String(taille).endsWith("centre") ? ["À gauche", () => ranger(parseInt(taille, 10))] : ["Au milieu", () => ranger(`${parseInt(enTaille(mesure().l), 10)} centre`)]),
+      taille !== undefined && ["Taille d'origine", () => ranger(null)], ...(cible ? actionsListe(cible) : bloc ? actionsBloc(bloc, bloc) : [])]);
+    if (!fixe) tirer(image, enTaille, ranger);
+  }
+  function ecrireTaille(f, image, v) {
+    f.ecrire(["tailles", image], v);
+    if (!Object.keys(f.lire("tailles") ?? {}).length) f.ecrire(["tailles"], null);
+  }
+  /** Le rond bleu au coin d'une image : on le tire pour changer la taille. */
+  function tirer(image, enTaille, ranger) {
+    poignee = doc.createElement("visuel-poignee");
+    const ombre = poignee.attachShadow({ mode: "open" }), style = doc.createElement("style"), b = Object.assign(doc.createElement("button"), { type: "button", tabIndex: -1, title: "Tirez pour changer la taille" });
+    style.textContent = STYLE_POIGNEE;
+    b.setAttribute("aria-label", "Tirez pour changer la taille");
+    ombre.append(style, b);
+    doc.body.append(poignee);
+    let depart = null, voulue = null;
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); depart = { x: e.clientX, l: image.getBoundingClientRect().width }; });
+    b.addEventListener("pointermove", (e) => {
+      if (!depart || Math.abs(e.clientX - depart.x) < 3) return;
+      voulue = enTaille(depart.l + e.clientX - depart.x);
+      image.style.cssText = styleTaille(voulue);
+      placer();
+    });
+    b.addEventListener("pointerup", () => { depart = null; if (voulue !== null) ranger(voulue); });
+    b.addEventListener("pointercancel", () => { depart = null; dessiner(); });
+    placer();
   }
 
   return { montrer, lacher, oublier() { pile = []; dernier = contenu.photographier(); }, ouvrirPage: (p) => { page = p; }, get page() { return page; }, rendu };

@@ -4,7 +4,7 @@
 import { ouvrirServeur } from "./reservations-serveur.js";
 import { estImage, ouvrirContenu, verifier } from "./administration-contenu.js";
 import { enTrace, mesurer, ouvrirCarte, versCarte, versTerre } from "./administration-carte.js";
-import { creerEditeur } from "./administration-page.js";
+import { creerEditeur, JAMAIS_CACHEES } from "./administration-page.js";
 
 const $ = (s, ou = document) => ou.querySelector(s);
 const $$ = (s, ou = document) => [...ou.querySelectorAll(s)];
@@ -227,12 +227,18 @@ function listeDe(f, cle, { nom, resume, formulaire, ouvert = null, ordre = true,
 }
 
 // ---------- Les vues ----------
+/** Une édition de plus, un an après la dernière : toujours le troisième week-end d'août. */
+function ajouterSuivante() {
+  const f = R("edition"), an = Number((f.lire("suivantes").at(-1)?.samedi ?? f.lire("samedi")).slice(0, 4)) + 1, samedi = 15 + (6 - new Date(Date.UTC(an, 7, 15)).getUTCDay());
+  f.ajouter(["suivantes"], { samedi: `${an}-08-${samedi}`, dimanche: `${an}-08-${samedi + 1}` });
+}
 const VUES = {
   accueil: () => {
     const choix = [
       ["page", "Une page, en cliquant dessus", "Vous voyez la page comme un visiteur : cliquez sur un texte ou une photo"],
       ["dates", "Les dates de la prochaine brocante", "Elles changent partout sur le site, en trois langues"],
       ["evenements", "Un évènement", "Une date dans l'agenda : bourse, souper, concert, réunion"],
+      ["visibles", "Montrer ou cacher une page", "Toutes les pages du site, avec une case à cocher"],
       ["actualites", "Une actualité", "Une nouvelle sur l'accueil et sur la page Actualités"],
       ["horaires", "Le programme des deux jours", "Les activités, heure par heure"],
       ["annonce", "Une annonce importante", "Une ligne en haut de toutes les pages"],
@@ -251,11 +257,6 @@ const VUES = {
     const f = R("edition"), e = f.lire();
     const suivantes = el("ol", { className: "admin-dates" }, e.suivantes.map((s, i) => el("li", {}, el("strong", {}, `${e.numero + i + 1}e édition`),
       champ({ titre: "Samedi", type: "date", valeur: s.samedi, change: (v) => f.ecrire(["suivantes", i, "samedi"], v, true) }), champ({ titre: "Dimanche", type: "date", valeur: s.dimanche, change: (v) => f.ecrire(["suivantes", i, "dimanche"], v, true) }))));
-    // Toujours le troisième week-end d'août.
-    const ajouterSuivante = () => {
-      const an = Number((f.lire("suivantes").at(-1)?.samedi ?? f.lire("samedi")).slice(0, 4)) + 1, samedi = 15 + (6 - new Date(Date.UTC(an, 7, 15)).getUTCDay());
-      f.ajouter(["suivantes"], { samedi: `${an}-08-${samedi}`, dimanche: `${an}-08-${samedi + 1}` });
-    };
     const passer = async () => {
       const [suivante] = f.lire("suivantes");
       if (!suivante) return dire("Ajoutez d'abord les dates de l'édition suivante.");
@@ -282,7 +283,8 @@ const VUES = {
       el("h3", {}, "Les éditions suivantes"), suivantes,
       el("p", { className: "boutons admin-suite" }, bouton("Ajouter une date de brocante", () => { ajouterSuivante(); marquer(); afficher(); }, "bouton petit"), e.suivantes.length > 0 && bouton("Retirer la dernière", () => { f.retirer(["suivantes"], e.suivantes.length - 1); marquer(); afficher(); }, "lien-efface")),
       aide("Le site propose le troisième week-end d'août. Changez la date si besoin."),
-      aide("Certains textes parlent aussi d'une année précise, comme les prix et les accès. Relisez-les dans ", versVue("pages", "Textes des pages"), ".")];
+      aide("Certains textes parlent aussi d'une année précise, comme les prix et les accès. Relisez-les dans ", versVue("pages", "Textes des pages"), "."),
+      (rang) => suivantes.children[rang]?.scrollIntoView({ block: "center" })];
   },
 
   evenements: () => {
@@ -437,7 +439,7 @@ const VUES = {
     (o) => ({ titre: o.titre?.fr }), (f, o, i) => [langues(f, [i, "titre"], "Titre"), champ({ titre: "Source", valeur: o.source, change: (v) => f.ecrire([i, "source"], v, true) }), champLien({ titre: "Adresse de la vidéo", valeur: o.lien, indication: "L'adresse complète, qui commence par https://", change: (v) => f.ecrire([i, "lien"], v.trim(), true) })],
     "Une image cliquable qui ouvre la vidéo.", (image) => ({ titre: { fr: "" }, source: "", image, lien: "" })),
 
-  page: () => editeurPage.montrer(), lieux: vueLieux, zones: vueZones, pages: vuePages, historique: vueHistorique,
+  page: () => editeurPage.montrer(), visibles: vueVisibles, lieux: vueLieux, zones: vueZones, pages: vuePages, historique: vueHistorique,
 };
 /** Une liste où chaque élément est une image avec quelques champs. */
 function simple(nom, t, ajouter, dossier, cleImage, ce, resume, champs, explication, nouveau) {
@@ -562,7 +564,7 @@ function vueZones() {
 // ---------- Textes des pages ----------
 let pageOuverte = null; // { cle, lang } ou { news: chemin }
 const ouvrirPage = (cle, lang = "fr") => { pageOuverte = { cle, lang }; ouvrir("pages"); };
-const CACHES = /^(cle|layout|lang|public|blocs|blocs_avant|programme|hors_recherche|imprimer|formulaire|image_entiere|galerie_entiere|galerie_legendes|plan_genres|plan_sans_zones)$/;
+const CACHES = /^(cle|layout|lang|public|blocs|blocs_avant|programme|hors_recherche|imprimer|formulaire|image_entiere|galerie_entiere|galerie_legendes|plan_genres|plan_sans_zones|cachee|tailles)$/;
 const ETIQUETTES = {
   titre: "Titre", menu: "Nom dans le menu", intro: "Introduction", description: "Résumé pour Google", titre_onglet: "Titre pour Google et l'onglet", accroche: "Grand titre", image: "Image", image_texte: "Ce qu'on voit sur l'image",
   photo: "Photo", photo_texte: "Ce qu'on voit sur la photo", texte: "Texte", note: "Sous-titre", lien: "Lien", quand: "Moment", theme: "Sujet", question: "Question", reponse: "Réponse", liste: "Questions", bouton: "Bouton",
@@ -607,6 +609,22 @@ function champsDe(f, cle, nom, v) {
   if (typeof v === "number") return champ({ titre: t, type: "number", valeur: v, change: (x) => f.ecrire(cle, x) });
   const long = ["texte", "reponse", "intro", "description", "raison"].includes(nom) || String(v).length > 70;
   return champ({ titre: t, long, valeur: v, change: (x) => f.ecrire(cle, x, true), indication: nom === "titre_onglet" ? "{dates} est remplacé par les dates de la prochaine édition." : "" });
+}
+
+/** Une case par page : cochée, les visiteurs la voient. */
+function vueVisibles() {
+  const nom = (cle) => { const f = contenu.fichier(toutesPages.find((p) => p.cle === cle && p.lang === "fr").chemin); return f.lire("menu") ?? f.lire("titre"); };
+  const ligne = (cle) => {
+    const fichiers = toutesPages.filter((p) => p.cle === cle).map((p) => contenu.fichier(p.chemin)), toujours = JAMAIS_CACHEES.includes(cle), etat = el("small", {});
+    const montrer = () => { etat.textContent = toujours ? "Toujours visible" : c.checked ? "" : "Cachée"; };
+    const c = el("input", { type: "checkbox", id: `v-${cle}`, checked: !fichiers[0].lire("cachee"), disabled: toujours, onchange: () => { for (const f of fichiers) f.ecrire(["cachee"], c.checked ? null : true); montrer(); marquer(); } });
+    montrer();
+    return el("li", {}, el("label", { htmlFor: c.id }, c, el("span", {}, nom(cle), etat)));
+  };
+  const rangees = new Set(["index", ...groupes.flatMap((g) => g.pages)]), autres = toutesPages.filter((p) => p.lang === "fr" && !rangees.has(p.cle)).map((p) => p.cle);
+  const bloc = (t, cles) => el("section", {}, el("h3", {}, t), el("ul", { className: "admin-visibles" }, cles.map(ligne)));
+  return [titre("Pages visibles"), aide("Cochez une page pour la montrer aux visiteurs, décochez-la pour la cacher. Le choix vaut pour les trois langues, et rien n'est perdu. Appuyez ensuite sur « Publier »."),
+    el("div", { className: "admin-colonnes" }, bloc("Accueil", ["index"]), groupes.map((g) => bloc(g.titre.fr, g.pages)), bloc("Autres pages", autres))];
 }
 
 function vuePages() {
@@ -907,7 +925,7 @@ try {
   sources = await fetch("administration.json", { cache: "no-store" }).then((r) => r.json());
   contenu = ouvrirContenu(sources);
   passees.add(sources.commit);
-  editeurPage = creerEditeur({ sources, contenu, pages: toutesPages, groupes, outils: { el, bouton, demander, choisirImage, choisirPdf, demanderLien, marquer, dire, fenetre, vueDansFenetre, champsElement, ouvrirVue } });
+  editeurPage = creerEditeur({ sources, contenu, pages: toutesPages, groupes, outils: { el, bouton, demander, choisirImage, choisirPdf, demanderLien, marquer, dire, fenetre, vueDansFenetre, champsElement, ouvrirVue, ajouterSuivante } });
   essai = !await fetch("/api/site/pret").then((r) => r.json()).then((r) => r.pret === true, () => false);
   $("[data-essai]").hidden = !essai;
   $("[data-quitter]").hidden = essai;
