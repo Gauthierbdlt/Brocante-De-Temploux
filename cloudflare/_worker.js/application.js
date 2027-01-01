@@ -1,7 +1,7 @@
 // L'application du comité : reçoit les demandes de stand, suit les réservations, les places et les brocanteurs.
 // Les adresses et les réponses sont décrites dans RESERVATIONS.md. Rien ici ne connaît Baserow ni l'hébergeur : « base » vient
 // de base.js, ou de style/exemples.js pour la page d'essai.
-import { creerAgenda, lienGoogle } from "./agenda.js";
+import { creerAgenda, installeVendredi, lienGoogle } from "./agenda.js";
 import { creerConfirmation } from "./confirmation.js";
 import { ouvrirCourrier } from "./courrier.js";
 import { AU_COMITE, AVEC_DONNEES, exemple, MODELES, PHOTO_VALABLE } from "./modeles-courrier.js";
@@ -148,10 +148,17 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
    * que si son workflow est actif, et les anciens avis ne partent pas d'un coup le jour où on l'active.
    * Répond la ligne ajoutée, sans le message : la page du comité montre tout de suite que l'e-mail est en route.
    */
+  /** Gmail réunit les e-mails qui ont le même objet et replie derrière « ••• » ce qui se répète. Chaque objet est donc unique : « … (2) » au second envoi. */
+  async function objetUnique(objet) {
+    for (let n = 1; ; n++) {
+      const voulu = n === 1 ? objet : `${objet} (${n})`;
+      if (n > 9 || !await base.trouver("courriers", "objet", voulu)) return voulu;
+    }
+  }
   async function poster(genre, contexte) {
     const mail = courrier.composer(genre, await base.lister("modeles"), contexte);
     if (!mail.a) throw new Refus(409, "Cette personne n'a pas d'adresse e-mail");
-    const { message, ...ligne } = await base.creer("courriers", { ...mail, genre, numero: (contexte.reservation ?? contexte.demande).numero, statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
+    const { message, ...ligne } = await base.creer("courriers", { ...mail, objet: await objetUnique(mail.objet), genre, numero: (contexte.reservation ?? contexte.demande).numero, statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
     return ligne;
   }
 
@@ -240,7 +247,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
     const a = email(corps.a, "e-mail"), langue = choix(...LANGUES)(corps.langue, "langue"), contexte = { ...exemple(genre, reglages.edition), paiement: await paiementActuel(), confirmation: await lienConfirmation(ESSAI) };
     (contexte.brocanteur ?? contexte.demande).langue = langue;
     const mail = courrier.composer(genre, [{ cle: genre, ...lireModele(genre, corps) }], contexte);
-    const { message, ...ligne } = await base.creer("courriers", { ...mail, a, objet: `[Essai] ${mail.objet}`, genre, numero: "Essai", statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
+    const { message, ...ligne } = await base.creer("courriers", { ...mail, a, objet: `${mail.objet} (essai de ${new Date().toLocaleTimeString("fr-BE", { timeZone: "Europe/Brussels" })})`, genre, numero: "Essai", statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
     await noter(`E-mail d'essai : ${MODELES[genre].titre.fr}`, qui);
     return { maj: { courriers: [ligne] } };
   }
@@ -407,7 +414,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
   const ESSAI = 999999; // la réservation inventée des e-mails d'essai (modeles-courrier.js, exemple)
   /** Un lien par réservation. La signature empêche d'ouvrir celle d'un autre en changeant le numéro. */
   async function lienConfirmation(id) { return `${reglages.site.adresse}api/reservations/confirmations/${id}/${await base.signer(`confirmation:${id}`)}`; }
-  /** L'exposant l'ouvre depuis son e-mail, sans se connecter. « forme » : rien pour le PDF, agenda ou google pour le calendrier. On y lit toujours les informations du moment. */
+  /** L'exposant l'ouvre depuis son e-mail, sans se connecter. « forme » : rien pour le PDF, agenda, google ou google-vendredi pour le calendrier. On y lit toujours les informations du moment. */
   async function telechargerConfirmation(req, numero, signature, forme) {
     const dire = (code, phrase) => new Response(`${phrase} ${reglages.site.adresse_reservation}`, { status: code, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     try { await limiter(req, "confirmation", 60); } catch { return dire(429, "Trop d'essais, réessayez dans une heure. Too many attempts, try again in an hour. Te veel pogingen, probeer het over een uur opnieuw."); }
@@ -417,7 +424,8 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
     if (Number(numero) !== ESSAI && (r?.statut !== "payee" || !r.emplacements.length || !r.brocanteur.length)) return perime();
     const contexte = r ? await contexteDe(r) : { ...exemple("paiement_recu", reglages.edition), confirmation: await lienConfirmation(ESSAI) };
     if (forme && contexte.reservation.edition !== reglages.edition) return perime(); // les dates connues sont celles de la prochaine édition
-    if (forme === "google") return new Response(null, { status: 302, headers: { Location: lienGoogle(contexte, reglages, contexte.confirmation), "Cache-Control": "no-store" } });
+    const vendredi = forme === "google-vendredi" && installeVendredi(contexte.reservation.duree, reglages);
+    if (forme === "google" || vendredi) return new Response(null, { status: 302, headers: { Location: lienGoogle(contexte, reglages, contexte.confirmation, vendredi), "Cache-Control": "no-store" } });
     if (forme === "agenda") return new Response(creerAgenda(contexte, reglages, contexte.confirmation), { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="brocante-de-temploux.ics"', "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
     if (forme) return perime();
     const { nom, contenu } = creerConfirmation(contexte, reglages);

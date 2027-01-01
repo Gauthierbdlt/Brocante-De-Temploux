@@ -220,13 +220,31 @@ function caseA(choix, cle, titre, cochee) {
   choix[cle] = cochee;
   return el("label", { className: "comite-radio" }, el("input", { type: "checkbox", checked: cochee, onchange: (e) => { choix[cle] = e.target.checked; } }), el("span", {}, titre));
 }
+/** L'adresse et le nom que l'exposant voit. « choix.boite() » donne ce qu'il faut changer dans Baserow, ou rien. */
+function choixExpediteur(choix, actuel) {
+  const champ = (cle, titre, valeur, aide, plus) => el("div", { className: "champ" }, el("label", { htmlFor: `boite-${cle}` }, titre), el("input", { id: `boite-${cle}`, type: "text", value: valeur, ...plus }), aide && el("p", { className: "aide" }, aide));
+  const champs = el("div", { hidden: !actuel },
+    champ("nom", "Nom que l'exposant voit", actuel?.nom || "Reservation Brocante de Temploux"),
+    champ("adresse", "Adresse", actuel?.adresse || reglages.site.adresse_reservation, "", { type: "email" }),
+    champ("secret", "Mot de passe de cette boîte mail", "", actuel ? "Laissez vide pour garder celui d'avant." : "Celui de la boîte, pas celui de Baserow. Baserow le garde, le site ne le garde pas.", { type: "password", autocomplete: "off" }),
+    champ("serveur", "Serveur d'envoi", actuel?.serveur || "mail.infomaniak.com", "Ne changez rien si la boîte est chez Infomaniak."),
+    champ("identifiant", "Identifiant, seulement s'il n'est pas l'adresse", actuel && actuel.identifiant !== actuel.adresse ? actuel.identifiant : ""));
+  const autre = caseA(choix, "autreBoite", "Choisir l'adresse et le nom de l'expéditeur", Boolean(actuel));
+  autre.addEventListener("change", () => { champs.hidden = !choix.autreBoite; });
+  choix.boite = () => {
+    const v = (cle) => $(`#boite-${cle}`, champs).value;
+    if (!choix.autreBoite) return actuel ? { serveurBaserow: true } : undefined;
+    return { nom: v("nom"), adresse: v("adresse"), serveur: v("serveur"), identifiant: v("identifiant"), motDePasse: v("secret") };
+  };
+  return el("div", { className: "comite-expediteur" }, el("p", {}, el("strong", {}, "Expéditeur : "), actuel ? `${actuel.nom}, ${actuel.adresse}` : "la boîte réglée sur le serveur Baserow"), autre, champs);
+}
 /** Ajoute ce qui manque dans Baserow, après l'avoir montré : le premier clic donne la liste, le second ajoute. */
 function ouvrirPreparation(etat) {
   let vu = false;
   return async (bouton, email, secret, choix) => {
     if (!vu) {
       etat.textContent = "Je compare avec Baserow…";
-      const { fait, autres, envois, actifs = [], anciens = [], attente = [] } = await serveur.installer(email, secret, { apercu: true });
+      const { fait, autres, envois, actifs = [], anciens = [], attente = [], expediteur } = await serveur.installer(email, secret, { apercu: true });
       // Une ligne par tableau : ses colonnes sont réunies.
       const parTableau = {};
       for (const f of fait) { const [nom, quoi] = f.split(" : "); (parTableau[nom] ??= []).push(quoi?.replace(/^colonne /, "")); }
@@ -238,16 +256,19 @@ function ouvrirPreparation(etat) {
           autres.map((w) => caseA(choix.arreter, w.id, w.nom, true))),
         choix && el("fieldset", { className: "comite-reglages" }, el("legend", {}, "E-mails qui partent"), el("p", { className: "aide" }, "Chaque e-mail a son workflow « VF » dans Baserow. Une case cochée envoie de vrais e-mails."),
           Object.entries(ENVOIS).map(([genre, nom]) => caseA(choix.envois, genre, `${nom} (${actifs.includes(genre) ? "déjà actif" : "pas encore actif"})`, envois[genre])),
+          choixExpediteur(choix, expediteur),
           el("p", { className: "aide" }, `L'avis au comité part à ${reglages.site.adresse_reservation}.`),
           anciens.length > 0 && el("p", { className: "aide" }, `${pluriel(anciens.length, "ancien workflow du site s'arrête", "anciens workflows du site s'arrêtent")} en même temps, pour que rien ne parte deux fois.`),
-          attente.length ? el("div", {}, el("p", { className: "comite-souci" }, `${pluriel(attente.length, "e-mail attend", "e-mails attendent")} :`), el("ul", {}, attente.map((m) => el("li", {}, `${ENVOIS[m.genre]?.slice(6) ?? m.genre} : ${m.a}`))), caseA(choix, "jeter", "Ne pas envoyer ces e-mails en attente", true), el("p", { className: "aide" }, "Décochée, ils partent pour de vrai dès l'activation.")) : el("p", {}, "Aucun e-mail n'attend."))].filter(Boolean));
+          attente.length ? el("div", {}, el("p", { className: "comite-souci" }, `${pluriel(attente.length, "e-mail attend", "e-mails attendent")} :`), el("ul", {}, attente.map((m) => el("li", {}, `${ENVOIS[m.genre]?.slice(6) ?? m.genre} : ${m.a}`))), caseA(choix, "jeter", "Ne pas envoyer ces e-mails en attente", attente.some((m) => !actifs.includes(m.genre))), el("p", { className: "aide" }, "Si elle n'est pas cochée, ils partent pour de vrai.")) : el("p", {}, "Aucun e-mail n'attend."))].filter(Boolean));
       if (choix) choix.attente = attente.map((m) => m.id);
       vu = true;
       bouton.dataset.texte = choix ? "Enregistrer" : fait.length ? "Ajouter ce qui manque" : "Continuer";
       return null;
     }
+    const boite = choix?.boite(), faits = [];
     for (let tour = 1; tour <= 30; tour++) {
-      const bilan = await serveur.installer(email, secret, choix && { envois: choix.envois, arreter: Object.keys(choix.arreter).filter((id) => choix.arreter[id]).map(Number), annuler: choix.jeter ? choix.attente : [] });
+      const bilan = await serveur.installer(email, secret, choix && { envois: choix.envois, arreter: Object.keys(choix.arreter).filter((id) => choix.arreter[id]).map(Number), annuler: choix.jeter ? choix.attente : [], expediteur: boite && { ...boite, faits } });
+      faits.splice(0, faits.length, ...bilan.faits ?? []);
       etat.textContent = `Étape ${tour}. ${bilan.fait.at(-1) ?? ""}`;
       if (bilan.fini) return bilan;
     }

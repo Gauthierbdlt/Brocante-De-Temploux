@@ -103,6 +103,8 @@ Dans Baserow, invitez-la dans l'espace de la brocante. Elle ouvre `comite.html` 
 4. **Bouton « Préparer Baserow »**, en bas du menu. Il crée les workflows « VF », arrête ceux que le site avait faits avant, et montre les anciens workflows encore actifs, qui envoient un second e-mail ou recréent un profil juste après une fusion : laissez-les cochés pour les arrêter. Ils restent dans Baserow.
 5. **Les e-mails** : au même endroit, une case par e-mail. Une case cochée publie son workflow et de vrais e-mails partent, y compris ceux qui attendent : la page en montre la liste avant, avec une case pour ne pas les envoyer. Ils prennent alors le statut « Annulé ». Toutes les cases sont cochées au départ. Pour l'avis au comité, seuls ceux des dernières 24 heures partent.
 
+6. **L'expéditeur** : au même endroit, cochez « Choisir l'adresse et le nom de l'expéditeur ». Écrivez le nom que l'exposant voit, l'adresse, et le mot de passe de cette boîte mail (pas celui de Baserow). Baserow garde ce mot de passe, le site ne le garde pas. Envoyez-vous ensuite un essai depuis la page « E-mails ». Si rien n'arrive, le mot de passe ou le serveur d'envoi n'est pas bon. Case décochée : les e-mails partent de la boîte du serveur Baserow, dont l'adresse et le nom se règlent sur le serveur lui-même (variable `FROM_EMAIL`, par exemple `Brocante de Temploux <brocante@temploux.be>`).
+
 « Préparer Baserow » peut être relancé autant de fois que vous voulez, pour changer les cases.
 
 ### Les tableaux du comité
@@ -146,7 +148,8 @@ Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `clou
 - Le compte et le bénéficiaire s'écrivent dans la page du comité, « Règles et prix ». La page `payer.html` les demande au programme à chaque ouverture.
 - L'e-mail contient un lien vers `payer.html`, avec le QR code et la demande de paiement en PDF. Ce n'est pas une facture.
 - L'e-mail « paiement reçu » contient un bouton qui télécharge la confirmation en PDF, à garder pour le jour J. Baserow ne sait pas joindre un fichier à un e-mail. Les phrases, les heures et les contacts du PDF sont dans `reglages/confirmation.yml` ; le reste vient de Baserow au moment du téléchargement. Le lien est signé avec la clé du site : si vous changez la clé, renvoyez cet e-mail.
-- Deux liens du même e-mail ajoutent la brocante au calendrier (Apple et Outlook, ou Google) : dates de l'exposant, adresse de sa première place, réservation et lien vers le PDF. Les heures sont sous `agenda:` dans `reglages/confirmation.yml`.
+- Deux liens du même e-mail ajoutent la brocante au calendrier (Apple et Outlook, ou Google) : dates de l'exposant, adresse de sa première place, réservation et lien vers le PDF. Les heures sont sous `agenda:` dans `reglages/confirmation.yml`. L'installation du vendredi soir est un second événement (`agenda_vendredi:`), sauf pour les exposants du dimanche seulement. Google n'accepte qu'un événement par lien : le vendredi a le sien.
+- Chaque e-mail a un objet unique, avec « (2) » au second envoi : sinon Gmail les réunit et replie derrière « ••• » ce qui se répète.
 - Les prix sont dans les formules du tableau Emplacements. La réduction d'une personne est dans son profil.
 
 ## Pour l'informaticien
