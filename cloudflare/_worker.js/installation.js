@@ -18,8 +18,8 @@ class PasFini extends Error {}
 /**
  * Donne { fini, fait, autres, envois, actifs, anciens, attente } : relancez tant que « fini » est faux. « apercu » dit ce qui manque sans rien ajouter.
  * « envois » dit quels e-mails activer ou arrêter, par exemple { paiement: true } ; « arreter » contient les numéros des workflows du comité à mettre en pause ;
- * « annuler » contient les numéros des e-mails en attente qui ne doivent pas partir. */
-export async function installer(env, { email, motDePasse, envois, arreter = [], annuler = [], apercu }) {
+ * « annuler » contient les numéros des e-mails en attente qui ne doivent pas partir. « edition » est l'année en préparation. */
+export async function installer(env, { edition, email, motDePasse, envois, arreter = [], annuler = [], apercu }) {
   const appels = ouvrirAppels(env);
   const compte = await connecterCompte(appels, email, motDePasse);
   const espace = Number(env.BASEROW_ESPACE) || ESPACE;
@@ -90,6 +90,7 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
         champs[code][cle] = champ;
       }
     }
+    for (const code of Object.keys(champs)) if (TABLEAUX[code].parAnnee) await parAnnee(code, tables[code], champs[code]);
     if (apercu) return null;
     // Les textes des e-mails : ceux que le comité a changés restent.
     const modeles = await appeler("GET", `/database/rows/table/${tables.modeles}/?user_field_names=true&size=100`);
@@ -109,6 +110,30 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
       if (change.length) { await appeler("PATCH", `/database/rows/table/${tables.modeles}/${ligne.id}/?user_field_names=true`, Object.fromEntries(change)); fait.push(`Texte de l'e-mail « ${cle} »`); }
     }
     return { tables, champs };
+  }
+
+  /**
+   * Sépare les années d'un tableau : chaque ligne reçoit son année si elle n'en a pas, une nouvelle ligne prend celle en préparation,
+   * et une vue « Demandes 2027 » ne montre que cette édition-là. Les vues des années passées restent.
+   */
+  async function parAnnee(code, table, champs) {
+    const { nom, champs: voulus, sansAnnee } = TABLEAUX[code], colonne = champs.edition, titre = `${nom} ${edition}`;
+    if (colonne) {
+      const source = { demandes: "recue_le", taches: "jour" }[code], lignes = `/database/rows/table/${table}/`, sans = `filter__${encodeURIComponent(colonne.name)}__empty=true`;
+      for (;;) {
+        const { results, count } = await appeler("GET", `${lignes}?user_field_names=true&size=200&${sans}`);
+        if (!count) break;
+        if (apercu) { fait.push(`${nom} : l'année de ${count} ligne(s) qui n'en ont pas`); break; }
+        await appeler("PATCH", `${lignes}batch/?user_field_names=true`, { items: results.map((l) => ({ id: l.id, [colonne.name]: sansAnnee?.({ [source]: l[voulus[source][0]] }) ?? edition })) });
+        fait.push(`${nom} : année écrite dans ${results.length} ligne(s)`);
+      }
+      if (!apercu && Number(colonne.number_default) !== edition) await appeler("PATCH", `/database/fields/${colonne.id}/`, { number_default: edition });
+    }
+    const vue = (await appeler("GET", `/database/views/table/${table}/?include=filters`)).find((v) => v.name.trim() === titre);
+    if (!vue) fait.push(`${nom} : vue « ${titre} »`);
+    if (apercu || vue?.filters.length) return;
+    const { id } = vue ?? await appeler("POST", `/database/views/table/${table}/`, { type: "grid", name: titre });
+    await appeler("POST", `/database/views/${id}/filters/`, { field: colonne.id, type: "equal", value: String(edition) });
   }
 
   /** Les e-mails qui partiraient dès l'activation : { id, genre, a }. */

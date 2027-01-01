@@ -6,7 +6,7 @@ import { creerConfirmation } from "./confirmation.js";
 import { ouvrirCourrier } from "./courrier.js";
 import { AU_COMITE, AVEC_DONNEES, exemple, MODELES, PHOTO_VALABLE } from "./modeles-courrier.js";
 import { COMPTE_ESSAI, compteValable, estCompteEssai, montantValable, presenterCompte } from "./paiement.js";
-import { CHAMPS_PROFIL, etatsParJour, occupations, jourAValider, refusPlace, semblables, totaux } from "./regles.js";
+import { CHAMPS_PROFIL, etatsParJour, JOURS, occupations, jourAValider, refusPlace, semblables, totaux } from "./regles.js";
 import { Refus } from "./refus.js";
 import { choix as titres, coteDe } from "./tableaux.js";
 
@@ -73,11 +73,11 @@ const TABLEAUX_COMITE = {
   },
   benevoles: {
     prenom: texte(80), nom: texte(80, true), email: vide(email, ""), gsm: texte(30), disponible: parmi("benevoles", "disponible", true),
-    statut: parmi("benevoles", "statut"), souhait: texte(500), note: texte(1000),
+    statut: parmi("benevoles", "statut"), souhait: texte(500), note: texte(1000), edition: entier(2026, 2100),
   },
   taches: {
     titre: texte(100, true), jour: vide(date), debut: vide(heure, ""), fin: vide(heure, ""), lieu: texte(100), besoin: entier(1, 200), responsable: texte(100),
-    detail: texte(1000), inscrits: ids(200),
+    detail: texte(1000), inscrits: ids(200), edition: entier(2026, 2100),
   },
 };
 const TARIFS = Object.fromEntries(["un_jour", "deux_jours", "chapiteau_un_jour", "chapiteau_deux_jours"].map((n) => [n, nombre(0.01, 999)]));
@@ -86,6 +86,8 @@ const NOMS = { emplacements: "Emplacement", brocanteurs: "Brocanteur", demandes:
 const MOUVEMENT = { recu_le: date, montant: nombre(0.01, 99999.99), payeur: texte(150), communication: texte(500) }, MOUVEMENTS_MAX = 2000;
 const LANGUES = ["fr", "en", "nl"], PHOTO_MAX = 1_500_000;
 const MODELE = { photo: (v, nom) => { const t = texte(300)(v, nom); return PHOTO_VALABLE.test(t) ? t : refuser(nom); }, ...Object.fromEntries(LANGUES.flatMap((l) => [[`titre_${l}`, texte(150, l === "fr")], [`objet_${l}`, texte(200, l === "fr")], [`texte_${l}`, texte(6000, l === "fr")]])) };
+/** Le samedi de la brocante : le troisième week-end d'août. Il sert à retrouver les jours d'une édition passée. */
+const samediDe = (annee) => Date.UTC(annee, 7, 21 - (new Date(Date.UTC(annee, 7, 15)).getUTCDay() + 7) % 7);
 const lire = (regles, corps) => Object.fromEntries(Object.entries(regles).map(([nom, regle]) => [nom, regle(corps[nom], nom)]));
 const lirePresents = (regles, corps) => Object.fromEntries(Object.entries(corps).map(([nom, v]) => [nom, Object.hasOwn(regles, nom) ? regles[nom](v, nom) : refuser(nom)]));
 
@@ -176,7 +178,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
   }
   async function lireReglages() {
     const ecrits = await reglagesDuComite(), [{ compte, beneficiaire, provisoire, essai }, tarifs] = await Promise.all([paiementActuel(ecrits), base.tarifs()]);
-    return { paiement: { compte, beneficiaire, provisoire: Boolean(provisoire), essai }, tarifs, regles: ecrits.regles ?? "", differents: lirePaires(ecrits.differents), carte: lireCarte(ecrits.carte) };
+    return { paiement: { compte, beneficiaire, provisoire: Boolean(provisoire), essai }, tarifs, regles: ecrits.regles ?? "", differents: lirePaires(ecrits.differents), carte: lireCarte(ecrits.carte), edition_prete: Number(ecrits.edition) || null };
   }
   /** Ce que le comité a pointé sur la carte : { A: { pair: [x, y], reperes: { A001: [x, y] } } }, en mètres sur le plan. */
   const lireCarte = (t) => { try { return JSON.parse(t || "{}"); } catch { return {}; } };
@@ -291,7 +293,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
   async function suivre(avant, apres) {
     if (!avant || avant === apres) return;
     try {
-      const lignes = (await base.lister("historique")).filter((h) => h.numero === avant).map((h) => ({ id: h.id, numero: apres }));
+      const lignes = (await base.lister("historique", { recentes: true })).filter((h) => h.numero === avant).map((h) => ({ id: h.id, numero: apres }));
       if (lignes.length) await base.enregistrer("historique", lignes);
     } catch (e) { console.error(e); }
   }
@@ -302,6 +304,31 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
       const prises = occupations(await base.lister("reservations"), edition);
       return { emplacements: await base.enregistrer("emplacements", [...new Set(ids)].map((place) => ({ id: place, ...etatsParJour(place, prises) }))) };
     } catch (e) { console.error(e); return {}; } // la réservation est enregistrée : elle seule compte
+  }
+
+  // ---------- Changer d'année ----------
+  /** L'état des places dans Baserow redevient celui de l'édition en préparation. Les réservations des autres années ne bougent pas, et une place notée à la main non plus. */
+  async function ouvrirEdition(qui) {
+    const edition = reglages.edition, [places, reservations] = await Promise.all([base.lister("emplacements"), base.lister("reservations")]), prises = occupations(reservations, edition);
+    const aChanger = places.filter((p) => prises.connues.has(p.id)).map((p) => ({ id: p.id, avant: p, ...etatsParJour(p.id, prises) })).filter((l) => JOURS.some((j) => l[j] !== (l.avant[j] || "libre")));
+    const faites = aChanger.length ? await base.enregistrer("emplacements", aChanger.map(({ avant, ...l }) => l)) : [];
+    const nouvelle = Number((await reglagesDuComite()).edition) !== edition;
+    if (nouvelle) { await ecrireReglage("edition", String(edition)); await noter(`Édition ${edition} préparée`, qui); }
+    return { maj: { emplacements: faites }, edition_prete: edition };
+  }
+  /** Recopie les bénévoles et les tâches d'une année passée. Ce qui est déjà dans l'édition en préparation n'est pas ajouté deux fois, et l'année passée reste telle quelle. */
+  async function reprendreEquipe(corps, qui) {
+    const edition = reglages.edition, de = entier(2026, 2100)(corps.de, "année");
+    if (de >= edition) refuser("année");
+    const [benevoles, taches] = await Promise.all([base.lister("benevoles"), base.lister("taches")]), de_la = (annee) => (l) => l.edition === annee;
+    const cle = (...mots) => mots.join("|").toLowerCase(), ecart = Date.parse(reglages.samedi) - samediDe(de);
+    const quiEst = (b) => cle(b.nom, b.prenom, b.email), laquelle = (t) => cle(t.titre, t.jour ?? "", t.debut);
+    const connus = new Set(benevoles.filter(de_la(edition)).map(quiEst)), connues = new Set(taches.filter(de_la(edition)).map(laquelle));
+    const gens = benevoles.filter(de_la(de)).filter((b) => b.statut !== "absent" && !connus.has(quiEst(b)) && connus.add(quiEst(b))).map(({ nom, prenom, email: adresse, gsm, disponible, souhait, note }) => ({ nom, prenom, email: adresse, gsm, disponible, souhait, note, statut: "nouveau", edition }));
+    const travaux = taches.filter(de_la(de)).map(({ titre, jour, debut, fin, lieu, besoin, responsable, detail }) => ({ titre, jour: jour && new Date(Date.parse(jour) + ecart).toISOString().slice(0, 10), debut, fin, lieu, besoin, responsable, detail, inscrits: [], edition })).filter((t) => !connues.has(laquelle(t)));
+    const maj = { benevoles: gens.length ? await base.creerPlusieurs("benevoles", gens) : [], taches: travaux.length ? await base.creerPlusieurs("taches", travaux) : [] };
+    if (gens.length || travaux.length) await noter(`Équipe de ${de} reprise pour ${edition} : ${gens.length} bénévole(s), ${travaux.length} tâche(s)`, qui);
+    return { maj };
   }
 
   // ---------- Exposants ----------
@@ -334,7 +361,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
     await limiter(req, "benevole", 10);
     const corps = await lireCorps(req), regles = TABLEAUX_COMITE.benevoles;
     const reference = await lireReference(corps);
-    const benevole = { prenom: "", ...lire({ nom: regles.nom, email, gsm: regles.gsm, disponible: regles.disponible, souhait: regles.souhait }, corps), statut: "nouveau" };
+    const benevole = { prenom: "", ...lire({ nom: regles.nom, email, gsm: regles.gsm, disponible: regles.disponible, souhait: regles.souhait }, corps), statut: "nouveau", edition: reglages.edition };
     const deja = await base.trouver("benevoles", "reference", reference);
     if (!deja) await base.creer("benevoles", { ...benevole, reference });
     return repondre({ recu: true }, 201);
@@ -483,7 +510,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
     if (await base.trouver("emplacements", "numero", numero)) throw new Refus(409, `La place ${numero} existe déjà`);
   }
   async function creer(nom, corps, qui) {
-    const valeurs = rangerTva(lire(TABLEAUX_COMITE[nom], { ...(nom === "demandes" && { statut: "nouvelle", note: "" }), ...corps }));
+    const valeurs = rangerTva(lire(TABLEAUX_COMITE[nom], { ...(nom === "demandes" && { statut: "nouvelle", note: "" }), edition: reglages.edition, ...corps }));
     if (nom === "demandes") {
       const demande = await creerDemande({ ...ranger(valeurs), origine: "permanence" });
       const courriers = demande.email && corps.prevenir === true ? [await poster("demande_recue", { demande })] : [];
@@ -659,9 +686,9 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
     if (appel === "PATCH reglages" && ["regles", "compte", "tarifs", "differents", "carte"].includes(numero) && !action) return repondre(await changerReglages(req, numero, qui));
     if (appel === "GET historique" && numero) {
       const references = decodeURIComponent(numero).split("|");
-      return repondre((await base.lister("historique")).filter((h) => references.includes(h.numero)).reverse());
+      return repondre((await base.lister("historique", { recentes: true })).filter((h) => references.includes(h.numero)).reverse());
     }
-    if (appel === "GET courriers") return repondre((await base.lister("courriers", { sauf: "message" })).map(({ message, ...c }) => c));
+    if (appel === "GET courriers") return repondre((await base.lister("courriers", { sauf: "message", recentes: true })).map(({ message, ...c }) => c));
     if (appel === "POST courriers" && /^\d{1,12}$/.test(numero ?? "") && action === "renvoyer") {
       const { message, ...c } = trouvee(await base.modifier("courriers", Number(numero), { statut: "a_envoyer", cree_le: new Date().toISOString() }), "courriers");
       return repondre({ maj: { courriers: [c] } });
@@ -671,6 +698,8 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
       if (req.method === "PATCH" && !action) return repondre(await changerModele(numero, await lireCorps(req), qui));
       if (req.method === "POST" && action === "essai") return repondre(await essayer(numero, await lireCorps(req), qui));
     }
+    if (appel === "POST edition" && !numero) return repondre(await ouvrirEdition(qui));
+    if (appel === "POST benevoles" && numero === "reprendre") return repondre(await reprendreEquipe(await lireCorps(req), qui), 201);
     if (appel === "POST emplacements" && numero === "adresses") return repondre(await ecrireAdresses(await lireCorps(req), qui));
     if (!Object.hasOwn(TABLEAUX_COMITE, quoi)) throw new Refus(404, "Adresse inconnue");
     if (!numero && req.method === "POST") return repondre(await creer(quoi, await lireCorps(req), qui), 201);

@@ -54,6 +54,11 @@ const personne = {
   riverain: ["RIVERAIN", oui], langue: ["LANGUE", liste(LANGUES)],
 };
 
+/** L'année d'une ligne écrite sans année, d'après sa date : après le mois d'août, on prépare l'édition suivante. */
+export const editionDe = (date) => { const [annee, mois] = String(date ?? "").split("-").map(Number); return annee > 2000 ? (mois > 8 ? annee + 1 : annee) : null; };
+
+// Les dossiers des brocanteurs et les places restent d'une année à l'autre. « parAnnee » : ces tableaux-là ont une colonne « edition »
+// et une vue par année dans Baserow (installation.js). « sansAnnee » donne l'année d'une ligne qui n'en a pas.
 // La première colonne d'un nouveau tableau est celle que Baserow montre dans les liens.
 export const TABLEAUX = {
   emplacements: { nom: "Emplacements", deja: true, champs: {
@@ -69,7 +74,7 @@ export const TABLEAUX = {
   brocanteurs: { nom: "Brocanteurs", deja: true, champs: {
     ref: ["REF_BROCANTEUR", formule], ...personne, reduction: ["REDUCTION", nombre], remarques: ["REMARQUES", long], nom_complet: calcul(texte, (b) => `${b.nom} ${b.prenom}`.trim()),
   } },
-  demandes: { nom: "Demandes", deja: true, champs: {
+  demandes: { nom: "Demandes", deja: true, parAnnee: true, sansAnnee: (d) => editionDe(d.recue_le), champs: {
     recue_le: ["DATE_DEMANDE", { ...deja(texte), seul: true }], statut: ["STATUT_DEMANDE", { ...deja(liste({ nouvelle: "A traiter", en_cours: "En cours", traitee: "Terminée", refusee: "Refusée" })), completer: true }],
     ...personne, marchandises: ["MARCHANDISE", deja(long)], present: ["STATUT_EXPOSANT", deja(present)], places_precedentes: ["NUMERO_EMPLACEMENT", deja(texte)],
     changer_taille: ["MODIFIER_EMPLACEMENT", deja(modifier)], description: ["DESCRIPTION_EMPLACEMENT", deja(long)],
@@ -83,10 +88,9 @@ export const TABLEAUX = {
   // Une demande peut aussi arriver par le formulaire de Baserow ou être écrite à la main : on complète ce qui manque.
   apres(d) {
     const meme = d.present && (d.meme_place || d.changer_taille === "NON");
-    const [annee, mois] = d.recue_le.split("-").map(Number);
-    return { ...d, statut: d.statut || "nouvelle", langue: d.langue || "fr", duree: d.duree || "deux_jours", meme_place: meme, changer_taille: meme && d.changer_taille === "OUI", edition: d.edition ?? (mois > 8 ? annee + 1 : annee) };
+    return { ...d, statut: d.statut || "nouvelle", langue: d.langue || "fr", duree: d.duree || "deux_jours", meme_place: meme, changer_taille: meme && d.changer_taille === "OUI", edition: d.edition ?? editionDe(d.recue_le) };
   } },
-  reservations: { nom: "Réservations", deja: true, champs: {
+  reservations: { nom: "Réservations", deja: true, parAnnee: true, champs: {
     numero: ["Nom", deja(texte)], brocanteur: ["BROCANTEUR", deja(lien("brocanteurs"))], emplacements: ["EMPLACEMENTS", deja(lien("emplacements"))],
     statut: ["STATUT", liste({ a_placer: "À placer", proposee: "Proposée", confirmee: "Confirmée", a_payer: "À payer", payee: "Payée", annulee: "Annulée" })],
     edition: ["EDITION", entier], demande: ["DEMANDE", lien("demandes", false)], duree: ["DUREE", liste(DUREES)], longueur: ["LONGUEUR_TOTALE", nombre], surface: ["SURFACE_TOTALE", nombre], prix: ["PRIX", nombre],
@@ -111,15 +115,17 @@ export const TABLEAUX = {
     objet_en: ["Objet (anglais)", texte], texte_en: ["Texte (anglais)", long], objet_nl: ["Objet (néerlandais)", texte], texte_nl: ["Texte (néerlandais)", long],
     titre_fr: ["Titre", texte], titre_en: ["Titre (anglais)", texte], titre_nl: ["Titre (néerlandais)", texte], photo: ["Photo", texte],
   } },
-  benevoles: { nom: "Bénévoles", champs: {
+  benevoles: { nom: "Bénévoles", parAnnee: true, champs: {
     nom: ["Nom", texte], prenom: ["Prénom", texte], email: ["E-mail", texte], gsm: ["GSM", texte],
     disponible: ["Disponible", liste({ week_end: "Tout le week-end", vendredi: "Vendredi", samedi: "Samedi", dimanche: "Dimanche" })],
     statut: ["Statut", liste({ nouveau: "À contacter", confirme: "Confirmé", absent: "Ne vient pas" })], souhait: ["Souhait", long], note: ["Note du comité", long], reference: ["Référence", unique],
-  } },
-  taches: { nom: "Tâches", champs: {
+    edition: ["Édition", entier],
+  }, apres: (b, edition) => ({ ...b, edition: b.edition ?? edition }) },
+  taches: { nom: "Tâches", parAnnee: true, sansAnnee: (t) => Number(String(t.jour ?? "").slice(0, 4)) || null, champs: {
     titre: ["Tâche", texte], jour: ["Jour", jour], debut: ["Début", texte], fin: ["Fin", texte], lieu: ["Lieu", texte], besoin: ["Personnes nécessaires", entier],
     responsable: ["Responsable", texte], detail: ["Travail à faire", long], inscrits: ["Inscrits", lien("benevoles")],
-  } },
+    edition: ["Édition", entier],
+  }, apres: (t, edition) => ({ ...t, edition: t.edition ?? TABLEAUX.taches.sansAnnee(t) ?? edition }) },
   historique: { nom: "Historique", champs: {
     quoi: ["Action", texte], qui: ["Qui", texte], quand: ["Quand", moment], numero: ["Numéro", texte],
   } },
