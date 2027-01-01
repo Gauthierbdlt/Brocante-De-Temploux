@@ -1,6 +1,7 @@
 // Page comite.html : les demandes reçues. Le comité dit qui est la personne, et la demande devient une réservation.
-import { $, bouton, comparer, definitions, el, euros, fenetre, jourAn, lien, metres, ouvrirFiche } from "./comite-outils.js";
+import { $, bouton, comparer, el, euros, fenetre, lien, metres } from "./comite-outils.js";
 import { chemin, maintenant, personne } from "./comite-etapes.js";
+import { autresActions, fiche, infos, journal, notes } from "./comite-fiche.js";
 import { CHAMPS_PROFIL, misesAJour, prioriteDe, PRIORITES, genreDe, ressemblance, semblables } from "./regles.js";
 import { choix } from "./tableaux.js";
 
@@ -29,6 +30,9 @@ const champsSouhait = (d = {}) => [
   { nom: "remarques", titre: "Remarques", type: "textarea", valeur: d.remarques, maxLength: 1000 },
 ];
 
+/** L'e-mail, le téléphone et l'adresse, prêts à cliquer. */
+export const contact = (p) => [["E-mail", p.email && lien(p.email, `mailto:${encodeURIComponent(p.email)}`)], ["Téléphone", p.telephone && lien(p.telephone, `tel:${p.telephone.replace(/[^\d+]/g, "")}`)], ["Adresse", [p.rue, `${p.code_postal} ${p.localite}`.trim(), p.pays].filter(Boolean).join(", ")]];
+
 /** Ce que la personne demande, en une phrase. */
 export function souhaitDe(d) {
   const taille = d.longueur ? `${metres(d.longueur)} m${d.profondeur ? ` sur ${metres(d.profondeur)} m` : ""}` : "";
@@ -47,7 +51,7 @@ export const ajouterDemande = (c, depuis) => fenetre({
   }, "Demande enregistrée."),
 });
 
-export function ouvrirDemandes(c, page) {
+export function ouvrirDemandes(c) {
   const reservationDe = (d) => c.donnees.reservations.find((r) => r.demande.includes(d.id));
   // La demande en cours de traitement : le profil choisi et les données cochées.
   let choisi = { demande: null, profil: null, choix: {} };
@@ -87,28 +91,25 @@ export function ouvrirDemandes(c, page) {
   // ---------- La fiche ----------
   function suite(d) {
     const r = reservationDe(d);
-    if (r) return el("div", { className: "fiche-suite" }, el("h3", {}, `Réservation : ${choix("reservations", "statut")[r.statut].toLowerCase()}`), el("p", {}, c.placesDe(r).length ? `Place ${c.placesDe(r).map((p) => p.numero).join(", ")}${r.prix != null ? `, ${euros(r.prix)}` : ""}` : "Aucune place choisie."), el("p", {}, lien("Ouvrir la réservation", `#reservations/${r.id}`)));
-    if (d.statut === "nouvelle") return choisirProfil(d);
+    if (r) return el("div", { className: "fiche-suite" }, el("h3", {}, "Sa réservation"), el("p", {}, c.placesDe(r).length ? `Place ${c.placesDe(r).map((p) => p.numero).join(", ")}${r.prix != null ? `, ${euros(r.prix)}` : ""}` : "Aucune place choisie."), el("p", { className: "boutons" }, el("a", { className: "bouton petit", href: `#reservations/${r.id}` }, "Ouvrir la réservation")));
+    if (d.statut === "nouvelle") return null; // « Qui est cette personne ? » prend toute la largeur
     return el("div", { className: "fiche-suite" }, el("h3", {}, STATUTS[d.statut]), el("p", { className: "erreur", role: "alert" }), el("p", { className: "boutons" }, bouton("Remettre dans les demandes à traiter", (b) => c.agir(b, () => c.serveur.modifier("demandes", d.id, { statut: "nouvelle" }), "Demande remise à traiter."), "clair")));
   }
   function rendre(d) {
-    const autres = c.donnees.demandes.filter((x) => x.id !== d.id && x.edition === d.edition && x.statut !== "refusee" && ressemblance(d, x)?.sur);
-    return [
-      el("header", {}, el("h2", {}, nomDe(d)), el("p", { className: "comite-reference" }, `Référence : ${d.numero}`), el("p", {}, `Reçue le ${jourAn(d.recue_le)}. Priorité ${prioriteDe(d).rang} : ${prioriteDe(d).titre.toLowerCase()}.`)),
-      d.statut !== "refusee" && chemin(c, personne(c, d, reservationDe(d)), true),
-      autres.map((x) => el("p", { className: "avis" }, "Cette personne a envoyé une autre demande cette année : ", lien(x.numero, `#demandes/${x.id}`))),
-      suite(d),
-      el("p", { className: "comite-phrase" }, `${souhaitDe(d)}.`),
-      definitions([["Marchandises", d.marchandises], ["Remarques", d.remarques], ["Présent l'année précédente", d.present ? "Oui" : "Non"], ["Même emplacement", d.present ? (d.meme_place ? "Oui" : "Non") : ""], ["Emplacements précédents", d.places_precedentes],
-        ["Circuit souhaité", d.circuit], ["Description", d.description], ["Taille souhaitée", d.longueur ? `${metres(d.longueur)} m${d.profondeur ? ` sur ${metres(d.profondeur)} m` : ""}` : ""], ["Jours", DUREES[d.duree]],
-        ["Adresse", [d.rue, `${d.code_postal} ${d.localite}`.trim(), d.pays].filter(Boolean).join(", ")], ["E-mail", d.email && lien(d.email, `mailto:${encodeURIComponent(d.email)}`)], ["Téléphone", d.telephone && lien(d.telephone, `tel:${d.telephone.replace(/[^\d+]/g, "")}`)],
-        ["Société", d.societe], ["N° TVA", d.tva], ["Langue", LANGUES[d.langue]], ["Reçue par", choix("demandes", "origine")[d.origine]], ["Note du comité", d.note]]),
-      el("p", { className: "boutons fiche-autres" },
-        bouton("Modifier", () => fenetre({ titre: "Modifier la demande", champs: [...champsPersonne(d), ...champsSouhait(d), { nom: "note", titre: "Note du comité, invisible pour l'exposant", type: "textarea", valeur: d.note, maxLength: 2000 }], envoyer: (v, b) => { choisi.demande = null; return c.agir(b, () => c.serveur.modifier("demandes", d.id, v), "Demande modifiée."); } }), "lien"),
-        bouton("Imprimer", () => print(), "lien"),
-        !reservationDe(d) && bouton("Effacer", (b) => { if (confirm(`Effacer pour toujours la demande de ${nomDe(d)} ?`)) c.agir(b, async () => { const r = await c.serveur.supprimer("demandes", d.id); c.noter(r); c.aller("suivi"); }, "Demande effacée."); }, "lien")),
-      c.historique(d.numero),
-    ];
+    const r = reservationDe(d), p = personne(c, d, r), autres = c.donnees.demandes.filter((x) => x.id !== d.id && x.edition === d.edition && x.statut !== "refusee" && ressemblance(d, x)?.sur);
+    return fiche({
+      personne: p, sous: `${d.numero}. Priorité ${prioriteDe(d).rang} : ${prioriteDe(d).titre.toLowerCase()}.`, avancement: d.statut !== "refusee" && chemin(c, p),
+      large: [autres.map((x) => el("p", { className: "avis" }, "Cette personne a envoyé une autre demande cette année : ", lien(x.numero, `#demandes/${x.id}`))), !r && d.statut === "nouvelle" && choisirProfil(d)],
+      actions: [suite(d), autresActions(
+        bouton("Modifier la demande", () => fenetre({ titre: "Modifier la demande", champs: [...champsPersonne(d), ...champsSouhait(d)], envoyer: (v, b) => { choisi.demande = null; return c.agir(b, () => c.serveur.modifier("demandes", d.id, v), "Demande modifiée."); } }), "clair"),
+        bouton("Imprimer la fiche", () => print(), "clair"),
+        !r && bouton("Effacer la demande", (b) => { if (confirm(`Effacer pour toujours la demande de ${nomDe(d)} ?`)) c.agir(b, async () => { const rep = await c.serveur.supprimer("demandes", d.id); c.noter(rep); c.aller("suivi"); }, "Demande effacée."); }, "lien"))],
+      infos: [
+        infos("Ce que la personne demande", [["Place", d.present ? (d.meme_place ? `Garder ${d.places_precedentes || "sa place"}` : `Changer de place${d.places_precedentes ? `, avant : ${d.places_precedentes}` : ""}`) : "Une première place"], ["Circuit", d.circuit], ["Taille", d.longueur ? `${metres(d.longueur)} m${d.profondeur ? ` sur ${metres(d.profondeur)} m` : ""}` : ""], ["Changer la taille", d.changer_taille && "Oui"], ["Jours", DUREES[d.duree]],
+          ["Marchandises", d.marchandises], ["Description", d.description], ["Remarques", d.remarques]]),
+        infos("Coordonnées", [...contact(d), ["Société", d.societe], ["N° TVA", d.tva], ["Langue", LANGUES[d.langue]], ["Reçue par", choix("demandes", "origine")[d.origine]]])],
+      fil: [notes(c, "demandes", d, "note"), journal(c, p)],
+    });
   }
-  return { afficher: ouvrirFiche(page, (id) => c.trouver("demandes", id), rendre), exporter };
+  return { rendre, exporter };
 }

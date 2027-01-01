@@ -12,6 +12,8 @@ eleventyExcludeFromCollections: true
   <link rel="icon" href="style/icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style/site.css">
   <link rel="stylesheet" href="style/comite.css">
+  <link rel="stylesheet" href="style/comite-suivi.css">
+  <link rel="stylesheet" href="style/comite-tiroir.css">
   <script src="style/comite.js" type="module"></script>
   <script type="application/json" id="reglages">{{ { adresse: reservations.serveur, reglages: { edition: (edition.samedi | annee), prix: site.prix, site: { nom: site.nom, adresse: "", association: site.association, rue: site.rue, code_postal: site.code_postal, localite: site.localite, telephone: site.telephone, adresse_reservation: site.adresse_reservation }, paiement: { compte: ("" if paiement.provisoire else paiement.compte), beneficiaire: paiement.beneficiaire, essai: (paiement.compte | compteEssai), provisoire: paiement.provisoire, pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } } }, edition: (edition.samedi | annee), samedi: (edition.samedi | iso) } | json | safe }}</script>
 </head>
@@ -67,8 +69,6 @@ eleventyExcludeFromCollections: true
     </nav>
 
     <section class="comite-page" data-page="suivi"></section>
-    <section class="comite-page" data-page="demandes" hidden></section>
-    <section class="comite-page" data-page="reservations" hidden></section>
     <section class="comite-page" data-page="emplacements" hidden></section>
     <section data-page="brocanteurs" hidden></section>
     <section class="comite-page" data-page="paiements" hidden></section>
@@ -85,6 +85,7 @@ eleventyExcludeFromCollections: true
       <table class="comite-table comite-personnes"><thead><tr><th>Nom</th><th>Coordonnées</th><th>Disponible</th><th>Tâches</th></tr></thead><tbody data-personnes></tbody></table>
       <p class="vide" data-aucun-benevole hidden></p>
     </section>
+    <aside class="comite-tiroir" data-tiroir aria-label="Fiche de l'exposant" hidden></aside>
   </div>
 
   <dialog class="fiche-demande" data-tache aria-labelledby="tache-titre">
@@ -135,6 +136,6 @@ eleventyExcludeFromCollections: true
           </svg></div></div></div>
 </template>
 {% include "icones.njk" %}
-<svg width="0" height="0" class="reserve" aria-hidden="true">{% for i in [["regles", "<path d='M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7'/>"], ["chemin", "<circle cx='5' cy='6' r='2.500'/><circle cx='5' cy='18' r='2.500'/><path d='M11 6h10M11 18h10M5 8.500v7'/>"], ["euro", "<path d='M18 6a7 7 0 100 12M4 10h9M4 14h9'/>"], ["lettre", "<rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 7l9 6 9-6'/>"], ["gens", "<circle cx='9' cy='8' r='3.500'/><path d='M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 010 6M18 14.500c2 .8 3.500 2.500 3.500 5.500'/>"]] %}<symbol id="i-{{ i[0] }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ i[1] | safe }}</symbol>{% endfor %}</svg>
+<svg width="0" height="0" class="reserve" aria-hidden="true">{% for i in [["avant", "<path d='M15 5l-7 7 7 7'/>"], ["apres", "<path d='M9 5l7 7-7 7'/>"], ["regles", "<path d='M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7'/>"], ["chemin", "<circle cx='5' cy='6' r='2.500'/><circle cx='5' cy='18' r='2.500'/><path d='M11 6h10M11 18h10M5 8.500v7'/>"], ["euro", "<path d='M18 6a7 7 0 100 12M4 10h9M4 14h9'/>"], ["lettre", "<rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 7l9 6 9-6'/>"], ["gens", "<circle cx='9' cy='8' r='3.500'/><path d='M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 010 6M18 14.500c2 .8 3.500 2.500 3.500 5.500'/>"]] %}<symbol id="i-{{ i[0] }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ i[1] | safe }}</symbol>{% endfor %}</svg>
 </body>
 </html>
