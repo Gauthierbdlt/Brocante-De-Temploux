@@ -66,7 +66,7 @@ Le compte et les règles sont dans le tableau « Réglages », ajouté par « Pr
 | Un profil | `Nom_Prénom_adresse-mail`, colonne `REF_BROCANTEUR` | la formule de Baserow |
 | Une réservation | celle de sa demande, colonne `Nom`. La seconde du même jour finit par `_2` | le site |
 
-L'objet de chaque e-mail commence par la référence du profil entre crochets, `[Nom_Prénom_adresse-mail]`, ajoutée toute seule. L'e-mail, le PDF et le calendrier la montrent sous « Référence », et la réservation datée sous « Réservation ».
+L'objet de chaque e-mail commence par la référence de la demande entre crochets, `[AAAA-MM-JJ_Nom_Prénom]`, ajoutée toute seule. L'e-mail, le PDF et le calendrier montrent les deux : « Votre référence », celle du profil, et « Référence de la demande ».
 
 La **communication du paiement** reste un numéro, parce qu'une banque n'accepte que des chiffres dans une communication structurée. Elle est dans la fiche de la réservation, la page Paiements et leurs fichiers Excel. Tapez-la dans la recherche du suivi pour retrouver la personne.
 

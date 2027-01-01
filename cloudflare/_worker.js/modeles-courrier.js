@@ -1,7 +1,7 @@
 // Les e-mails de départ, d'après le cahier des charges. L'installation les copie dans le tableau « Modèles d'e-mails »
 // de Baserow. Le comité les change là, ou dans la page « E-mails » de comite.html, qui montre le résultat. Ceux-ci ne servent plus que si un modèle manque.
 // Entre accolades : {prenom}, {nom}, {reference}, {numero}, {annee}, {date} et {donnees}, le tableau des informations de l'e-mail.
-// L'objet commence toujours par [Nom_Prénom_adresse-mail] : ne l'écrivez pas ici.
+// L'objet commence toujours par [AAAA-MM-JJ_Nom_Prénom], la référence de la demande : ne l'écrivez pas ici.
 // Une ligne vide sépare deux paragraphes. **Deux étoiles** mettent en gras. Le logo, les étapes et la signature s'ajoutent tout seuls :
 // « etape » (de 1 à 4, 0 pour ne pas les montrer) se change ici, la signature dans reglages/site.yml.
 const merci = { fr: "Cordialement.", en: "Kind regards.", nl: "Met vriendelijke groeten." };

@@ -33,7 +33,7 @@ export function creerConfirmation({ reservation: r, brocanteur: qui, places }, {
   pdf.fond(0, 0, 595, 132, "#e3f3f4");
   pdf.logo(GAUCHE, 28, 118);
   pdf.ecrire(`${site.nom} ${r.edition}`, DROITE, 46, { corps: 11, ...fort });
-  pdf.ecrire(`${t.reservation} ${r.numero}`, DROITE, pdf.ecrire(referenceDe(qui), DROITE, 62, { corps: 9.5, interligne: 12 }), { corps: 9.5, interligne: 12 });
+  pdf.ecrire(r.numero, DROITE, 62, { corps: 9.5, interligne: 12 });
   pdf.ecrire(dire(c.titre), GAUCHE, 112, { corps: 24, ...fort });
   y = pdf.ecrire(dire(c.garder), GAUCHE, 158, { corps: 10.5 }) + 14;
 
@@ -66,7 +66,7 @@ export function creerConfirmation({ reservation: r, brocanteur: qui, places }, {
   const b = lignes([
     [dire(c.paye), euros(r.montant_paye ?? 0, langue)], [t.paye_le, r.paye_le && jour(r.paye_le)], [t.surface, r.surface && `${nombre(r.surface)} m²`], [t.communication, communication(r)],
   ], DROITE, bas, DEMI, 92);
-  y = Math.max(a, b) + 8;
+  y = lignes([[t.numero, referenceDe(qui)], [t.demande, r.numero]], GAUCHE, Math.max(a, b) + 6, LARGEUR, 130) + 8;
 
   const horaires = c.horaires.filter((h) => CONCERNE[h.jours](r.duree));
   tenir(50 + horaires.length * 18);
@@ -76,7 +76,7 @@ export function creerConfirmation({ reservation: r, brocanteur: qui, places }, {
   if (!c.confirme) y = pdf.ecrire(dire(c.a_confirmer), GAUCHE, y + 2, { corps: 9.5, interligne: 13 });
   y += 8;
 
-  tenir(50 + c.contacts.length * 18);
+  tenir(46 + c.contacts.length * 16);
   pdf.trait(GAUCHE, y, LARGEUR);
   y += 24;
   lignes(c.contacts.map((x) => [dire(x.titre), dire(x.texte).replace(/\{(\w+)\}/g, (tout, nom) => site[nom] ?? tout)]), GAUCHE, titre(dire(c.aide)), LARGEUR, 190);
