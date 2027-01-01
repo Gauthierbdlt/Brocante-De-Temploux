@@ -178,10 +178,8 @@
 .comite-stand span, .comite-stand span + small { grid-column: 1 / -1; font-size: .9375rem; overflow-wrap: anywhere; }
 .impair .comite-stand span { order: 2; }
 .comite-reglages { margin: 20px 0 0; padding: 0; border: 0; }
-.comite-reglages > .comite-expediteur { margin-top: 18px; }
-.comite-expediteur > div:not([hidden]) { display: grid; gap: 16px; margin-top: 14px; }
 .comite-reglages legend { padding: 0; color: var(--encre); font-weight: 600; }
-.comite-reglages [type=checkbox] { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--rouge-fonce); }
+.comite-reglages input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--rouge-fonce); }
 .comite-conseil { color: var(--alerte); }
 .comite-table.comite-annees :is(th, td) { overflow-wrap: normal; }
 .comite-double p { margin: 0; }

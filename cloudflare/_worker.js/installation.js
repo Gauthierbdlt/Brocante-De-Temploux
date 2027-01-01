@@ -13,29 +13,18 @@ const AUTOMATISATION = "E-mails de la brocante VF", ANCIENNE = "E-mails de la br
 const estEnvoi = (w, nom) => new RegExp(`^\\s*VF\\s*${nom.match(/\d+/)[0]}(?!\\d)`, "i").test(w.name);
 const APPELS_MAX = 40; // un hébergeur limite le nombre d'appels : la page relance jusqu'à ce que tout soit fini
 
-const BOITE = "Boîte des réservations"; // le nom de la liaison SMTP dans Baserow
-function boiteValable({ serveurBaserow, ...b }) {
-  if (serveurBaserow === true) return { serveurBaserow };
-  const lire = (v) => String(v ?? "").trim(), adresse = lire(b.adresse), nom = lire(b.nom), serveur = lire(b.serveur).toLowerCase();
-  if (!/^[^\s@"'<>\\,;]+@[\w-]+(\.[\w-]+)+$/.test(adresse)) throw new Refus(400, "L'adresse qui envoie les e-mails n'est pas correcte");
-  if (!nom || nom.length > 70 || /["<>\\,;:@\n]/.test(nom)) throw new Refus(400, "Le nom de l'expéditeur : des lettres, sans virgule ni guillemets, 70 caractères au plus");
-  if (!/^[a-z\d-]+(\.[a-z\d-]+)+$/.test(serveur)) throw new Refus(400, "Le serveur d'envoi n'est pas correct. Chez Infomaniak : mail.infomaniak.com");
-  return { adresse, nom, serveur, identifiant: lire(b.identifiant) || adresse, motDePasse: String(b.motDePasse ?? "") };
-}
-
 class PasFini extends Error {}
 
 /**
  * Donne { fini, fait, autres, envois, actifs, anciens, attente } : relancez tant que « fini » est faux. « apercu » dit ce qui manque sans rien ajouter.
  * « envois » dit quels e-mails activer ou arrêter, par exemple { paiement: true } ; « arreter » contient les numéros des workflows du comité à mettre en pause ;
- * « annuler » contient les numéros des e-mails en attente qui ne doivent pas partir ; « expediteur » dit de quelle boîte ils partent (voir reglerExpediteur). */
-export async function installer(env, { email, motDePasse, envois, arreter = [], annuler = [], expediteur, apercu }) {
+ * « annuler » contient les numéros des e-mails en attente qui ne doivent pas partir. */
+export async function installer(env, { email, motDePasse, envois, arreter = [], annuler = [], apercu }) {
   const appels = ouvrirAppels(env);
   const compte = await connecterCompte(appels, email, motDePasse);
   const espace = Number(env.BASEROW_ESPACE) || ESPACE;
   let restants = APPELS_MAX;
-  const fait = [], faits = Array.isArray(expediteur?.faits) ? expediteur.faits : [];
-  if (expediteur) boiteValable(expediteur);
+  const fait = [];
   async function appeler(methode, chemin, corps) {
     if (restants-- <= 0) throw new PasFini();
     const r = await appels(methode, chemin, corps, compte);
@@ -176,7 +165,6 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
       await appeler("PATCH", `/database/rows/table/${tables.courriers}/batch/?user_field_names=true`, { items: inutiles.map(({ id }) => ({ id, [champ.statut.name]: "Annulé" })) });
       fait.push(`${inutiles.length} e-mail(s) en attente annulé(s)`);
     }
-    await reglerExpediteur(etat);
     // Publier fait partir de vrais e-mails : seulement ceux que la personne a cochés.
     const envoi = {};
     for (const [genre, w] of Object.entries(etat)) {
@@ -187,50 +175,6 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
     }
     return envoi;
   }
-  // ---------- La boîte qui envoie ----------
-  // Avec les réglages du serveur, Baserow impose l'adresse du serveur, sans nom. Pour choisir l'adresse et le nom, il faut une liaison SMTP
-  // dans l'automatisation. Le mot de passe de la boîte est gardé par Baserow, qui ne le montre plus ; le site ne le garde pas.
-  const texte = (valeur) => formule(`"${valeur}"`), lu = (f) => String(f?.formula ?? "").replace(/^(["'])(.*)\1$/, "$2");
-  const liaisonSmtp = async (app) => (await appeler("GET", `/application/${app}/integrations/`)).find((i) => i.type === "smtp" && i.name === BOITE);
-  const noeudEnvoi = async (w) => (await appeler("GET", `/automation/workflow/${w.id}/nodes/`)).find((n) => n.type === "smtp_email");
-  async function expediteurActuel() {
-    const w = Object.values(envoisTrouves).find(actif) ?? Object.values(envoisTrouves).find(Boolean), service = w && (await noeudEnvoi(w))?.service;
-    if (!service || service.use_instance_smtp_settings) return null;
-    const liaison = await liaisonSmtp(w.app);
-    return { adresse: lu(service.from_email), nom: lu(service.from_name), serveur: liaison?.host ?? "", identifiant: liaison?.username ?? "" };
-  }
-  /**
-   * « expediteur » : { adresse, nom, serveur, identifiant, motDePasse }, ou { serveurBaserow: true } pour revenir à la boîte du serveur. Sans mot de passe, celui d'avant reste.
-   * Un workflow actif garde ses anciens réglages jusqu'à sa nouvelle publication. « faits » retient ceux qui sont prêts quand l'installation reprend.
-   */
-  async function reglerExpediteur(workflows) {
-    if (!expediteur) return;
-    const { adresse, nom, serveur, identifiant, motDePasse: secret, serveurBaserow } = boiteValable(expediteur), liaisons = {};
-    const liaison = async (app) => {
-      const deja = await liaisonSmtp(app), voulu = { host: serveur, port: 587, use_tls: true, username: identifiant };
-      const change = !deja || Object.entries(voulu).some(([c, v]) => deja[c] !== v);
-      if (change && !secret) throw new Refus(400, "Écrivez le mot de passe de la boîte qui envoie les e-mails");
-      if (!change && !secret) return { id: deja.id };
-      const faite = deja ? await appeler("PATCH", `/integration/${deja.id}/`, { ...voulu, password: secret }) : await appeler("POST", `/application/${app}/integrations/`, { type: "smtp", name: BOITE, ...voulu, password: secret });
-      return { id: faite.id, change: true };
-    };
-    for (const [genre, w] of Object.entries(workflows)) {
-      if (faits.includes(genre)) continue;
-      const n = await noeudEnvoi(w), s = n?.service;
-      if (!n) throw new Refus(409, `L'étape qui envoie l'e-mail manque dans « ${w.name} »`);
-      const boite = serveurBaserow ? null : liaisons[w.app] ??= await liaison(w.app);
-      const pareil = serveurBaserow ? s.use_instance_smtp_settings : !boite.change && !s.use_instance_smtp_settings && s.integration_id === boite.id && lu(s.from_email) === adresse && lu(s.from_name) === nom;
-      if (!pareil) {
-        // Baserow vide ce qui n'est pas renvoyé : le destinataire et le contenu repartent tels quels.
-        const garde = Object.fromEntries(["to_emails", "cc_emails", "bcc_emails", "subject", "body", "body_type"].filter((c) => s[c] != null).map((c) => [c, s[c]]));
-        await appeler("PATCH", `/automation/node/${n.id}/`, { service: { type: s.type, ...garde, ...(serveurBaserow ? { use_instance_smtp_settings: true } : { use_instance_smtp_settings: false, integration_id: boite.id, from_email: texte(adresse), from_name: texte(nom) }) } });
-        if (actif(w) && envois?.[genre] !== false) await publier(w);
-        fait.push(`« ${ENVOIS[genre]} » part de ${serveurBaserow ? "la boîte du serveur" : adresse}`);
-      }
-      faits.push(genre);
-    }
-  }
-
   /** Les étapes d'un workflow. Une étape déjà réglée n'est pas changée : le comité a pu la modifier. */
   async function remplir(workflow, genre, champ, base) {
     const reste = (await appeler("GET", `/automation/workflow/${workflow.id}/nodes/`)).sort((x, y) => x.id - y.id);
@@ -276,12 +220,12 @@ export async function installer(env, { email, motDePasse, envois, arreter = [], 
       // Au premier passage, tous les e-mails sont cochés.
       const etats = Object.fromEntries(Object.entries(envoisTrouves).map(([genre, w]) => [genre, w ? actif(w) : true]));
       const actifs = Object.keys(ENVOIS).filter((genre) => actif(envoisTrouves[genre]));
-      return { fini: true, fait, autres, envois: etats, actifs, anciens: anciens.filter(actif).map((w) => w.name), attente: await enAttente(), expediteur: await expediteurActuel() };
+      return { fini: true, fait, autres, envois: etats, actifs, anciens: anciens.filter(actif).map((w) => w.name), attente: await enAttente() };
     }
     for (const w of autres.filter((x) => arreter.includes(x.id))) { await changerEtat(w, "paused"); fait.push(`Workflow « ${w.nom} » arrêté`); }
     return { fini: true, fait, autres, envois: await automatisation(structure) };
   } catch (e) {
-    if (e instanceof PasFini) return { fini: false, fait, faits };
+    if (e instanceof PasFini) return { fini: false, fait };
     throw e;
   }
 }

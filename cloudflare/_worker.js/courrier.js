@@ -1,5 +1,5 @@
 // Écrit les e-mails. Le site ne les envoie pas lui-même : il ajoute une ligne au tableau « E-mails » de Baserow, et
-// le workflow de Baserow qui porte le nom de cet e-mail l'envoie, avec la boîte choisie dans « Préparer Baserow » ou celle du serveur.
+// le workflow de Baserow qui porte le nom de cet e-mail l'envoie avec la boîte réglée sur le serveur du comité.
 import { installeVendredi } from "./agenda.js";
 import { MODELES } from "./modeles-courrier.js";
 import { communication, euros, lienPaiement } from "./paiement.js";
