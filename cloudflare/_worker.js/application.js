@@ -419,8 +419,8 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
     return { maj };
   }
   async function contexteDe(r, limite = "") {
-    const [brocanteur, places] = await Promise.all([base.lire("brocanteurs", r.brocanteur[0]), r.emplacements.length > 8 ? base.lister("emplacements") : Promise.all(r.emplacements.map((p) => base.lire("emplacements", p)))]);
-    return { reservation: r, brocanteur: trouvee(brocanteur, "brocanteurs"), places: r.emplacements.map((p) => places.find((x) => x?.id === p)).filter(Boolean), date: limite, confirmation: await lienConfirmation(r.id) };
+    const [brocanteur, demande, places] = await Promise.all([base.lire("brocanteurs", r.brocanteur[0]), r.demande[0] ? base.lire("demandes", r.demande[0]) : null, r.emplacements.length > 8 ? base.lister("emplacements") : Promise.all(r.emplacements.map((p) => base.lire("emplacements", p)))]);
+    return { reservation: r, demande, brocanteur: trouvee(brocanteur, "brocanteurs"), places: r.emplacements.map((p) => places.find((x) => x?.id === p)).filter(Boolean), date: limite, confirmation: await lienConfirmation(r.id) };
   }
 
   // ---------- La confirmation en PDF ----------

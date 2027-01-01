@@ -1,5 +1,5 @@
 // Le PDF de confirmation : tout ce que l'exposant doit savoir le jour J, à garder sur son téléphone. Les phrases viennent de reglages/confirmation.yml.
-import { MOTS, LOCALES, referenceDe } from "./courrier.js";
+import { demandeDe, MOTS, LOCALES, referenceDe } from "./courrier.js";
 import { communication, euros } from "./paiement.js";
 import { ouvrirPdf } from "./pdf.js";
 import { adresseCalculee, lienCarte } from "./regles.js";
@@ -9,12 +9,13 @@ const ENCRE = "#2b1b33", GAUCHE = 56, LARGEUR = 483, DROITE = 316, DEMI = 223;
 const CONCERNE = { tous: () => true, samedi: (d) => d !== "dimanche", dimanche: (d) => d !== "samedi", samedi_seul: (d) => d === "samedi", deux_jours: (d) => d === "deux_jours" };
 
 /** Donne { nom, contenu }. « contexte » est celui des e-mails : { reservation, brocanteur, places }. */
-export function creerConfirmation({ reservation: r, brocanteur: qui, places }, { site, edition, samedi, dimanche, confirmation: c }) {
+export function creerConfirmation({ reservation: r, demande, brocanteur: qui, places }, { site, edition, samedi, dimanche, confirmation: c }) {
   const langue = MOTS[qui.langue] ? qui.langue : "fr", t = MOTS[langue], dire = (v) => typeof v === "object" ? v[langue] ?? v.fr : v;
   const nombre = (n) => new Intl.NumberFormat(LOCALES[langue], { maximumFractionDigits: 2 }).format(n ?? 0);
   const jour = (d, options = { dateStyle: "long" }) => new Intl.DateTimeFormat(LOCALES[langue], { timeZone: "UTC", ...options }).format(new Date(d));
   const complet = (d) => jour(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const pdf = ouvrirPdf({ titre: `${dire(c.titre)} ${r.numero}`, langue, logo: c.logo });
+  const ref = demandeDe({ demande, reservation: r });
+  const pdf = ouvrirPdf({ titre: `${dire(c.titre)} ${ref}`, langue, logo: c.logo });
   const fort = { gras: true, teinte: ENCRE };
   let y = 0;
   const tenir = (h) => { if (y + h > 800) { pdf.page(); y = 64; } };
@@ -33,7 +34,7 @@ export function creerConfirmation({ reservation: r, brocanteur: qui, places }, {
   pdf.fond(0, 0, 595, 132, "#e3f3f4");
   pdf.logo(GAUCHE, 28, 118);
   pdf.ecrire(`${site.nom} ${r.edition}`, DROITE, 46, { corps: 11, ...fort });
-  pdf.ecrire(r.numero, DROITE, 62, { corps: 9.5, interligne: 12 });
+  pdf.ecrire(ref, DROITE, 62, { corps: 9.5, interligne: 12 });
   pdf.ecrire(dire(c.titre), GAUCHE, 112, { corps: 24, ...fort });
   y = pdf.ecrire(dire(c.garder), GAUCHE, 158, { corps: 10.5 }) + 14;
 
@@ -66,7 +67,7 @@ export function creerConfirmation({ reservation: r, brocanteur: qui, places }, {
   const b = lignes([
     [dire(c.paye), euros(r.montant_paye ?? 0, langue)], [t.paye_le, r.paye_le && jour(r.paye_le)], [t.surface, r.surface && `${nombre(r.surface)} m²`], [t.communication, communication(r)],
   ], DROITE, bas, DEMI, 92);
-  y = lignes([[t.numero, referenceDe(qui)], [t.demande, r.numero]], GAUCHE, Math.max(a, b) + 6, LARGEUR, 130) + 8;
+  y = lignes([[t.numero, referenceDe(qui)], [t.demande, ref]], GAUCHE, Math.max(a, b) + 6, LARGEUR, 130) + 8;
 
   const horaires = c.horaires.filter((h) => CONCERNE[h.jours](r.duree));
   tenir(50 + horaires.length * 18);
@@ -80,5 +81,5 @@ export function creerConfirmation({ reservation: r, brocanteur: qui, places }, {
   pdf.trait(GAUCHE, y, LARGEUR);
   y += 24;
   lignes(c.contacts.map((x) => [dire(x.titre), dire(x.texte).replace(/\{(\w+)\}/g, (tout, nom) => site[nom] ?? tout)]), GAUCHE, titre(dire(c.aide)), LARGEUR, 190);
-  return { nom: `${dire(c.fichier)}-${r.numero.normalize("NFD").replace(/[^\w-]+/g, "")}.pdf`, contenu: pdf.finir() };
+  return { nom: `${dire(c.fichier)}-${ref.normalize("NFD").replace(/[^\w-]+/g, "")}.pdf`, contenu: pdf.finir() };
 }

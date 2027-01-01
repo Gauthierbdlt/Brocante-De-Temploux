@@ -1,6 +1,6 @@
 // L'événement à ajouter au calendrier, depuis l'e-mail « paiement reçu » : un fichier .ics (Apple, Outlook) ou une page de Google Agenda.
 // Les phrases et les heures viennent de reglages/confirmation.yml, la place et le nom de Baserow.
-import { MOTS, referenceDe } from "./courrier.js";
+import { demandeDe, MOTS, referenceDe } from "./courrier.js";
 import { adresseCalculee, lienCarte } from "./regles.js";
 
 const FUSEAU = "Europe/Brussels";
@@ -16,7 +16,7 @@ const veille = (jour) => new Date(Date.parse(jour) - 864e5).toISOString().slice(
 export const installeVendredi = (duree, { confirmation: c }) => c.agenda_vendredi.jours.includes(duree);
 
 /** Le week-end de l'exposant, du premier au dernier jour. Avec « vendredi », l'installation de la veille. « contexte » est celui des e-mails, « pdf » l'adresse de sa confirmation. */
-function decrire({ reservation: r, brocanteur: qui, places }, { site, samedi, dimanche, confirmation: c }, pdf, vendredi) {
+function decrire({ reservation: r, demande, brocanteur: qui, places }, { site, samedi, dimanche, confirmation: c }, pdf, vendredi) {
   const langue = MOTS[qui.langue] ? qui.langue : "fr", t = MOTS[langue], dire = (v) => typeof v === "object" ? v[langue] ?? v.fr : v;
   const numeros = places.map((p) => p.numero).join(", "), deux = langue === "fr" ? " :" : ":";
   const adresse = places.find((p) => p.adresse?.trim())?.adresse.trim() ?? "", village = `${site.code_postal} ${site.localite}`;
@@ -27,7 +27,7 @@ function decrire({ reservation: r, brocanteur: qui, places }, { site, samedi, di
     lieu: /temploux/i.test(adresse) ? adresse : [adresse, village].filter(Boolean).join(", "),
     texte: [
       ...(vendredi ? [dire(heures.texte), ""] : []),
-      `${t.places}${deux} ${numeros}`, `${t.duree}${deux} ${t.jours[r.duree]}`, `${t.nom}${deux} ${qui.prenom} ${qui.nom}`, `${t.numero}${deux} ${referenceDe(qui)}`, `${t.demande}${deux} ${r.numero}`, ...(cartes.length ? ["", ...cartes] : []), ...(places.some(adresseCalculee) ? [dire(c.adresse_calculee)] : []), "",
+      `${t.places}${deux} ${numeros}`, `${t.duree}${deux} ${t.jours[r.duree]}`, `${t.nom}${deux} ${qui.prenom} ${qui.nom}`, `${t.numero}${deux} ${referenceDe(qui)}`, `${t.demande}${deux} ${demandeDe({ demande, reservation: r })}`, ...(cartes.length ? ["", ...cartes] : []), ...(places.some(adresseCalculee) ? [dire(c.adresse_calculee)] : []), "",
       `${dire(c.titre)} (PDF)${deux}`, pdf, "",
       ...c.horaires.filter((h) => ["tous", r.duree].includes(h.jours) || (r.duree === "deux_jours" && ["samedi", "dimanche"].includes(h.jours)) || (r.duree === "samedi" && h.jours === "samedi_seul")).map((h) => `${dire(h.titre)}${deux} ${dire(h.texte)}`),
       ...(c.confirme ? [] : [dire(c.a_confirmer)]), "", `${dire(c.contacts[0].titre)}${deux} ${site.telephone}`,
