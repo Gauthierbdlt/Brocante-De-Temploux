@@ -2,6 +2,8 @@
 import { isCollection, isMap, isScalar, isSeq, parseDocument, visit } from "./yaml/index.js";
 
 const OPTIONS = { lineWidth: 0 };
+/** Ce que l'éditeur écrit dans un élément tout neuf. Rien de tout cela ne doit être publié. */
+export const EXEMPLES = ["Nouveau titre", "Écrivez votre texte ici"];
 const CLES_IMAGE = ["image", "photo", "logo"];
 export const estImage = (cle) => CLES_IMAGE.includes(cle) || /_(photo|image)$|^image_(accueil|pied)$/.test(cle);
 /** Garde l'écriture habituelle des fichiers : [a, b] et non [ a, b ]. */
@@ -10,7 +12,13 @@ const enTexte = (doc) => doc.toString(OPTIONS).replace(/\[ ([^[\]"']*) \]/g, "[$
 class Fichier {
   constructor(chemin, { texte, sha }) { this.chemin = chemin; this.publie(texte, sha); }
   publie(texte, sha) {
-    Object.assign(this, { origine: texte, sha, doc: null, donnees: null, corps: "" });
+    Object.assign(this, { origine: texte, sha });
+    this.analyser(texte);
+    this.depart = this.texte; // l'écriture peut différer un peu de l'original : seul un vrai changement compte
+  }
+  /** Remplace tout le contenu, sans le considérer comme publié : sert à revenir en arrière. */
+  analyser(texte) {
+    Object.assign(this, { doc: null, donnees: null, corps: "" });
     if (this.chemin.endsWith(".json")) this.donnees = JSON.parse(texte);
     else if (this.chemin.endsWith(".md")) {
       const [, tete, corps] = /^---\n([\s\S]*?\n)---\n?([\s\S]*)$/.exec(texte) ?? [];
@@ -18,7 +26,6 @@ class Fichier {
       this.doc = parseDocument(tete);
       this.corps = corps;
     } else this.doc = parseDocument(texte);
-    this.depart = this.texte; // l'écriture peut différer un peu de l'original : seul un vrai changement compte
   }
   get texte() {
     if (this.donnees) return `${JSON.stringify(this.donnees, null, 1)}\n`;
@@ -49,6 +56,11 @@ class Fichier {
     if (!liste.items.length) liste.flow = false;
     const noeud = this.doc.createNode(objet, { flow: compact });
     if (auDebut) liste.items.unshift(noeud); else liste.items.push(noeud);
+  }
+  inserer(cle, rang, objet) {
+    this.ajouter(cle, objet);
+    const { items } = this.liste(cle);
+    items.splice(rang, 0, items.pop());
   }
   retirer(cle, rang) { this.liste(cle).items.splice(rang, 1); }
   deplacer(cle, rang, pas) {
@@ -116,6 +128,11 @@ export function ouvrirContenu(sources) {
     recevoir(chemin, { texte, sha }) {
       if (fichiers.has(chemin)) fichiers.get(chemin).publie(texte, sha); else fichiers.set(chemin, new Fichier(chemin, { texte, sha }));
     },
+    /** L'état des modifications en cours, et le retour à cet état. */
+    photographier: () => new Map(contenu.changes().map((f) => [f, f.texte])),
+    remettre(etat) {
+      for (const f of new Set([...contenu.changes(), ...etat.keys()])) { const voulu = etat.get(f) ?? f.depart; if (f.texte !== voulu) f.analyser(voulu); }
+    },
     abandonner() { for (const f of contenu.changes()) f.publie(f.origine, f.sha); },
   };
   return contenu;
@@ -141,6 +158,15 @@ export function verifier(contenu, pages) {
   }
   const annonce = f("annonce").lire();
   if (annonce.active && vide(annonce.texte?.fr)) dire("annonce", "L'annonce est allumée, mais son texte est vide.");
+  for (const x of f("actualites").lire() ?? []) {
+    if (vide(x.titre?.fr ?? x.titre)) dire("actualites", "Une actualité n'a pas de titre.");
+    if (!jour(x.date)) dire("actualites", "Une actualité n'a pas de date.");
+  }
+  for (const [nom, liste] of Object.entries(f("horaires").lire())) for (const x of liste) {
+    if (vide(x.titre?.fr ?? x.titre)) dire("horaires", `Une activité du ${nom} n'a pas de titre.`);
+    if (!x.debut && vide(x.quand?.fr)) dire("horaires", `L'heure manque : ${x.titre?.fr ?? x.titre}, ${nom}.`);
+  }
+  if (contenu.changes().some((x) => x.chemin.endsWith("textes.yml"))) for (const [nom, v] of Object.entries(f("textes").lire())) if (nom !== "note_dessinateurs" && vide(v?.fr ?? v)) dire("page", "Un petit texte du site est vide.");
   for (const x of f("affiches").lire()) if (!x.annee || vide(x.image)) dire("affiches", "Une affiche n'a pas d'année ou pas d'image.");
   for (const x of f("photos").lire()) if (vide(x.texte)) dire("photos", "Une photo n'a pas de description.");
   for (const x of f("partenaires").lire()) if (vide(x.nom) || vide(x.logo)) dire("partenaires", "Un partenaire n'a pas de nom ou pas de logo.");
@@ -164,6 +190,8 @@ export function verifier(contenu, pages) {
       const cible = decodeURI(lien.replace(/[#?].*$/, ""));
       if (cible && !/^(https?:|mailto:|tel:)/.test(cible) && !existe(cible)) dire(vue, `Ce lien ne mène nulle part : ${lien}${ou}. Un lien vers un autre site commence par https://`);
     }
+    const exemple = EXEMPLES.find((t) => x.texte.includes(t) && !x.depart.includes(t));
+    if (exemple) dire(x.chemin.startsWith("contenu/") ? "page" : vue, `« ${exemple} » est un texte d'exemple : remplacez-le ou retirez-le${ou}.`);
     if (x.chemin.startsWith("contenu/")) {
       const connus = /^(adresse_general|adresse_reservation|prix_(chapiteau_)?(un_jour|deux_jours)|dates|jours|annee|numero|vendredi|samedi|dimanche)$/i;
       for (const [, mot] of x.texte.matchAll(/\{([\p{L}_]+)\}/gu)) if (!connus.test(mot)) dire(vue, `Mot inconnu entre accolades : {${mot}}${ou}.`);

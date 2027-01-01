@@ -1,5 +1,5 @@
 // Ce que administration.html a le droit de changer. Tout le reste (programme, compte bancaire, modèles) lui est fermé.
-const REGLAGES = ["annonce", "affiches", "dessinateurs", "edition", "evenements", "partenaires", "photos", "plan", "site", "videos"];
+const REGLAGES = ["actualites", "annonce", "affiches", "dessinateurs", "edition", "evenements", "horaires", "partenaires", "photos", "plan", "site", "textes", "videos"];
 
 /** Un fichier de texte modifiable : il doit déjà exister. */
 export const estTexte = (chemin) =>

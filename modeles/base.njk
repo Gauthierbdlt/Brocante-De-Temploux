@@ -6,17 +6,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% if titre_onglet %}{{ titre_onglet | completer(edition, lang) }}{% else %}{{ titre }} | {{ site.nom }}{% endif %}</title>
-  <meta name="description" content="{{ description or intro }}">
+  <title>{% if cachee %}{{ t.cachee | tr(lang) }} | {{ site.nom }}{% elif titre_onglet %}{{ titre_onglet | completer(edition, lang) }}{% else %}{{ titre }} | {{ site.nom }}{% endif %}</title>
+  {% if not cachee %}<meta name="description" content="{{ description or intro }}">{% endif %}
   <meta name="theme-color" content="{% if cle == 'index' %}#bfe4f6{% else %}#ffffff{% endif %}">
-  {% if site.mode_projet %}<meta name="robots" content="noindex">{% endif %}
+  {% if site.mode_projet or cachee %}<meta name="robots" content="noindex">{% endif %}
   <link rel="canonical" href="{{ site.adresse_web }}{{ url_page }}">
   {% for l in ["fr", "en", "nl"] %}<link rel="alternate" hreflang="{{ l }}" href="{{ site.adresse_web }}{{ cle | lien(l, pages) }}">
   {% endfor %}<link rel="alternate" hreflang="x-default" href="{{ site.adresse_web }}{{ cle | lien('fr', pages) }}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ site.nom }}">
-  <meta property="og:title" content="{{ (titre_onglet or titre) | completer(edition, lang) }}">
-  <meta property="og:description" content="{{ description or intro }}">
+  <meta property="og:title" content="{{ t.cachee | tr(lang) if cachee else ((titre_onglet or titre) | completer(edition, lang)) }}">
+  {% if not cachee %}<meta property="og:description" content="{{ description or intro }}">{% endif %}
   <meta property="og:url" content="{{ site.adresse_web }}{{ url_page }}">
   <meta property="og:image" content="{{ site.adresse_web }}images/{{ image if image and '.svg' not in image else 'photos/3.jpg' }}">
   <link rel="icon" href="style/icone.svg" type="image/svg+xml">
@@ -47,12 +47,12 @@
     </a>
     <nav class="navigation" aria-label="{{ t.menu | tr(lang) }}">
       <a href="{{ 'index' | lien(lang, pages) }}"{% if cle == "index" %} aria-current="page"{% endif %}>{{ t.accueil | tr(lang) }}</a>
-      {% for groupe in navigation %}
-      {% if groupe.pages.length == 1 %}<a href="{{ groupe.pages[0] | lien(lang, pages) }}"{% if groupe.pages[0] == cle %} aria-current="page"{% endif %}>{{ groupe.titre | tr(lang) }}</a>
-      {% else %}<details name="menu"{% if cle in groupe.pages %} class="ici"{% endif %}>
+      {% for groupe in navigation %}{% set visibles = groupe.pages | visibles(lang, pages) %}
+      {% if visibles.length == 1 %}<a href="{{ visibles[0] | lien(lang, pages) }}"{% if visibles[0] == cle %} aria-current="page"{% endif %}>{{ groupe.titre | tr(lang) }}</a>
+      {% elif visibles.length %}<details name="menu"{% if cle in visibles %} class="ici"{% endif %}>
         <summary>{{ groupe.titre | tr(lang) }}</summary>
         <ul>
-          {% for nom in groupe.pages %}{% set p = nom | trouver(lang, pages) %}
+          {% for nom in visibles %}{% set p = nom | trouver(lang, pages) %}
           <li><a href="{{ nom | lien(lang, pages) }}"{% if nom == cle %} aria-current="page"{% endif %}>{{ p.data.menu or p.data.titre }}</a></li>
           {% endfor %}
         </ul>
@@ -83,10 +83,10 @@
           <p><a href="tel:{{ site.telephone_lien }}">{{ site.telephone }}</a><br><a href="mailto:{{ site.adresse_general }}">{{ site.adresse_general }}</a></p>
           <p><a href="{{ 'contact' | lien(lang, pages) }}">{{ ('contact' | trouver(lang, pages)).data.titre }}</a><br><a href="{{ site.facebook }}">Facebook</a><br><a href="{{ 'newsletter' | lien(lang, pages) }}">{{ t.newsletter_inscription | tr(lang) }}</a></p>
         </div>
-        {% for groupe in navigation %}{% if groupe.pages.length > 1 %}
+        {% for groupe in navigation %}{% set visibles = groupe.pages | visibles(lang, pages) %}{% if visibles.length > 1 %}
         <div>
           <h2>{{ groupe.titre | tr(lang) }}</h2>
-          <ul>{% for nom in groupe.pages %}{% set p = nom | trouver(lang, pages) %}<li><a href="{{ nom | lien(lang, pages) }}">{{ p.data.menu or p.data.titre }}</a></li>{% endfor %}</ul>
+          <ul>{% for nom in visibles %}{% set p = nom | trouver(lang, pages) %}<li><a href="{{ nom | lien(lang, pages) }}">{{ p.data.menu or p.data.titre }}</a></li>{% endfor %}</ul>
         </div>
         {% endif %}{% endfor %}
       </div>
@@ -113,9 +113,9 @@
     <div class="segments" role="group" aria-label="{{ t.langue | tr(lang) }}">
       {% for l in [["fr", "Français"], ["nl", "Nederlands"], ["en", "English"]] %}<a href="{{ cle | lien(l[0], pages) }}" lang="{{ l[0] }}"{% if l[0] == lang %} aria-current="true"{% endif %}>{{ l[1] }}</a>{% endfor %}
     </div>
-    {% for groupe in navigation %}
-    {% if groupe.pages.length > 1 %}<h2>{{ groupe.titre | tr(lang) }}</h2>{% endif %}
-    <ul class="liste{% if groupe.pages.length == 1 %} seule{% endif %}">{% for nom in groupe.pages %}{% set p = nom | trouver(lang, pages) %}<li><a href="{{ nom | lien(lang, pages) }}"{% if nom == cle %} aria-current="page"{% endif %}>{{ p.data.menu or p.data.titre }}</a></li>{% endfor %}</ul>
+    {% for groupe in navigation %}{% set visibles = groupe.pages | visibles(lang, pages) %}
+    {% if visibles.length > 1 %}<h2>{{ groupe.titre | tr(lang) }}</h2>{% endif %}
+    <ul class="liste{% if visibles.length == 1 %} seule{% endif %}">{% for nom in visibles %}{% set p = nom | trouver(lang, pages) %}<li><a href="{{ nom | lien(lang, pages) }}"{% if nom == cle %} aria-current="page"{% endif %}>{{ p.data.menu or p.data.titre }}</a></li>{% endfor %}</ul>
     {% endfor %}
   </dialog>
 

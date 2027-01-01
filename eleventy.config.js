@@ -8,12 +8,8 @@ import { load as lireYaml } from "js-yaml";
 import { imageSizeFromFile } from "image-size/fromFile";
 import { estTexte } from "./cloudflare/_worker.js/fichiers.js";
 import sharp from "sharp";
+import { creerFiltres, LOCALES, retirerLiens } from "./style/filtres.js";
 import { COMPTE_ESSAI, compteValable } from "./cloudflare/_worker.js/paiement.js";
-
-const LOCALES = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" };
-const jour = (d) => new Date(d);
-const format = (d, langue, options) =>
-  new Intl.DateTimeFormat(LOCALES[langue] || LOCALES.fr, { timeZone: "UTC", ...options }).format(jour(d));
 
 export default function (config) {
   config.addDataExtension("yml", (contenu) => lireYaml(contenu));
@@ -32,49 +28,14 @@ export default function (config) {
   // Pour administration.html : lire les réglages sans perdre leurs commentaires, et montrer un aperçu des textes.
   config.addPassthroughCopy({ "node_modules/yaml/browser": "style/yaml" });
   config.addPassthroughCopy({ "node_modules/markdown-it/dist/markdown-it.min.js": "style/markdown-it.min.js" });
+  config.addPassthroughCopy({ "node_modules/nunjucks/browser/nunjucks.min.js": "style/nunjucks.min.js" });
   // En .js : beaucoup de serveurs ne reconnaissent pas .mjs.
   config.addPassthroughCopy({ "node_modules/qrcode-generator/dist/qrcode.mjs": "style/qrcode.js" });
   config.addWatchTarget("style");
 
-  // « 21 & 22 août 2027 »
-  const weekend = (edition, langue, avecAnnee = true) => {
-    const debut = format(edition.samedi, langue, { day: "numeric" });
-    const fin = format(edition.dimanche, langue, {
-      day: "numeric", month: "long", ...(avecAnnee ? { year: "numeric" } : {}),
-    });
-    return `${debut} & ${fin}`;
-  };
-  config.addFilter("weekend", weekend);
-  config.addFilter("annee", (d) => jour(d).getUTCFullYear());
-  config.addFilter("jourDuMois", (d) => jour(d).getUTCDate());
-  config.addFilter("iso", (d) => jour(d).toISOString().slice(0, 10));
-  config.addFilter("mois", (d, langue) => format(d, langue, { month: "long" }));
-  config.addFilter("ordinal", (n, langue) => {
-    if (langue !== "en") return `${n}e`;
-    const fin = n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th";
-    return `${n}${fin}`;
-  });
-  config.addFilter("nombre", (n, langue) => new Intl.NumberFormat(LOCALES[langue]).format(n));
-
-  // Cases du calendrier du mois : lundi en premier, null pour les cases vides.
-  config.addFilter("calendrier", (d) => {
-    const date = jour(d);
-    const annee = date.getUTCFullYear();
-    const mois = date.getUTCMonth();
-    const vides = (new Date(Date.UTC(annee, mois, 1)).getUTCDay() + 6) % 7;
-    const total = new Date(Date.UTC(annee, mois + 1, 0)).getUTCDate();
-    return [...Array(vides).fill(null), ...Array.from({ length: total }, (_, i) => i + 1)];
-  });
-  config.addFilter("initialesJours", (langue) =>
-    Array.from({ length: 7 }, (_, i) => format(Date.UTC(2024, 0, 1 + i), langue, { weekday: "narrow" })));
-
-  // Choisit le texte dans la bonne langue, sinon le français.
-  config.addFilter("tr", (valeur, langue) =>
-    valeur && typeof valeur === "object" ? valeur[langue] ?? valeur.fr : valeur);
-
-  // Agenda : du plus proche au plus lointain, « samedi 1 mai 2027 », et les heures pour le fichier .ics.
-  config.addFilter("parDate", (liste) => [...(liste || [])].sort((a, b) => jour(a.date) - jour(b.date) || String(a.debut || "").localeCompare(String(b.debut || ""))));
-  config.addFilter("recentes", (liste, combien) => [...(liste || [])].sort((a, b) => jour(b.date) - jour(a.date)).slice(0, combien));
+  // Les dates, les langues et les prix : style/filtres.js, partagé avec administration.html.
+  const filtres = creerFiltres(), { ecrirePrix } = filtres;
+  for (const [nom, faire] of Object.entries(filtres)) config.addFilter(nom, faire);
   // Le type et le poids d'un fichier à télécharger : « PDF, 260 Ko ». Un fichier absent arrête la construction.
   config.addFilter("poids", (fichier, langue) => {
     const chemin = path.join("contenu", fichier.includes("/") ? fichier : `documents/${fichier}`);
@@ -83,40 +44,6 @@ export default function (config) {
     const nombre = (n, decimales) => new Intl.NumberFormat(LOCALES[langue], { maximumFractionDigits: decimales }).format(n);
     return `${path.extname(chemin).slice(1).toUpperCase()}, ${ko >= 1000 ? `${nombre(ko / 1000, 1)} M` : `${nombre(ko, 0)} ${langue === "fr" ? "K" : "k"}`}${octet}`;
   });
-  config.addFilter("jourLong", (d, langue) => format(d, langue, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
-  config.addFilter("heure", (h, langue) => langue === "fr" ? String(h).replace(/^0?(\d+):00$/, "$1 h").replace(/^0?(\d+):(\d\d)$/, "$1 h $2") : String(h));
-  config.addFilter("heureUtc", (d, h) => {
-    const vue = new Date(`${jour(d).toISOString().slice(0, 10)}T${h}:00Z`);
-    const aBruxelles = new Date(`${vue.toLocaleString("sv-SE", { timeZone: "Europe/Brussels" }).replace(" ", "T")}Z`);
-    return new Date(2 * vue - aBruxelles).toISOString().replace(/[-:]|\.\d+/g, "");
-  });
-  config.addFilter("texteIcs", (t) => String(t).replace(/[\\;,]/g, "\\$&").replace(/\s*\n\s*/g, " "));
-
-  // Remplace {dates}, {jours}, {annee}, {precedente}, {numero}, {vendredi}, {samedi} et {dimanche} par ceux de reglages/edition.yml.
-  // Avec une majuscule, {Vendredi} donne « Vendredi 20 août ».
-  const completer = (texte = "", edition, langue) => {
-    const debut = jour(edition.samedi);
-    const long = (d) => format(d, langue, { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
-    const valeurs = {
-      dates: weekend(edition, langue), jours: weekend(edition, langue, false),
-      annee: String(debut.getUTCFullYear()), precedente: String(debut.getUTCFullYear() - 1), numero: String(edition.numero),
-      vendredi: long(debut - 864e5), samedi: long(edition.samedi), dimanche: long(edition.dimanche),
-    };
-    return texte.replace(/\{(\p{L}+)\}/gu, (_, nom) => {
-      const valeur = valeurs[nom.toLowerCase()];
-      if (!valeur) throw new Error(`Mot inconnu entre accolades : {${nom}}. Mots possibles : ${Object.keys(valeurs).join(", ")}`);
-      return /^\p{Lu}/u.test(nom) ? valeur[0].toUpperCase() + valeur.slice(1) : valeur;
-    });
-  };
-  config.addFilter("completer", completer);
-
-  // Remplace {prix_un_jour}, {prix_deux_jours}, {prix_chapiteau_un_jour} et {prix_chapiteau_deux_jours} par les prix de reglages/site.yml.
-  const euros = (n, langue) => new Intl.NumberFormat(LOCALES[langue], { style: "currency", currency: "EUR", minimumFractionDigits: n % 1 ? 2 : 0 }).format(n);
-  const ecrirePrix = (texte = "", prix, langue) => texte.replace(/\{prix_(\w+)\}/g, (_, nom) => {
-    if (!prix[nom]) throw new Error(`Prix inconnu entre accolades : {prix_${nom}}. Prix possibles : ${Object.keys(prix).map((n) => `{prix_${n}}`).join(", ")}`);
-    return euros(prix[nom], langue);
-  });
-  config.addFilter("ecrirePrix", ecrirePrix);
   config.addPreprocessor("prix", "md", ({ site, lang }, texte) => ecrirePrix(texte, site.prix, lang));
 
   // Remplace {adresse_general} et {adresse_reservation} par celles de reglages/site.yml, avant la mise en page du texte.
@@ -131,18 +58,6 @@ export default function (config) {
     if (compte === COMPTE_ESSAI) return true;
     if (!compteValable(String(compte))) throw new Error(`Le compte « ${compte} » de reglages/paiement.yml n'est pas un IBAN correct. Recopiez-le depuis un relevé bancaire.`);
     return false;
-  });
-
-  // Ce qu'il faut à style/site.js pour rédiger l'e-mail d'un formulaire.
-  config.addFilter("modeleMail", (f, langue, edition, textes) => {
-    const dire = (v) => (v && typeof v === "object" ? v[langue] ?? v.fr : v);
-    const champs = f.champs.filter((c) => c.nom && c.type !== "case");
-    return {
-      etiquette: `${f.etiquette} ${jour(edition.samedi).getUTCFullYear()}`,
-      objet: f.objet, langue: langue === "fr" ? "" : ` (${langue.toUpperCase()})`, deuxPoints: langue === "fr" ? " :" : ":",
-      bonjour: dire(textes.mail_bonjour), debut: completer(dire(f.debut), edition, langue), fin: dire(textes.mail_fin),
-      champs: champs.map((c) => ({ nom: c.nom, titre: completer(dire(c.dans_mail || c.titre), edition, langue), long: c.type === "textarea" })),
-    };
   });
 
   // Newsletters : les messageries ne lisent que les styles écrits dans chaque balise et les adresses complètes.
@@ -165,26 +80,6 @@ export default function (config) {
       .replace(/<(h2|p|ul|ol|li|strong|a)(?=[ >])(?![^>]*style=)/g, (_, balise) => `<${balise} style="${styles[balise]}"`)
       .replace(/(href|src)="(?!https?:|mailto:|tel:|#)([^"]+)"/g, `$1="${base}$2"`);
   });
-
-  config.addFilter("texteBrut", (html = "") =>
-    html.replace(/<(script|style)[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim());
-  // Texte simple : une ligne vide sépare deux paragraphes, [texte](page.html) fait un lien.
-  config.addFilter("paragraphes", (texte = "") =>
-    texte.trim().split(/\n\s*\n/).map((p) => `<p>${p.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')}</p>`).join(""));
-  config.addFilter("json", (v) => JSON.stringify(v).replace(/</g, "\\u003c"));
-
-  // Lien vers une page à partir de sa clé : {{ "camping" | lien(lang, collections.pages) }}
-  const trouver = (pages, langue, cle) => {
-    const page = pages.find((p) => p.data.lang === langue && p.data.cle === cle);
-    if (!page) throw new Error(`Page introuvable : clé « ${cle} » en « ${langue} »`);
-    return page;
-  };
-  config.addFilter("trouver", (cle, langue, pages) => trouver(pages, langue, cle));
-  config.addFilter("lien", (cle, langue, pages) => trouver(pages, langue, cle).url.slice(1) || "index.html");
-
-  // Place un point [latitude, longitude] sur le plan du village.
-  config.addFilter("surPlan", ([latitude, longitude], o) =>
-    [Math.round((longitude - o.longitude) * o.mx), Math.round((o.latitude - latitude) * o.my)]);
 
   // Le nom du fichier donne l'adresse : contenu/fr/camping.md devient camping.html.
   config.addGlobalData("eleventyComputed", {
@@ -243,6 +138,17 @@ export default function (config) {
     return html;
   });
 
+  // Les pages cachées (« cachee: true ») : plus aucun lien n'y mène.
+  let cachees = [];
+  config.addCollection("cachees", (api) => {
+    const liste = api.getAll().filter((p) => p.data.lang && p.data.cachee);
+    cachees = liste.map((p) => `${path.basename(p.inputPath, path.extname(p.inputPath))}.html`);
+    return liste;
+  });
+  config.addTransform("cachees", function (html) {
+    return this.page.outputPath?.endsWith(".html") ? retirerLiens(html, cachees) : html;
+  });
+
   // Typographie : apostrophes courbes et espaces insécables, dans le texte seulement.
   config.addTransform("typographie", function (html) {
     if (!this.page.outputPath?.endsWith(".html")) return html;
@@ -272,11 +178,19 @@ export default function (config) {
         fichiers[chemin] = { sha: createHash("sha1").update(`blob ${octets.length}\0`).update(octets).digest("hex"), texte: octets.toString("utf8") };
       }
     }
+    // Pour montrer les pages avant de les publier, l'éditeur a besoin des modèles et des réglages qu'il ne change pas.
+    const modeles = {}, donnees = {};
+    for (const nom of fs.readdirSync("modeles", { recursive: true })) {
+      if (nom.endsWith(".njk") && nom !== "newsletter.njk") modeles[nom.replaceAll(path.sep, "/")] = fs.readFileSync(path.join("modeles", nom), "utf8");
+    }
+    for (const nom of fs.readdirSync("reglages")) {
+      if (nom.endsWith(".yml") && !estTexte(`reglages/${nom}`)) donnees[nom.slice(0, -4)] = lireYaml(fs.readFileSync(`reglages/${nom}`, "utf8"));
+    }
     for (const nom of fs.readdirSync("contenu/images", { recursive: true })) {
       if (/\.(jpe?g|png|svg|webp)$/i.test(nom)) images.push(nom.replaceAll(path.sep, "/"));
     }
     fs.writeFileSync(path.join(dir.output, "version.json"), JSON.stringify(version));
-    fs.writeFileSync(path.join(dir.output, "administration.json"), JSON.stringify({ ...version, fichiers, images: images.sort(), documents: fs.readdirSync("contenu/documents") }));
+    fs.writeFileSync(path.join(dir.output, "administration.json"), JSON.stringify({ ...version, fichiers, modeles, donnees, images: images.sort(), documents: fs.readdirSync("contenu/documents") }));
   });
 
   // Après la construction : un lien vers une page ou un document absent arrête tout, avec un message clair.
