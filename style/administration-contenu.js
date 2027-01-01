@@ -39,7 +39,7 @@ class Fichier {
     return isCollection(v) || isScalar(v) ? v.toJS(this.doc) : v;
   }
   /** La même valeur, telle qu'elle était à la dernière publication. */
-  lireDepart(...cle) { return parseDocument(this.depart).getIn(cle)?.toJS(this.doc); }
+  lireDepart(...cle) { return new Fichier(this.chemin, { texte: this.depart }).lire(...cle); }
   /** Une valeur vide retire la ligne, sauf avec « garder ». */
   ecrire(cle, valeur, garder = false) {
     const avant = this.doc.getIn(cle);

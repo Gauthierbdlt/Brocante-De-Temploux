@@ -1,7 +1,7 @@
 // Montre une page du site telle qu'elle sera, avec les modifications pas encore publiées.
 // Les vrais modèles (dossier modeles) tournent ici, dans le navigateur. Chaque texte venu d'un fichier est entouré de signes
 // invisibles qui disent d'où il vient : l'éditeur (administration-page.js) sait ainsi quoi changer quand on clique dessus.
-import { creerFiltres, retirerLiens } from "./filtres.js";
+import { creerFiltres, redimensionner, retirerLiens } from "./filtres.js";
 import { estImage } from "./administration-contenu.js";
 
 // Signes réservés : début, séparation et fin d'un texte ; début, séparation et fin d'un mot entre accolades.
@@ -68,7 +68,7 @@ export function creerRendu({ sources, contenu, pages }) {
     const ici = liste.find((p) => p.data.chemin === page.chemin), f = contenu.fichier(page.chemin);
     const brut = env.render(ici.data.layout ?? "page.njk", { ...reglages, ...ici.data, page: { url: ici.url, inputPath: ici.inputPath }, collections: { pages: liste }, content: f.corps.trim() ? corps(f) : "", apercu_editeur: true });
     const cachees = liste.filter((p) => p.data.cachee && p !== ici).map((p) => p.url.slice(1));
-    const doc = new DOMParser().parseFromString(retirerLiens(brut, cachees), "text/html");
+    const doc = new DOMParser().parseFromString(redimensionner(retirerLiens(brut, cachees), f.lire("tailles")), "text/html");
     for (const s of doc.querySelectorAll("script, dialog")) s.remove();
     reperer(doc);
     return { classe: doc.body.className, langue: page.lang, corps: doc.body, cibles };
@@ -77,6 +77,7 @@ export function creerRendu({ sources, contenu, pages }) {
   /** Transforme les signes invisibles en attributs : data-texte, data-image, data-mot. */
   function reperer(doc) {
     for (const e of doc.body.querySelectorAll("*")) {
+      delete e.dataset?.texte; // un vrai attribut du site, sans usage ici
       for (const { name, value } of [...e.attributes]) {
         if (!/[\uE000-\uE005]/.test(value)) continue;
         const numero = /\uE000(\d+)/.exec(value)?.[1];
