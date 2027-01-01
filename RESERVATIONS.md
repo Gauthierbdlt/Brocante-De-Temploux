@@ -85,6 +85,12 @@ Ouvrez un des deux profils, puis « Comparer et réunir » ou « Réunir avec un
 
 L'état se calcule d'après les réservations, pour chaque jour : une place peut être donnée le samedi à une personne et le dimanche à une autre.
 
+### Donner une adresse aux places
+
+« Plan des places », puis « Adresses sur la carte ». Pour chaque zone : cliquez du côté pair de la rue, puis pointez les places demandées, une toutes les 50. Chaque point s'enregistre, vous pouvez continuer un autre jour. Les places entre deux points se placent avec leur colonne LONGUEUR : s'il reste de l'espace (garages, passages), il est réparti entre elles. Si une place est mal placée, écrivez son numéro, cliquez sur « Pointer » et montrez-la.
+
+L'adresse est celle de la maison la plus proche dans la rue. Plus loin que 70 mètres, seulement la rue. « Écrire dans Baserow » remplit ADRESSE et LIEN_GOOGLE_MAPS, qui donne le point exact. Une adresse déjà écrite ne change que si vous cochez « Remplacer ».
+
 ### Changer le texte des e-mails
 
 Dans `comite.html`, page **E-mails** : le titre, la photo, l'objet et le texte de chaque e-mail, en trois langues, avec le résultat à côté. « M'envoyer un essai » l'envoie à votre adresse avec une personne inventée. Un changement enregistré sert dès le prochain envoi, sans toucher aux workflows.
@@ -163,6 +169,7 @@ Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `clou
 | `cloudflare/_worker.js/reservations.js` | relie l'application, Baserow et les réglages | oui |
 | `contenu/reglages-serveur.njk` | donne au programme les réglages de `reglages/*.yml` | non |
 | `style/comite*.js`, `contenu/comite.njk` | la page du comité, un fichier par partie. `comite-suivi` : le tableau ; `comite-tiroir` et `comite-fiche` : le panneau de droite ; `comite-statut` : les statuts et leurs couleurs ; `comite-commande` : la recherche et le clavier. `comite-colonnes` : le suivi en colonnes ; `comite-glisser` : le glisser-déposer, qui ouvre toujours une confirmation et n'enregistre rien seul. Seul `reservations-serveur.js` parle au serveur | non |
+| `style/places-carte.js` | calcule où est chaque place et son adresse | non |
 | `style/exemples.js` | la page d'essai, avec des personnes inventées | non |
 | `style/reservations-serveur.js` | le seul fichier du site qui appelle le programme | non |
 
@@ -181,6 +188,8 @@ Réglages, dans les secrets de l'hébergeur : `BASEROW_JETON` (obligatoire), `BA
 | `GET /acces` | `{ "prete": true }` quand il ne manque rien dans Baserow |
 | `GET /compte` | où payer : `{ "ouvert", "compte", "beneficiaire" }`, pour `payer.html` |
 | `GET /reglages` | comité : `{ "paiement", "tarifs", "regles" }`. `PATCH /reglages/compte`, `/tarifs` (avec `mot_de_passe`) ou `/regles` les change |
+| `PATCH /reglages/carte` | une zone pointée sur la carte : `zone`, `pair`, `reperes` (mètres sur le plan) |
+| `POST /emplacements/adresses` | `places` : `id`, `adresse`, `carte`, et `avant`, l'adresse vue à l'écran : une place changée entre-temps n'est pas touchée |
 | `POST /connexion` | `email`, `mot_de_passe` → `{ "jeton" }` |
 | `POST /demandes` | le formulaire, avec `reference` et `engagement` → `{ "numero", "confirmation" }` |
 | `POST /benevoles` | le formulaire des bénévoles |

@@ -46,6 +46,8 @@ export function ouvrirServeur(adresse) {
     changerModele: (genre, valeurs) => appeler("PATCH", `/modeles/${genre}`, valeurs),
     essayerModele: (genre, valeurs) => appeler("POST", `/modeles/${genre}/essai`, valeurs),
     deposerPhoto: async (photo) => (await appeler("POST", "/photos", photo)).adresse,
+    /** « places » : { id, adresse, carte, avant }, 400 au plus. */
+    ecrireAdresses: (places) => appeler("POST", "/emplacements/adresses", { places }),
     /** À relancer tant que « fini » vaut faux : l'hébergeur limite le nombre d'actions par appel. */
     installer: (email, motDePasse, { envois, arreter, annuler, apercu } = {}) => appeler("POST", "/installation", { email, mot_de_passe: motDePasse, envois, arreter, annuler, apercu }),
   };

@@ -1,6 +1,7 @@
 // Page comite.html : la connexion, le menu et les données. Chaque partie de la page a son fichier :
-// comite-suivi (le tableau), comite-colonnes (les colonnes), comite-glisser, comite-tiroir et comite-fiche (le panneau de droite), comite-demandes, comite-reservations, comite-places (le plan), comite-place (une place), comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles, comite-regles, comite-commande (la recherche et le clavier).
+// comite-suivi (le tableau), comite-colonnes (les colonnes), comite-glisser, comite-tiroir et comite-fiche (le panneau de droite), comite-demandes, comite-reservations, comite-places (le plan), comite-adresses (la carte qui donne une adresse aux places), comite-place (une place), comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles, comite-regles, comite-commande (la recherche et le clavier).
 // Les règles (états, priorités, prix, doublons) sont dans regles.js, le même fichier que sur le serveur.
+import { ouvrirAdresses } from "./comite-adresses.js";
 import { ouvrirBenevoles } from "./comite-benevoles.js";
 import { ouvrirBrocanteurs } from "./comite-brocanteurs.js";
 import { CTRL_K, ouvrirCommande } from "./comite-commande.js";
@@ -42,7 +43,7 @@ function noter({ maj = {}, efface = {} }) {
   for (const [nom, ids] of Object.entries(efface)) donnees[nom] = donnees[nom].filter((l) => !ids.includes(l.id));
 }
 /** Le compte, les prix, les règles et les profils vérifiés, tels qu'ils sont dans Baserow. */
-function noterReglages({ paiement, tarifs, regles, differents }) { Object.assign(reglages.paiement, paiement); Object.assign(c, { tarifs, regles, differents }); }
+function noterReglages({ paiement, tarifs, regles, differents, carte }) { Object.assign(reglages.paiement, paiement); Object.assign(c, { tarifs, regles, differents, carte }); }
 async function charger() {
   const [actuels, ...listes] = await Promise.all([serveur.reglages(), ...TABLEAUX.map((t) => serveur.liste(t))]);
   noterReglages(actuels);
@@ -148,7 +149,7 @@ function afficher() {
   const [fond, idFond] = fiche ? retour.split("/") : [retour.split("/")[0], id];
   vue = fond;
   for (const p of $$("[data-page]")) p.hidden = p.dataset.page !== vue;
-  for (const a of $$("[data-vue]")) if (a.dataset.vue === vue) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  for (const a of $$("[data-vue]")) if (a.dataset.vue === (vue === "adresses" ? "emplacements" : vue)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   const annees = [...new Set([courante, ...donnees.reservations.map((r) => r.edition), ...donnees.demandes.map((d) => d.edition)])].filter(Boolean).sort((a, b) => b - a);
   $("[data-edition]").replaceChildren(...annees.map((n) => new Option(`Édition ${n}`, n, false, n === edition)));
   vues[vue].afficher(idFond ? Number(idFond) : null);
@@ -303,6 +304,7 @@ vues = {
     exports: { demandes: (...q) => demandes.exporter(...q), reservations: (...q) => reservations.exporter(...q), communication: (r) => r ? `${communication(r)} ${communication(r).replace(/\D/g, "")}` : "" },
   }),
   emplacements: ouvrirPlaces(c, page("emplacements")),
+  adresses: ouvrirAdresses(c, page("adresses")),
   brocanteurs: ouvrirBrocanteurs(c, page("brocanteurs")),
   paiements: ouvrirPaiements(c, page("paiements")),
   emails: ouvrirEmails(c, page("emails")),

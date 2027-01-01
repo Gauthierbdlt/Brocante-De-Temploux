@@ -176,7 +176,19 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
   }
   async function lireReglages() {
     const ecrits = await reglagesDuComite(), [{ compte, beneficiaire, provisoire, essai }, tarifs] = await Promise.all([paiementActuel(ecrits), base.tarifs()]);
-    return { paiement: { compte, beneficiaire, provisoire: Boolean(provisoire), essai }, tarifs, regles: ecrits.regles ?? "", differents: lirePaires(ecrits.differents) };
+    return { paiement: { compte, beneficiaire, provisoire: Boolean(provisoire), essai }, tarifs, regles: ecrits.regles ?? "", differents: lirePaires(ecrits.differents), carte: lireCarte(ecrits.carte) };
+  }
+  /** Ce que le comité a pointé sur la carte : { A: { pair: [x, y], reperes: { A001: [x, y] } } }, en mètres sur le plan. */
+  const lireCarte = (t) => { try { return JSON.parse(t || "{}"); } catch { return {}; } };
+  /** Une zone à la fois : deux personnes peuvent travailler sur deux zones. */
+  async function noterCarte(corps) {
+    const zone = parmi("emplacements", "circuit")(corps.zone, "zone"), point = (p) => Array.isArray(p) && p.length === 2 ? p.map((n) => Math.round(nombre(-5000, 5000)(n, "point") * 10) / 10) : refuser("point");
+    const reperes = Object.entries(corps.reperes ?? {});
+    if (reperes.length > 400) refuser("reperes");
+    const carte = lireCarte((await reglagesDuComite()).carte);
+    carte[zone] = { pair: corps.pair ? point(corps.pair) : null, reperes: Object.fromEntries(reperes.map(([n, p]) => [texte(20, true)(n, "place"), point(p)])) };
+    await ecrireReglage("carte", JSON.stringify(carte));
+    return await lireReglages();
   }
   const lirePaires = (t = "") => t.match(/\d+-\d+/g) ?? [];
   /** Deux profils qui se ressemblent sont deux personnes : la paire quitte les doublons possibles, pour tout le comité. « differents: false » l'y remet. */
@@ -195,10 +207,11 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
   }
   /** Un mot de passe refusé ne ferme pas la page : la session, elle, est bonne. */
   const avecMotDePasse = async (action) => { try { return await action(); } catch (e) { if (e.code === 401) throw new Refus(403, "Baserow n'a pas reconnu votre mot de passe"); throw e; } };
-  /** « quoi » : regles, compte, tarifs ou differents. Le compte et les prix demandent le mot de passe de la personne connectée. */
+  /** « quoi » : regles, compte, tarifs, differents ou carte. Le compte et les prix demandent le mot de passe de la personne connectée. */
   async function changerReglages(req, quoi, qui) {
     const corps = await lireCorps(req);
     if (quoi === "differents") return await noterDifferents(corps, qui);
+    if (quoi === "carte") return await noterCarte(corps);
     if (quoi === "regles") {
       await ecrireReglage("regles", texte(20000, true)(corps.regles, "règles"));
       await noter("Règles du comité changées", qui);
@@ -509,6 +522,16 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
     }
     return { maj };
   }
+  /** Les adresses calculées sur la carte. « avant » est l'adresse que la personne a vue : une place changée entre-temps n'est pas touchée. */
+  async function ecrireAdresses(corps, qui) {
+    const recues = Array.isArray(corps.places) ? corps.places : [];
+    if (!recues.length || recues.length > 400) refuser("places");
+    const actuelles = new Map((await base.lister("emplacements")).map((p) => [p.id, p])), regles = TABLEAUX_COMITE.emplacements;
+    const bonnes = recues.map((l) => ({ id: id(l.id), adresse: regles.adresse(l.adresse, "adresse"), carte: regles.carte(l.carte, "carte"), avant: String(l.avant ?? "") })).filter((l) => (actuelles.get(l.id)?.adresse ?? null) === l.avant);
+    const faites = bonnes.length ? await base.enregistrer("emplacements", bonnes.map(({ avant, ...l }) => l)) : [];
+    if (faites.length) await noter(`Adresse écrite pour ${faites.length} place(s), de ${faites[0].numero} à ${faites.at(-1).numero}, d'après la carte`, qui);
+    return { maj: { emplacements: faites } };
+  }
   async function supprimer(nom, ligne, qui) {
     const maj = {};
     if (nom === "reservations" && ligne.montant_paye > 0) throw new Refus(409, "Cette réservation contient un paiement. Annulez-la plutôt");
@@ -633,7 +656,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
       return repondre(await agir(await lireCorps(req), trouvee(await base.lire("releves", Number(numero)), "releves"), qui));
     }
     if (appel === "GET reglages" && !numero) return repondre(await lireReglages());
-    if (appel === "PATCH reglages" && ["regles", "compte", "tarifs", "differents"].includes(numero) && !action) return repondre(await changerReglages(req, numero, qui));
+    if (appel === "PATCH reglages" && ["regles", "compte", "tarifs", "differents", "carte"].includes(numero) && !action) return repondre(await changerReglages(req, numero, qui));
     if (appel === "GET historique" && numero) {
       const references = decodeURIComponent(numero).split("|");
       return repondre((await base.lister("historique")).filter((h) => references.includes(h.numero)).reverse());
@@ -648,6 +671,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
       if (req.method === "PATCH" && !action) return repondre(await changerModele(numero, await lireCorps(req), qui));
       if (req.method === "POST" && action === "essai") return repondre(await essayer(numero, await lireCorps(req), qui));
     }
+    if (appel === "POST emplacements" && numero === "adresses") return repondre(await ecrireAdresses(await lireCorps(req), qui));
     if (!Object.hasOwn(TABLEAUX_COMITE, quoi)) throw new Refus(404, "Adresse inconnue");
     if (!numero && req.method === "POST") return repondre(await creer(quoi, await lireCorps(req), qui), 201);
     if (!/^\d{1,12}$/.test(numero ?? "")) throw new Refus(404, "Adresse inconnue");
