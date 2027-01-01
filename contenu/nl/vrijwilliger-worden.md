@@ -8,6 +8,5 @@ image: village/dscf0093.jpg
 image_texte: Vrijwilligers in blauwe t-shirts van Brocante Temploux aan het werk in de tent
 blocs: [formulaire]
 formulaire: benevole
-cachee: true
 ---
 Uw tijd komt ten goede aan het dorp en aan verenigingen die het nodig hebben: [bekijk waar de opbrengst naartoe gaat](wat-ons-drijft.html). Laat uw gegevens achter, de organisatie neemt contact op.

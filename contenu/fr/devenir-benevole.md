@@ -8,6 +8,5 @@ image: village/dscf0093.jpg
 image_texte: Des bénévoles en t-shirt bleu Brocante Temploux, au travail sous le chapiteau
 blocs: [formulaire]
 formulaire: benevole
-cachee: true
 ---
 Votre temps profite au village et à des associations qui en ont besoin : [voyez où va le bénéfice](ce-qui-nous-motive.html). Laissez-nous vos coordonnées, l'organisation vous recontacte au plus vite !
