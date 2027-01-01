@@ -135,4 +135,5 @@ photos_objets: { fr: Objets, en: Objects, nl: Voorwerpen }
 photos_ciel: { fr: Vu du ciel, en: From the air, nl: Vanuit de lucht }
 photos_archives: { fr: Archives, en: Archive, nl: Archief }
 liens_utiles: { fr: Informations légales, en: Legal information, nl: Wettelijke informatie }
+cachee: { fr: "Cette page n'est pas disponible pour l'instant", en: "This page is not available for now", nl: "Deze pagina is voorlopig niet beschikbaar" }
 annonce: { fr: Annonce, en: Announcement, nl: Mededeling }

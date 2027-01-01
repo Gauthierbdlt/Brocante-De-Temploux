@@ -20,6 +20,8 @@
 
 <div class="cadre">{% include "blocs/chiffres.njk" %}</div>
 
+{% if content and (content | trim) %}<section class="cadre"><div class="texte">{{ content | safe }}</div></section>{% endif %}
+
 <section class="cadre choix">
   <h2>{{ choix_titre }}</h2>
   <ul>

@@ -4,5 +4,5 @@ eleventyExcludeFromCollections: true
 ---
 <?xml version="1.0" encoding="utf-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-{% for p in collections.pages %}{% if not p.data.hors_recherche %}<url><loc>{{ site.adresse_web }}{{ p.data.cle | lien(p.data.lang, collections.pages) }}</loc></url>
+{% for p in collections.pages %}{% if not p.data.hors_recherche and not p.data.cachee %}<url><loc>{{ site.adresse_web }}{{ p.data.cle | lien(p.data.lang, collections.pages) }}</loc></url>
 {% endif %}{% endfor %}</urlset>

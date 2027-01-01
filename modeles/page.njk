@@ -1,5 +1,11 @@
 {% extends "base.njk" %}
 {% block contenu %}
+{% if cachee and not apercu_editeur %}<article class="cadre">
+  <header class="titre-page">
+    <h1>{{ textes.cachee | tr(lang) }}</h1>
+    <p class="boutons"><a class="bouton" href="{{ 'index' | lien(lang, collections.pages) }}">{{ textes.accueil | tr(lang) }}</a></p>
+  </header>
+</article>{% else %}
 <article class="cadre">
   <header class="titre-page">
     <h1>{{ titre }}</h1>
@@ -10,7 +16,7 @@
   {% if programme and not edition.programme_confirme %}<p class="avis">{{ textes.programme_passe | tr(lang) }} {{ edition.programme_affiche }}{% if lang == "fr" %}.{% endif %} {{ textes.programme_attente | tr(lang) }}</p>{% endif %}
   {% if cle == "programme" %}{% include "blocs/agenda.njk" %}{% endif %}
   {% for bloc in blocs_avant %}{% include "blocs/" + bloc + ".njk" %}{% endfor %}
-  {% if content | texteBrut %}<div class="texte">{{ content | safe }}</div>{% endif %}
+  {% if content and (content | trim) %}<div class="texte">{{ content | safe }}</div>{% endif %}
   {% for bloc in blocs %}{% include "blocs/" + bloc + ".njk" %}{% endfor %}
 </article>
-{% endblock %}
+{% endif %}{% endblock %}

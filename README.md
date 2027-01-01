@@ -1,6 +1,6 @@
 # Site de la Brocante de Temploux
 
-**Le plus simple : la page `administration.html`.** Elle change les dates, évènements, textes, images, affiches et le plan avec des champs et des boutons. Voir [ADMINISTRATION.md](ADMINISTRATION.md).
+**Le plus simple : la page `administration.html`.** On voit le site comme un visiteur, et on clique sur un texte ou une photo pour le changer. Voir [ADMINISTRATION.md](ADMINISTRATION.md).
 
 Le site se modifie aussi en changeant des fichiers texte, comme expliqué ci-dessous. Pas besoin de savoir programmer.
 
