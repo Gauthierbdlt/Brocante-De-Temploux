@@ -1,0 +1,43 @@
+/* comite.html#adresses : pointer des places sur la carte pour leur donner une adresse. */
+.carte-places { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; margin-top: 16px; align-items: start; }
+.carte-panneau { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.carte-consigne { position: sticky; top: 0; z-index: 2; margin-top: 16px; padding: 12px 16px; border-left: 3px solid var(--rouge); background: var(--doux); color: var(--encre); font-weight: 600; }
+.carte-points { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.carte-points button:not(.lien-efface) { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 6px 12px; border: 1px solid var(--bord); border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; font-weight: 600; cursor: pointer; }
+.carte-points small { color: var(--texte); font-weight: 400; }
+.carte-points .posee small { color: #1f7a4a; font-weight: 600; }
+.carte-points button[aria-pressed=true] { border-color: var(--encre); background: var(--encre); color: #fff; }
+.carte-points button[aria-pressed=true] small { color: #fff; }
+.carte-ajouter { display: flex; gap: 8px; }
+.carte-ajouter[hidden] { display: none; }
+.carte-ajouter input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--bord); border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; }
+.carte-soucis { display: grid; gap: 8px; padding: 0; list-style: none; }
+.carte-soucis li { padding: 10px 14px; background: #fff1c9; color: #4d3a08; }
+.carte-soucis:empty { display: none; }
+
+.carte-cadre .admin-carte { position: relative; border-radius: var(--rond); background: #eaf3df; overflow: hidden; }
+.carte-cadre svg { display: block; width: 100%; height: auto; max-height: 74vh; cursor: grab; touch-action: none; user-select: none; }
+.carte-cadre svg.pose { cursor: crosshair; }
+.carte-cadre .plan-outils .rond { font-size: 1.4rem; line-height: 1; }
+.carte-cadre svg:focus-visible { outline-offset: -3px; }
+.carte-cadre .noms text { font-size: calc(var(--m) * 17); }
+.carte-cadre .trace { stroke-width: 5; opacity: .55; pointer-events: none; }
+.carte-cadre .maison { fill: #55604a; font: 600 clamp(1.6px, calc(var(--m) * 9), 7px) Texte, sans-serif; text-anchor: middle; pointer-events: none; }
+.carte-cadre .place rect { stroke: #fff; stroke-width: .3; }
+.carte-cadre .impair rect { fill: #a51f15; }
+.carte-cadre .pair rect { fill: #1d5fb8; }
+.carte-cadre .place text { fill: #fff; font: 700 1.7px Texte, sans-serif; text-anchor: middle; }
+.carte-cadre .pointe { pointer-events: none; }
+.carte-cadre .pointe circle { r: calc(var(--m) * 6); fill: #fff; stroke: var(--encre); stroke-width: calc(var(--m) * 3); }
+.carte-cadre .pointe.choisie circle { fill: var(--encre); }
+.carte-cadre .pointe text { fill: var(--encre); stroke: #fff; stroke-width: calc(var(--m) * 4); paint-order: stroke; font: 750 calc(var(--m) * 14) Texte, sans-serif; text-anchor: middle; }
+
+.carte-resultat { display: grid; gap: 12px; margin-top: 28px; }
+.carte-resultat .gardee td:nth-child(3) { text-decoration: line-through; opacity: .7; }
+
+@media (max-width: 899px) {
+  .carte-places { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .carte-cadre { order: -1; }
+}
+/* Sous la carte : sur un téléphone, ces boutons cacheraient le bout de la rue. */
+.carte-cadre .plan-outils { position: static; display: flex; flex-direction: row; justify-content: flex-end; gap: 8px; padding: 8px; background: var(--fond); }

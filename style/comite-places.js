@@ -16,7 +16,7 @@ export function ouvrirPlaces(c, page) {
   const choixJour = el("div"), rues = el("div", { className: "comite-rues" }), aPlacer = el("div", { className: "comite-aplacer" }), rien = el("p", { className: "vide" });
   const suite = bouton("Voir les rues suivantes", () => { visibles = montrees + PAR_PAGE; c.afficher(); }, "clair");
   page.append(
-    el("div", { className: "comite-barre" }, el("h2", {}, "Plan des places"), el("p", { className: "boutons" }, bouton("Ajouter", () => modifierPlace(c, null, circuit || "A"), "clair"), bouton("Exporter vers Excel", (b) => exporter(b), "clair"), bouton("Imprimer", () => { visibles = Infinity; c.afficher(); print(); }, "clair"))),
+    el("div", { className: "comite-barre" }, el("h2", {}, "Plan des places"), el("p", { className: "boutons" }, bouton("Ajouter", () => modifierPlace(c, null, circuit || "A"), "clair"), bouton("Adresses sur la carte", () => c.aller("adresses"), "clair"), bouton("Exporter vers Excel", (b) => exporter(b), "clair"), bouton("Imprimer", () => { visibles = Infinity; c.afficher(); print(); }, "clair"))),
     el("p", { className: "comite-intro" }, "Choisissez une rue, puis cliquez sur une place : sa fiche dit qui l'occupe, ou permet de la donner à quelqu'un."),
     choixJour, capacites, el("div", { className: "comite-choix" }, el("label", { className: "comite-cherche" }, cherche)), compteurs,
     el("details", { className: "comite-plus" }, el("summary", {}, "Voir le plan du village"), $("[data-plan]").content.cloneNode(true)),

@@ -166,6 +166,7 @@ npm run build    # site complet dans dist/
 - Les demandes de stand et les inscriptions de bénévoles vont dans le Baserow du comité, voir [RESERVATIONS.md](RESERVATIONS.md). Les autres formulaires préparent un e-mail dans la messagerie du visiteur. Tout se passe dans `style/site.js`, partie « Formulaires ».
 - La demande de paiement en PDF se fait dans le navigateur avec [pdf-lib](https://pdf-lib.js.org/) (licence MIT).
 - Le plan est un dessin SVG construit à partir de `reglages/plan_fond.json` (rues et bâtiments OpenStreetMap, licence ODbL : gardez la mention sous le plan). Le tracé des zones y est, en mètres.
+- Les numéros de maison (`reglages/maisons.json`) viennent de la liste officielle BeST Address, publiée par le SPF BOSA sur opendata.bosa.be : gardez la mention sous la carte des adresses. Ils sont en mètres, comme le plan, et ne contiennent aucun nom.
 - Polices Bricolage Grotesque et Figtree (licence OFL), hébergées avec le site. Aucun cookie, aucun traceur.
 
 Les points à faire confirmer par le comité sont dans [A-VERIFIER.md](A-VERIFIER.md).

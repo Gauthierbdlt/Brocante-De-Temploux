@@ -31,6 +31,8 @@ export default function (config) {
   config.addPassthroughCopy({ "node_modules/nunjucks/browser/nunjucks.min.js": "style/nunjucks.min.js" });
   // En .js : beaucoup de serveurs ne reconnaissent pas .mjs.
   config.addPassthroughCopy({ "node_modules/qrcode-generator/dist/qrcode.mjs": "style/qrcode.js" });
+  // Le plan et les numéros de maison, pour donner une adresse aux places.
+  for (const nom of ["plan_fond", "maisons"]) config.addPassthroughCopy({ [`reglages/${nom}.json`]: `style/${nom}.json` });
   config.addWatchTarget("style");
 
   // Les dates, les langues et les prix : style/filtres.js, partagé avec administration.html.

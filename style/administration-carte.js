@@ -24,8 +24,9 @@ export function mesurer(points) {
 /**
  * surChoix(id), surDepot(id, [x, y]) quand un repère est déplacé, surClic([x, y]) sur le fond.
  * dessiner({ traces: [{ id, d, couleur }], reperes: [{ id, x, y, genre, signe, lettre, couleur, nom }], choisi, ligne: [[x, y]] })
+ * « calque » : des éléments SVG déjà prêts, au-dessus du plan. « zoomMax » : combien de fois on peut agrandir.
  */
-export function ouvrirCarte({ fond, surChoix, surDepot, surClic }) {
+export function ouvrirCarte({ fond, surChoix, surDepot, surClic, zoomMax = 10 }) {
   const [x0, y0, l0, h0] = fond.cadre;
   let vue = [...fond.cadre], etat = { traces: [], reperes: [] };
   const mobile = svg("g");
@@ -44,16 +45,17 @@ export function ouvrirCarte({ fond, surChoix, surDepot, surClic }) {
     etat = { ...etat, ...nouveau };
     mobile.replaceChildren(
       ...etat.traces.map((t) => svg("path", { class: `trace teinte-${t.couleur}${etat.choisi === t.id ? " choisi" : ""}`, d: t.d, "data-id": t.id })), noms,
-      ...etat.reperes.map(repere));
+      ...etat.reperes.map(repere), ...(etat.calque ?? []));
     if (etat.ligne) mobile.append(svg("path", { class: "ligne", d: enTrace(etat.ligne) }), ...etat.ligne.map(([x, y]) => svg("circle", { class: "coin", cx: x, cy: y, r: 11 })));
     dessin.classList.toggle("pose", Boolean(etat.ligne || etat.pose));
   }
 
   // ---------- Zoom et déplacement ----------
-  const cadrer = () => dessin.setAttribute("viewBox", vue.join(" "));
+  // « --m » : les mètres d'un pixel, pour qu'un texte garde la même taille à l'écran.
+  const cadrer = () => { dessin.setAttribute("viewBox", vue.join(" ")); dessin.style.setProperty("--m", `${vue[2] / (dessin.clientWidth || 800)}px`); };
   const point = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(dessin.getScreenCTM().inverse()); return [p.x, p.y]; };
   function zoomer(facteur, [cx, cy] = [vue[0] + vue[2] / 2, vue[1] + vue[3] / 2]) {
-    const l = Math.min(l0, Math.max(l0 / 10, vue[2] / facteur)), k = l / vue[2];
+    const l = Math.min(l0, Math.max(l0 / zoomMax, vue[2] / facteur)), k = l / vue[2];
     vue = borner([cx - (cx - vue[0]) * k, cy - (cy - vue[1]) * k, l, vue[3] * k]);
     cadrer();
   }
@@ -120,5 +122,11 @@ export function ouvrirCarte({ fond, surChoix, surDepot, surClic }) {
   outils.append(bouton("+", "Agrandir le plan", 1.5), bouton("−", "Réduire le plan", 1 / 1.5));
   const element = Object.assign(document.createElement("div"), { className: "plan admin-carte" });
   element.append(dessin, outils);
-  return { element, dessiner };
+  /** Montre ce rectangle en entier, avec une marge. */
+  function montrer([x, y, l, h], marge = 80) {
+    const large = Math.min(l0, Math.max(l0 / zoomMax, l + marge, (h + marge) * l0 / h0)), haut = large * h0 / l0;
+    vue = borner([x + l / 2 - large / 2, y + h / 2 - haut / 2, large, haut]);
+    cadrer();
+  }
+  return { element, dessiner, montrer };
 }
