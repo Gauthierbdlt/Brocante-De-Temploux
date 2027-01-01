@@ -24,8 +24,7 @@ const STYLE_OUTILS = `
   :host { all: initial; position: absolute; z-index: 2147483647; }
   div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; width: max-content; max-width: min(620px, calc(100vw - 16px)); padding: 5px; border-radius: 10px; background: #2b1b33; box-shadow: 0 6px 24px rgb(43 27 51 / .35); font: 600 15px/1.2 Texte, system-ui, sans-serif; }
   button { min-height: 40px; padding: 6px 12px; border: 0; border-radius: 7px; background: none; color: #fff; font: inherit; cursor: pointer; }
-  button:hover { background: rgb(255 255 255 / .16); } button:focus-visible { outline: 3px solid #ffc52e; }
-  span { padding: 0 10px; color: #d9cfe4; font-weight: 400; }`;
+  button:hover { background: rgb(255 255 255 / .16); } button:focus-visible { outline: 3px solid #ffc52e; }`;
 const net = (t) => String(t ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 
 export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
@@ -192,24 +191,25 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
   // ---------- La petite barre, près de l'élément choisi ----------
   let hote = null, pres = null;
   function fermerOutils() { hote?.remove(); pres?.classList.remove("visuel-choisi"); hote = pres = null; }
-  function montrerOutils(element, actions, note = "") {
+  function montrerOutils(element, actions) {
     fermerOutils();
     pres = element;
+    element.classList.add("visuel-choisi");
+    actions = actions.filter(Boolean);
+    if (!actions.length) return;
     hote = doc.createElement("visuel-outils");
     const ombre = hote.attachShadow({ mode: "open" }), style = doc.createElement("style"), boite = doc.createElement("div");
     style.textContent = STYLE_OUTILS;
     boite.setAttribute("role", "toolbar");
     boite.setAttribute("aria-label", "Modifier cet élément");
-    for (const [nom, action] of actions.filter(Boolean)) {
+    for (const [nom, action] of actions) {
       const b = Object.assign(doc.createElement("button"), { type: "button", textContent: nom });
       b.addEventListener("mousedown", (e) => e.preventDefault()); // le curseur reste dans le texte
       b.addEventListener("click", action);
       boite.append(b);
     }
-    if (note) boite.append(Object.assign(doc.createElement("span"), { textContent: note }));
     ombre.append(style, boite);
     doc.body.append(hote);
-    element.classList.add("visuel-choisi");
     placer();
   }
   function placer() {
@@ -266,7 +266,7 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
   }
   /** Termine l'écriture en cours. Rend vrai si la page a été redessinée. */
   function lacher() {
-    if (!actif) { if (doc && hote) fermerOutils(); return false; }
+    if (!actif) { if (doc && pres) fermerOutils(); return false; }
     const a = actif;
     actif = null;
     fermerOutils();

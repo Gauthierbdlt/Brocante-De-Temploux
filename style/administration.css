@@ -129,4 +129,10 @@
   .visuel-fond { flex: none; height: calc(100dvh - 120px); }
   .visuel-taille { display: none; }
   .visuel-tete { padding-inline: 16px; }
+  .visuel-tete > select { flex: 1 1 100%; }
+  .visuel-menu { position: static; }
+  .visuel-tete { position: relative; }
+  .visuel-menu > div { top: 100%; right: 16px; left: 16px; width: auto; }
+  .page-admin .comite-menu { align-items: center; }
 }
+.page-admin .comite-message { bottom: 96px; }
