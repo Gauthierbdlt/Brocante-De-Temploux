@@ -1,0 +1,87 @@
+/* Page comite.html : le tableau du suivi. Statuts, onglets avec compteurs, lignes. Se charge après comite.css. */
+.page-comite { --chiffres: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Roboto Mono", monospace; }
+
+/* Un statut : un point de couleur et un mot, sur un fond doux. */
+.statut { display: inline-flex; align-items: center; gap: 7px; padding: 2px 10px 2px 8px; border-radius: 99px; background: var(--pale); color: var(--fonce); font-size: .875rem; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--point); }
+.statut-valider { --pale: #e7eefb; --fonce: #1c4488; --point: #2264c9; }
+.statut-attente { --pale: #fdf0d8; --fonce: #774400; --point: #dd8500; }
+.statut-paye { --pale: #e2f3e9; --fonce: #155c36; --point: #1f8a50; }
+.statut-annule { --pale: #efecf2; --fonce: #51445a; --point: #8c8096; }
+
+/* Les grands onglets, puis les petits qui précisent. */
+.comite-pilules { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.comite-pilules button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px 8px 20px; border: 1px solid var(--trait); border-radius: 99px; background: var(--fond); color: var(--encre); font: inherit; font-weight: 600; cursor: pointer; }
+.comite-pilules strong { min-width: 34px; padding: 4px 9px; border-radius: 99px; background: var(--doux); font: 600 1rem/1.5 var(--chiffres); text-align: center; }
+.comite-pilules button:hover { background: var(--doux); }
+.comite-pilules button:hover strong { background: var(--trait); }
+.comite-pilules [aria-pressed="true"], .comite-pilules [aria-pressed="true"]:hover { border-color: var(--encre); background: var(--encre); color: #fff; }
+.comite-pilules [aria-pressed="true"] strong, .comite-pilules [aria-pressed="true"]:hover strong { background: #fff; color: var(--encre); }
+[data-page="suivi"] { container: suivi / inline-size; }
+[data-page="suivi"] { padding-inline: 24px; }
+[data-page="suivi"] > * { max-width: 1500px; }
+[data-page="suivi"] .comite-choix select { flex: 0 1 190px; width: auto; }
+[data-page="suivi"] .comite-onglets { margin-top: 12px; }
+[data-page="suivi"] .comite-onglets:empty { display: none; }
+[data-page="suivi"] .comite-onglets button { border-radius: 99px; }
+[data-page="suivi"] .comite-aide { margin-top: 12px; padding: 10px 16px; }
+
+/* Une ligne par personne. Les chiffres sont alignés, dans une police à largeur fixe. */
+.comite-suivi { width: 100%; margin-top: 12px; border-collapse: collapse; line-height: 1.35; }
+.comite-suivi th { position: sticky; top: -24px; z-index: 2; padding: 10px 12px; border-bottom: 1px solid var(--bord); background: var(--fond); color: var(--texte); font-size: .875rem; font-weight: 600; text-align: left; white-space: nowrap; }
+.comite-suivi td { padding: 8px 12px; border-bottom: 1px solid var(--trait); color: var(--encre); vertical-align: middle; }
+.comite-suivi tbody tr { cursor: pointer; }
+.comite-suivi tbody tr:hover { background: var(--doux); }
+.comite-suivi tr.ouverte, .comite-suivi tr.ouverte:hover { background: #e9e3f2; box-shadow: inset 4px 0 var(--encre); }
+.comite-suivi small { display: block; color: var(--texte); font-size: .875rem; }
+.comite-suivi small.comite-souci { margin-top: 3px; color: var(--rouge-fonce); }
+.comite-suivi .qui a { color: var(--encre); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+.comite-suivi .qui a:hover { text-decoration: underline; }
+.chiffre { font-family: var(--chiffres); font-size: .9375rem; }
+.comite-suivi .places { max-width: 170px; }
+.comite-suivi :is(.taille, .montant, .date) { white-space: nowrap; }
+.comite-suivi :is(.taille, .montant), .comite-suivi :is(th:nth-child(5), th:nth-child(6)) { text-align: right; }
+.comite-suivi .action { width: 1%; text-align: right; }
+.comite-suivi .action .bouton { min-height: 40px; padding: 6px 14px; font-size: .9375rem; white-space: nowrap; }
+
+/* Les quatre étapes en petit. */
+.comite-avance { display: grid; grid-template-columns: repeat(4, 74px); white-space: nowrap; }
+.comite-avance li { position: relative; display: grid; justify-items: center; gap: 2px; color: var(--texte); font-size: .8125rem; line-height: 1.3; }
+.comite-avance .rond-pas { width: 22px; height: 22px; font-size: .75rem; }
+.comite-avance li + li::before { content: ""; position: absolute; top: 10px; right: calc(50% + 13px); left: calc(-50% + 13px); height: 2px; background: var(--trait); }
+.comite-avance li.fait + li.fait::before { background: var(--vert); }
+.comite-avance .fait .rond-pas { border-color: var(--vert); background: var(--vert); color: #fff; }
+.comite-avance .ici .rond-pas { border-color: var(--rouge); color: var(--rouge-fonce); }
+.comite-avance .ici { color: var(--encre); font-weight: 600; }
+.comite-avance .apres .rond-pas { border-color: var(--trait); }
+.enveloppe { display: inline-block; margin-left: 4px; padding: 0; background: none; vertical-align: -2px; }
+.enveloppe .ico { width: 14px; height: 14px; }
+
+/* Moins de place : les colonnes les moins utiles partent d'abord. */
+@container suivi (max-width: 1190px) { .comite-suivi :is(.taille, th:nth-child(5)) { display: none; } }
+@container suivi (max-width: 1110px) { .comite-suivi :is(.date, th:nth-child(7)) { display: none; } }
+@container suivi (max-width: 980px) { .comite-suivi :is(.montant, th:nth-child(6)) { display: none; } .comite-avance { grid-template-columns: repeat(4, 74px); } }
+@container suivi (max-width: 800px) {
+  .comite-suivi, .comite-suivi tbody { display: block; }
+  .comite-suivi thead { display: none; }
+  .comite-suivi tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px; border-bottom: 1px solid var(--trait); }
+  .comite-suivi td { padding: 0; border: 0; }
+  .comite-suivi .etat { grid-area: 1 / 2; text-align: right; }
+  .comite-suivi .avance { grid-area: 3 / 1 / 4 / 3; margin-top: 8px; }
+  .comite-suivi .avance .comite-avance { grid-template-columns: repeat(4, 1fr); max-width: 420px; }
+  .comite-suivi .places { grid-area: 2 / 1; max-width: none; }
+  .comite-suivi .action { grid-area: 4 / 1 / 5 / 3; width: auto; margin-top: 10px; }
+  .comite-suivi .action .bouton { width: 100%; min-height: 44px; justify-content: center; }
+  .comite-pilules { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .comite-pilules button { justify-content: space-between; gap: 6px; padding: 6px 8px 6px 14px; font-size: .9375rem; line-height: 1.2; text-align: left; }
+  [data-page="suivi"] .comite-choix select { flex: 1 1 40%; min-width: 0; }
+}
+/* À côté d'une fiche ouverte, le tableau redevient une simple liste. */
+.cote-a-cote [data-page="suivi"] { padding-inline: 16px; }
+@container suivi (max-width: 560px) {
+  .cote-a-cote .comite-suivi :is(.avance, .action), .cote-a-cote :is(.comite-aide, .comite-choix select, .comite-barre .bouton) { display: none; }
+}
+@media print {
+  .comite-pilules, .comite-aide, .comite-aussi, .comite-choix, .comite-suivi .action, .comite-suivi th:last-child { display: none !important; }
+  .comite-suivi tr { break-inside: avoid; }
+}

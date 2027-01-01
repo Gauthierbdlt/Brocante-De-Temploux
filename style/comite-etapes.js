@@ -25,11 +25,17 @@ export function personne(c, d, r) {
   };
 }
 
+/** Les e-mails rangés par référence, refaits quand une donnée change : avec des centaines de lignes, les parcourir à chaque fois est lent. */
+let ranges = { version: -1, par: new Map() };
+function courriersDe(c, numero) {
+  if (ranges.version !== c.version) ranges = { version: c.version, par: c.donnees.courriers.reduce((par, m) => par.set(m.numero, [...(par.get(m.numero) ?? []), m]), new Map()) };
+  return ranges.par.get(numero) ?? [];
+}
 /** Ce qu'est devenu un e-mail : son état, une phrase courte, une explication et la ligne du tableau « E-mails ». */
 export function mailDe(c, p, genre) {
   if (!p.email) return { etat: "rien", texte: "Pas d'adresse e-mail", detail: "À prévenir par téléphone ou par courrier." };
-  const numeros = [p.d?.numero, p.r?.numero].filter(Boolean);
-  const m = c.donnees.courriers.filter((x) => x.genre === genre && numeros.includes(x.numero)).sort((a, b) => String(b.cree_le).localeCompare(String(a.cree_le)) || b.id - a.id)[0];
+  const numeros = new Set([p.d?.numero, p.r?.numero].filter(Boolean));
+  const m = [...numeros].flatMap((n) => courriersDe(c, n)).filter((x) => x.genre === genre).sort((a, b) => String(b.cree_le).localeCompare(String(a.cree_le)) || b.id - a.id)[0];
   if (!m) return { etat: "rien", texte: "Aucun e-mail", detail: "" };
   const age = (Date.now() - Date.parse(m.cree_le)) / MINUTE, le = jourCourt(m.cree_le);
   if (m.statut === "envoye") return { etat: "envoye", texte: "E-mail envoyé", detail: `Le ${le}, à ${m.a}.`, m };
@@ -55,15 +61,20 @@ export const mailBloque = (c, p) => etapesDe(c, p).some((e) => e.mail?.etat === 
 const renvoyer = (c, m) => bouton(m.statut === "annule" ? "L'envoyer quand même" : "Réessayer", (b) => {
   if (m.statut !== "annule" || confirm(`Envoyer pour de vrai cet e-mail à ${m.a} ?`)) c.agir(b, () => c.serveur.faire("courriers", m.id, "renvoyer"), "L'e-mail repart dans deux minutes.");
 }, "lien");
-/** Les quatre ronds. « grand » : dans une fiche, avec l'explication de chaque e-mail. */
-export function chemin(c, p, grand = false) {
-  return el("ol", { className: `comite-pas${grand ? " grand" : ""}`, "aria-label": "Avancement" }, etapesDe(c, p).map((e) => el("li", { className: e.etat },
-    el("span", { className: "rond-pas", "aria-hidden": "true" }, e.etat === "fait" ? "✓" : String(e.numero)),
-    el("div", {}, el("strong", {}, grand ? e.titre : e.court, el("span", { className: "cache" }, { fait: " : fait", ici: " : à faire maintenant", apres: " : plus tard" }[e.etat])),
-      e.info && el("span", { className: e.retard ? "comite-souci" : "" }, e.info),
-      e.mail && el("span", { className: `pas-mail mail-${e.mail.etat}` }, e.mail.texte),
-      grand && e.mail?.detail && el("small", {}, e.mail.detail),
-      grand && ["bloque", "annule"].includes(e.mail?.etat) && renvoyer(c, e.mail.m)))));
-}
+const DIRE = { fait: " : fait", ici: " : à faire maintenant", apres: " : plus tard" };
+const rond = (e) => el("span", { className: "rond-pas", "aria-hidden": "true" }, e.etat === "fait" ? "✓" : String(e.numero));
+/** Les quatre ronds d'une fiche, avec l'explication de chaque e-mail. */
+export const chemin = (c, p) => el("ol", { className: "comite-pas", "aria-label": "Avancement" }, etapesDe(c, p).map((e) => el("li", { className: e.etat }, rond(e),
+  el("div", {}, el("strong", {}, e.titre, el("span", { className: "cache" }, DIRE[e.etat])),
+    e.info && el("span", { className: e.retard ? "comite-souci" : "" }, e.info),
+    e.mail && el("span", { className: `pas-mail mail-${e.mail.etat}` }, e.mail.texte),
+    e.mail?.detail && el("small", {}, e.mail.detail),
+    ["bloque", "annule"].includes(e.mail?.etat) && renvoyer(c, e.mail.m)))));
+/** Les mêmes ronds en petit, pour une ligne du tableau. L'enveloppe dit ce qu'est devenu l'e-mail de l'étape. */
+export const avancement = (c, p) => el("ol", { className: "comite-avance", "aria-label": "Avancement" }, etapesDe(c, p).map((e) => {
+  const mail = e.mail && e.mail.etat !== "rien" ? e.mail : null;
+  return el("li", { className: e.etat, title: [e.titre, e.info, e.mail?.texte].filter(Boolean).join(". ") }, rond(e),
+    el("span", {}, e.court, el("span", { className: "cache" }, DIRE[e.etat], mail && `, ${mail.texte}`), mail && el("span", { className: `mail-${mail.etat} enveloppe`, innerHTML: '<svg class="ico" aria-hidden="true"><use href="#i-lettre"/></svg>' })));
+}));
 /** La boîte « ce que vous faites maintenant » d'une fiche. */
 export const maintenant = (etape, titre, ...contenu) => el("div", { className: `fiche-suite${{ 2: " attend", 4: " finie" }[etape] ?? ""}` }, etape > 0 && el("p", { className: "comite-etape" }, { 2: "Étape 2 sur 4 : c'est fait", 4: "Les 4 étapes sont faites" }[etape] ?? `À faire maintenant : étape ${etape + 1} sur 4`), el("h3", {}, titre), contenu);

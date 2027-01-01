@@ -28,6 +28,8 @@ const ecrire = (options) => { const f = new Intl.DateTimeFormat("fr-BE", { timeZ
 export const jour = ecrire({ day: "numeric", month: "long" });
 export const jourAn = ecrire({ day: "numeric", month: "long", year: "numeric" });
 export const jourCourt = ecrire({ day: "numeric", month: "short" });
+/** « 05/01/27 », pour les colonnes de chiffres. */
+export const jourChiffres = ecrire({ day: "2-digit", month: "2-digit", year: "2-digit" });
 export const moment = ecrire({ day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 export const dans = (jours) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date(Date.now() + jours * 864e5));
 export const COTES = { impair: "Côté impair", pair: "Côté pair" };
@@ -183,17 +185,17 @@ export function ouvrirListe({ page, vue, titre, intro, onglets = null, filtres =
   };
 }
 
-/** Une fiche sur toute la page, ouverte depuis le suivi. « rendre » dessine la fiche d'une ligne. */
-export function ouvrirFiche(page, trouver, rendre) {
+/** Une fiche dans le panneau de droite. « rendre » dessine la fiche d'une ligne, « tiroir » est ce qui défile. */
+export function ouvrirFiche(page, tiroir, trouver, rendre) {
   let ouverte = "";
-  const fiche = el("article", { className: "comite-fiche", tabIndex: -1 });
-  page.append(el("a", { className: "comite-retour", href: "#suivi" }, "Retour au suivi"), fiche);
   return (id) => {
-    const l = trouver(id), cle = `${id} ${l?.statut}`, rue = $(".haute", fiche)?.scrollTop ?? 0;
+    let fiche = $(".comite-fiche", page);
+    if (!fiche) page.append(fiche = el("article", { className: "comite-fiche", tabIndex: -1 }));
+    const l = trouver(id), cle = `${id} ${l?.statut}`, rue = $(".haute", fiche)?.scrollTop ?? 0, meme = cle === ouverte && fiche.dataset.cle === cle;
     fiche.replaceChildren(el("div", {}, l ? rendre(l) : el("p", { className: "vide" }, "Cette fiche n'existe plus.")));
-    // Une étape de plus : la fiche repart du haut, là où l'avancement se voit.
-    if (cle !== ouverte) { page.scrollTop = 0; scrollTo(0, 0); fiche.focus({ preventScroll: true }); } else if ($(".haute", fiche)) $(".haute", fiche).scrollTop = rue;
-    ouverte = cle;
+    // Une autre personne ou une étape de plus : la fiche repart du haut, là où l'avancement se voit.
+    if (!meme) { tiroir.scrollTop = 0; fiche.focus({ preventScroll: true }); } else if ($(".haute", fiche)) $(".haute", fiche).scrollTop = rue;
+    ouverte = fiche.dataset.cle = cle;
   };
 }
 
