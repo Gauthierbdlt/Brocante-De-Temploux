@@ -167,7 +167,18 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
   }
   async function lireReglages() {
     const ecrits = await reglagesDuComite(), [{ compte, beneficiaire, provisoire, essai }, tarifs] = await Promise.all([paiementActuel(ecrits), base.tarifs()]);
-    return { paiement: { compte, beneficiaire, provisoire: Boolean(provisoire), essai }, tarifs, regles: ecrits.regles ?? "" };
+    return { paiement: { compte, beneficiaire, provisoire: Boolean(provisoire), essai }, tarifs, regles: ecrits.regles ?? "", differents: lirePaires(ecrits.differents) };
+  }
+  const lirePaires = (t = "") => t.match(/\d+-\d+/g) ?? [];
+  /** Deux profils qui se ressemblent sont deux personnes : la paire quitte les doublons possibles, pour tout le comité. « differents: false » l'y remet. */
+  async function noterDifferents(corps, qui) {
+    const [a, b] = [id(corps.a), id(corps.b)].sort((x, y) => x - y), paire = `${a}-${b}`;
+    if (a === b) throw new Refus(400, "Il faut deux profils");
+    const profils = await Promise.all([a, b].map(async (n) => trouvee(await base.lire("brocanteurs", n), "brocanteurs")));
+    const autres = lirePaires((await reglagesDuComite()).differents).filter((p) => p !== paire), oui = corps.differents !== false;
+    await ecrireReglage("differents", [...autres, ...(oui ? [paire] : [])].join(", "));
+    await Promise.all(profils.map((p, i) => noter(oui ? `Vérifié : ce n'est pas la même personne que ${profils[1 - i].nom_complet}` : `Remis dans les doublons possibles avec ${profils[1 - i].nom_complet}`, qui, `profil ${p.id}`)));
+    return await lireReglages();
   }
   async function ecrireReglage(cle, valeur) {
     const avant = await base.trouver("reglages", "cle", cle), valeurs = { valeur, change_le: new Date().toISOString() };
@@ -175,9 +186,10 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
   }
   /** Un mot de passe refusé ne ferme pas la page : la session, elle, est bonne. */
   const avecMotDePasse = async (action) => { try { return await action(); } catch (e) { if (e.code === 401) throw new Refus(403, "Baserow n'a pas reconnu votre mot de passe"); throw e; } };
-  /** « quoi » : regles, compte ou tarifs. Le compte et les prix demandent le mot de passe de la personne connectée. */
+  /** « quoi » : regles, compte, tarifs ou differents. Le compte et les prix demandent le mot de passe de la personne connectée. */
   async function changerReglages(req, quoi, qui) {
     const corps = await lireCorps(req);
+    if (quoi === "differents") return await noterDifferents(corps, qui);
     if (quoi === "regles") {
       await ecrireReglage("regles", texte(20000, true)(corps.regles, "règles"));
       await noter("Règles du comité changées", qui);
@@ -588,7 +600,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
       return repondre(await agir(await lireCorps(req), trouvee(await base.lire("releves", Number(numero)), "releves"), qui));
     }
     if (appel === "GET reglages" && !numero) return repondre(await lireReglages());
-    if (appel === "PATCH reglages" && ["regles", "compte", "tarifs"].includes(numero) && !action) return repondre(await changerReglages(req, numero, qui));
+    if (appel === "PATCH reglages" && ["regles", "compte", "tarifs", "differents"].includes(numero) && !action) return repondre(await changerReglages(req, numero, qui));
     if (appel === "GET historique" && numero) {
       const references = decodeURIComponent(numero).split("|");
       return repondre((await base.lister("historique")).filter((h) => references.includes(h.numero)).reverse());

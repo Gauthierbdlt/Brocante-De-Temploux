@@ -181,6 +181,9 @@
 .comite-reglages legend { padding: 0; color: var(--encre); font-weight: 600; }
 .comite-reglages input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--rouge-fonce); }
 .comite-conseil { color: var(--alerte); }
+.comite-table.comite-annees :is(th, td) { overflow-wrap: normal; }
+.comite-double p { margin: 0; }
+.comite-double .boutons { margin-top: 10px; }
 .comite-occupant { display: block; color: inherit; }
 .comite-page .plan { margin-top: 12px; }
 .comite-page section + section > .comite-barre:first-child { margin-top: 36px; }

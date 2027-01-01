@@ -40,8 +40,8 @@ function noter({ maj = {}, efface = {} }) {
   }
   for (const [nom, ids] of Object.entries(efface)) donnees[nom] = donnees[nom].filter((l) => !ids.includes(l.id));
 }
-/** Le compte, les prix et les règles, tels qu'ils sont dans Baserow. */
-function noterReglages({ paiement, tarifs, regles }) { Object.assign(reglages.paiement, paiement); Object.assign(c, { tarifs, regles }); }
+/** Le compte, les prix, les règles et les profils vérifiés, tels qu'ils sont dans Baserow. */
+function noterReglages({ paiement, tarifs, regles, differents }) { Object.assign(reglages.paiement, paiement); Object.assign(c, { tarifs, regles, differents }); }
 async function charger() {
   const [actuels, ...listes] = await Promise.all([serveur.reglages(), ...TABLEAUX.map((t) => serveur.liste(t))]);
   noterReglages(actuels);

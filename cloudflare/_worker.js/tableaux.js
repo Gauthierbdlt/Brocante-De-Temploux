@@ -100,7 +100,7 @@ export const TABLEAUX = {
     statut: ["Statut", liste({ a_valider: "À valider", valide: "Validé", retire: "Retiré" })], pour: ["Pour", texte], reservation: ["Ligne de la réservation", entier],
     importe_le: ["Importé le", moment], reference: ["Référence", unique],
   } },
-  // Ce que le comité écrit dans « Règles et prix » : une ligne par réglage (compte, beneficiaire, regles). Sans ce tableau, le site garde ses réglages de départ.
+  // Ce que le comité écrit dans « Règles et prix » : une ligne par réglage (compte, beneficiaire, regles), et les profils vérifiés (differents : « 12-40, 15-88 », les numéros de ligne). Sans ce tableau, le site garde ses réglages de départ.
   reglages: { nom: "Réglages", facultatif: true, champs: { cle: ["Réglage", unique], valeur: ["Valeur", long], change_le: ["Changé le", moment] } },
   courriers: { nom: "E-mails", champs: {
     objet: ["Objet", texte], a: ["À", texte], genre: ["Type", texte], numero: ["Numéro", texte], statut: ["Statut", { ...liste({ a_envoyer: "À envoyer", en_cours: "Envoi en cours", envoye: "Envoyé", annule: "Annulé" }), completer: true }],
