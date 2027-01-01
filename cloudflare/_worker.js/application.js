@@ -1,6 +1,7 @@
 // L'application du comité : reçoit les demandes de stand, suit les réservations, les places et les brocanteurs.
 // Les adresses et les réponses sont décrites dans RESERVATIONS.md. Rien ici ne connaît Baserow ni l'hébergeur : « base » vient
 // de base.js, ou de style/exemples.js pour la page d'essai.
+import { creerConfirmation } from "./confirmation.js";
 import { ouvrirCourrier } from "./courrier.js";
 import { AU_COMITE, AVEC_DONNEES, exemple, MODELES, PHOTO_VALABLE } from "./modeles-courrier.js";
 import { COMPTE_ESSAI, compteValable, estCompteEssai, montantValable, presenterCompte } from "./paiement.js";
@@ -235,7 +236,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
   }
   /** Un vrai e-mail, avec une personne inventée, à l'adresse demandée. Il passe par le même workflow que les autres. */
   async function essayer(genre, corps, qui) {
-    const a = email(corps.a, "e-mail"), langue = choix(...LANGUES)(corps.langue, "langue"), contexte = { ...exemple(genre, reglages.edition), paiement: await paiementActuel() };
+    const a = email(corps.a, "e-mail"), langue = choix(...LANGUES)(corps.langue, "langue"), contexte = { ...exemple(genre, reglages.edition), paiement: await paiementActuel(), confirmation: await lienConfirmation(ESSAI) };
     (contexte.brocanteur ?? contexte.demande).langue = langue;
     const mail = courrier.composer(genre, [{ cle: genre, ...lireModele(genre, corps) }], contexte);
     const { message, ...ligne } = await base.creer("courriers", { ...mail, a, objet: `[Essai] ${mail.objet}`, genre, numero: "Essai", statut: genre === AU_COMITE ? "" : "a_envoyer", cree_le: new Date().toISOString() });
@@ -398,7 +399,23 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
   }
   async function contexteDe(r, limite = "") {
     const [brocanteur, places] = await Promise.all([base.lire("brocanteurs", r.brocanteur[0]), r.emplacements.length > 8 ? base.lister("emplacements") : Promise.all(r.emplacements.map((p) => base.lire("emplacements", p)))]);
-    return { reservation: r, brocanteur: trouvee(brocanteur, "brocanteurs"), places: r.emplacements.map((p) => places.find((x) => x?.id === p)).filter(Boolean), date: limite };
+    return { reservation: r, brocanteur: trouvee(brocanteur, "brocanteurs"), places: r.emplacements.map((p) => places.find((x) => x?.id === p)).filter(Boolean), date: limite, confirmation: await lienConfirmation(r.id) };
+  }
+
+  // ---------- La confirmation en PDF ----------
+  const ESSAI = 999999; // la réservation inventée des e-mails d'essai (modeles-courrier.js, exemple)
+  /** Un lien par réservation. La signature empêche d'ouvrir celle d'un autre en changeant le numéro. */
+  async function lienConfirmation(id) { return `${reglages.site.adresse}api/reservations/confirmations/${id}/${await base.signer(`confirmation:${id}`)}`; }
+  /** L'exposant l'ouvre depuis son e-mail, sans se connecter. Le PDF montre toujours les informations du moment. */
+  async function telechargerConfirmation(req, numero, signature) {
+    const dire = (code, phrase) => new Response(`${phrase} ${reglages.site.adresse_reservation}`, { status: code, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    try { await limiter(req, "confirmation", 60); } catch { return dire(429, "Trop d'essais, réessayez dans une heure. Too many attempts, try again in an hour. Te veel pogingen, probeer het over een uur opnieuw."); }
+    const perime = () => dire(404, "Ce lien ne donne plus de confirmation. Écrivez-nous. This link no longer works, please write to us. Deze link werkt niet meer, schrijf ons.\n");
+    if (!/^\d{1,12}$/.test(numero) || signature !== await base.signer(`confirmation:${numero}`)) return perime();
+    const r = Number(numero) === ESSAI ? null : await base.lire("reservations", Number(numero));
+    if (Number(numero) !== ESSAI && (r?.statut !== "payee" || !r.emplacements.length || !r.brocanteur.length)) return perime();
+    const { nom, contenu } = creerConfirmation(r ? await contexteDe(r) : exemple("paiement_recu", reglages.edition), reglages);
+    return new Response(contenu, { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${nom}"`, "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
   }
 
   // Les e-mails d'une réservation, et le statut qu'ils donnent. Attribuer une place n'en envoie aucun : le comité décide quand demander le paiement.
@@ -587,6 +604,8 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
         return repondre({ jeton: await base.connecter(String(corps.email ?? ""), String(corps.mot_de_passe ?? "")) });
       }
     }
+
+    if (appel === "GET confirmations" && numero) return await telechargerConfirmation(req, numero, action);
 
     // À partir d'ici, réservé au comité.
     const qui = await base.jetonValable(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "");

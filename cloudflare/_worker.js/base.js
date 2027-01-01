@@ -126,6 +126,11 @@ export function ouvrirBase(env, { edition } = {}) {
 
   return {
     sousLaLimite,
+    /** Une signature que seul le site peut faire, pour un lien envoyé par e-mail. Changer la clé de Baserow la change. */
+    async signer(texte) {
+      const c = await crypto.subtle.importKey("raw", octets(`lien:${cle}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      return enHexa(await crypto.subtle.sign("HMAC", c, octets(texte))).slice(0, 32);
+    },
 
     /** Toutes les lignes d'un tableau, dans l'ordre de leur création. */
     async lister(nom, { sauf } = {}) {
