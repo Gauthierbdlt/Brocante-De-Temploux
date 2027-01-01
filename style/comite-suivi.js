@@ -92,7 +92,7 @@ export function ouvrirSuivi(c, page, { manqueBenevoles, montrer, exports }) {
     const pilule = (f, presse) => { const b = el("button", { type: "button", className: FILTRES[f][3] ?? "", onclick: choisir(f) }, el("span", {}, FILTRES[f][0]), el("strong", {}, String(n(f)))); b.setAttribute("aria-pressed", String(presse)); return b; };
     onglets.replaceChildren(...Object.keys(ONGLETS).map((f) => pilule(f, actif(f) || (f === "attente" && attente.some(actif)))));
     precis.replaceChildren(...Object.keys(PRECIS).filter((f) => (n(f) && (f !== "prevenir" && f !== "encaisser" || actif("attente") || attente.some(actif))) || filtre === f).map((f) => pilule(f, actif(f))));
-    const trouvees = choisies(), doubles = doublons(c.donnees.brocanteurs).length, postes = manqueBenevoles();
+    const trouvees = choisies(), doubles = doublons(c).length, postes = manqueBenevoles();
     aide.replaceChildren(el("p", {}, cherche.value ? `${pluriel(trouvees.length, "personne trouvée", "personnes trouvées")}.` : FILTRES[filtre][2]), ...((actif("prevenir") || actif("attente")) && n("prevenir") ? [el("a", { className: "bouton petit", href: "#paiements" }, "Envoyer les places et les paiements")] : []));
     corps.replaceChildren(...trouvees.slice(0, visibles).map(rangee));
     rien.hidden = trouvees.length > 0;

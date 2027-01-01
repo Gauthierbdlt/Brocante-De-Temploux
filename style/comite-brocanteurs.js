@@ -5,15 +5,17 @@ import { CHAMPS_PROFIL, ressemblance, semblables } from "./regles.js";
 import { choix } from "./tableaux.js";
 
 const champs = (b = {}) => [...champsPersonne(b), { nom: "reduction", titre: "Réduction, en %", type: "number", valeur: b.reduction, min: 0, max: 100, aide: "Elle s'applique au prix de ses prochaines places." }, { nom: "remarques", titre: "Remarques, invisibles pour l'exposant", type: "textarea", valeur: b.remarques, maxLength: 2000 }];
-/** Les profils qui portent presque sûrement la même personne, deux par deux. */
-export function doublons(brocanteurs) {
+/** Le comité a vérifié : ces deux profils sont deux personnes. */
+const verifies = (c, a, b) => c.differents?.includes([a.id, b.id].sort((x, y) => x - y).join("-"));
+/** Les profils qui portent peut-être la même personne, deux par deux, sans ceux que le comité a vérifiés. */
+export function doublons(c) {
   // Seuls les profils qui commencent pareil ou partagent un e-mail sont comparés : la liste peut être longue.
   const groupes = new Map(), paires = new Map();
   const ranger = (cle, b) => { if (cle) groupes.set(cle, [...(groupes.get(cle) ?? []), b]); };
-  for (const b of brocanteurs) { ranger(b.email?.toLowerCase(), b); for (const n of new Set([b.nom, b.prenom])) ranger(n?.toLowerCase().slice(0, 2), b); }
+  for (const b of c.donnees.brocanteurs) { ranger(b.email?.toLowerCase(), b); for (const n of new Set([b.nom, b.prenom])) ranger(n?.toLowerCase().slice(0, 2), b); }
   for (const g of groupes.values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
     const r = ressemblance(g[i], g[j]);
-    if (r) paires.set([g[i].id, g[j].id].sort().join(), { a: g[i], b: g[j], ...r });
+    if (r && !verifies(c, g[i], g[j])) paires.set([g[i].id, g[j].id].sort().join(), { a: g[i], b: g[j], ...r });
   }
   return [...paires.values()];
 }
@@ -36,10 +38,11 @@ export function ouvrirBrocanteurs(c, page) {
   // ---------- Réunir deux profils ----------
   const LANGUES = { fr: "Français", nl: "Néerlandais", en: "Anglais" };
   const INFOS = [...Object.entries(CHAMPS_PROFIL), ["riverain", "Riverain", (v) => v ? "Oui" : "Non"], ["langue", "Langue", (v) => LANGUES[v]], ["reduction", "Réduction", (v) => v ? `${metres(v)} %` : ""], ["remarques", "Remarques"]];
+  const verifier = (x, y, bouton, differents = true) => c.agir(bouton, async () => { c.noterReglages(await c.serveur.changerReglages("differents", { a: x.id, b: y.id, differents })); }, differents ? "Noté : deux personnes différentes." : "Remis dans les doublons possibles.");
   function reunir(x, y) {
     const [ancien, nouveau] = x.id < y.id ? [x, y] : [y, x], choisis = {};
     const resume = (b) => { const n = c.reservationsDe(b).length; return `${b.nom_complet}, ${n ? pluriel(n, "réservation") : "aucune réservation"}`; };
-    fenetre({
+    const d = fenetre({
       titre: "Réunir deux profils", classe: "large", oui: "Réunir les deux profils", contenu: [
         el("p", {}, "Choisissez l'information à garder sur chaque ligne. L'ancien est le profil créé en premier."),
         comparer({ choix: choisis, deux: ["remarques"], titres: { ancien: resume(ancien), nouveau: resume(nouveau) }, lignes: INFOS.map(([champ, titre, dire = (v) => v]) => ({ champ, titre, ancien: dire(ancien[champ]), nouveau: dire(nouveau[champ]) })) }),
@@ -48,6 +51,7 @@ export function ouvrirBrocanteurs(c, page) {
         c.noter(await c.serveur.faire("brocanteurs", ancien.id, "fusionner", { avec: nouveau.id, choix: choisis }));
         c.aller(`brocanteurs/${ancien.id}`);
       }, "Profils réunis."),
+      autres: !verifies(c, x, y) && ressemblance(x, y) && bouton("Ce sont deux personnes différentes", async (b) => { if (await verifier(x, y, b)) d.close(); }, "clair"),
     });
   }
 
@@ -56,13 +60,15 @@ export function ouvrirBrocanteurs(c, page) {
     const reservations = c.reservationsDe(b), siennes = c.donnees.demandes.filter((d) => d.brocanteur.includes(b.id) || reservations.some((r) => r.demande.includes(d.id))).sort((x, y) => String(y.recue_le).localeCompare(String(x.recue_le)));
     const attendent = c.donnees.demandes.filter((d) => d.statut === "nouvelle" && !siennes.includes(d) && ressemblance(d, b)?.sur);
     const STATUTS = nommerStatuts(choix("reservations", "statut")), DUREES = choix("reservations", "duree"), maintenant = placesDe(b);
+    const proches = semblables(b, c.donnees.brocanteurs);
     return [
       el("header", {}, el("h2", {}, b.nom_complet), el("p", { className: "comite-reference" }, `Référence : ${b.ref}`), el("p", {}, [b.riverain && "Riverain de Temploux", b.reduction && `Réduction de ${metres(b.reduction)} %`].filter(Boolean).join(". "))),
-      semblables(b, c.donnees.brocanteurs).map((x) => el("p", { className: "avis" }, `${x.pourquoi} : `, lien(x.brocanteur.nom_complet, `#brocanteurs/${x.brocanteur.id}`), ". ", bouton("Comparer et réunir", () => reunir(b, x.brocanteur), "lien"))),
+      proches.filter((x) => !verifies(c, b, x.brocanteur)).map((x) => el("div", { className: "avis comite-double" }, el("p", {}, `Peut-être la même personne. ${x.pourquoi} : `, lien(x.brocanteur.nom_complet, `#brocanteurs/${x.brocanteur.id}`), "."),
+        el("p", { className: "boutons" }, bouton("Comparer et réunir", () => reunir(b, x.brocanteur)), bouton("Ce sont deux personnes différentes", (y) => verifier(b, x.brocanteur, y), "clair")))),
       attendent.map((d) => el("p", { className: "avis" }, "Une demande attend : ", lien(d.numero, `#demandes/${d.id}`))),
       el("p", { className: "comite-phrase" }, maintenant ? `En ${c.edition} : ${maintenant}.` : `Aucune place en ${c.edition}.`),
       el("h3", {}, "Historique"),
-      reservations.length ? tableau(["Année", "Places", "Jours", "État", "Prix", "Payé"], reservations.map((r) => ligne(lien(String(r.edition), `#reservations/${r.id}`), c.placesDe(r).map((p) => p.numero).join(", ") || "À choisir", DUREES[r.duree], STATUTS[r.statut], r.prix != null ? euros(r.prix) : "", r.montant_paye ? [euros(r.montant_paye), r.paye_le && el("small", {}, jourAn(r.paye_le))] : "")))
+      reservations.length ? tableau(["Année", "Places", "Jours", "État", "Prix", "Payé"], reservations.map((r) => ligne(lien(String(r.edition), `#reservations/${r.id}`), c.placesDe(r).map((p) => p.numero).join(", ") || "À choisir", DUREES[r.duree], STATUTS[r.statut], r.prix != null ? euros(r.prix) : "", r.montant_paye ? [euros(r.montant_paye), r.paye_le && el("small", {}, jourAn(r.paye_le))] : "")), "comite-annees")
         : el("p", {}, "Aucune réservation enregistrée."),
       siennes.length > 0 && el("div", {}, el("h4", {}, "Ses demandes"), el("ul", { className: "comite-documents" }, siennes.map((d) => el("li", {}, lien(d.numero, `#demandes/${d.id}`), el("small", {}, `${choix("demandes", "statut")[d.statut]}. ${souhaitDe(d)}.`))))),
       c.historique([b.ref, `profil ${b.id}`, ...reservations.map((r) => r.numero), ...siennes.map((d) => d.numero)], "Tout ce qui a été fait : e-mails, paiements, corrections"),
@@ -77,11 +83,12 @@ export function ouvrirBrocanteurs(c, page) {
           const d = fenetre({ titre: "Réunir avec quel profil ?", classe: "etroite", oui: "Comparer", champs: [{ nom: "avec", titre: `À comparer avec « ${b.nom_complet} »`, type: "select", options: Object.fromEntries([["", "Choisir…"], ...autres.map((x) => [`p${x.id}`, `${x.nom_complet}${x.localite ? `, ${x.localite}` : ""}`])]), required: true }],
             envoyer: (v) => { d.close(); reunir(b, c.trouver("brocanteurs", Number(v.avec.slice(1)))); } });
         }, "lien"),
+        proches.filter((x) => verifies(c, b, x.brocanteur)).map((x) => bouton(`Revoir le doublon avec ${x.brocanteur.nom_complet}`, (y) => verifier(b, x.brocanteur, y, false), "lien")),
         !reservations.length && bouton("Effacer", (x) => { if (confirm(`Effacer le profil de ${b.nom_complet} ?`)) c.agir(x, async () => { const r = await c.serveur.supprimer("brocanteurs", b.id); c.noter(r); c.aller("brocanteurs"); }, "Profil effacé."); }, "lien")),
     ];
   }
   return {
-    afficher(id) { doubles = new Set(doublons(c.donnees.brocanteurs).flatMap((p) => [p.a.id, p.b.id])); liste.afficher([...c.donnees.brocanteurs], id); },
+    afficher(id) { doubles = new Set(doublons(c).flatMap((p) => [p.a.id, p.b.id])); liste.afficher([...c.donnees.brocanteurs], id); },
     montrer: liste.montrer,
   };
 }
