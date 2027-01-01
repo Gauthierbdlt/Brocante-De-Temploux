@@ -24,7 +24,7 @@ export default function (config) {
   config.addPassthroughCopy({ style: "style" });
   config.addPassthroughCopy({ cloudflare: "/" });
   // Les mêmes calculs pour le serveur, la page du comité et sa version d'essai.
-  for (const nom of ["regles", "paiement", "tableaux", "refus", "limite", "courrier", "modeles-courrier", "liste-places", "application"]) {
+  for (const nom of ["regles", "paiement", "tableaux", "refus", "limite", "courrier", "modeles-courrier", "liste-places", "pdf", "confirmation", "application"]) {
     config.addPassthroughCopy({ [`cloudflare/_worker.js/${nom}.js`]: `style/${nom}.js` });
   }
   config.addPassthroughCopy({ "node_modules/pdf-lib/dist/pdf-lib.min.js": "style/pdf-lib.min.js" });
@@ -125,6 +125,12 @@ export default function (config) {
       if (!site[nom]) throw new Error(`Adresse inconnue entre accolades : {${nom}}. Adresses possibles : {adresse_general}, {adresse_reservation}`);
       return site[nom];
     }));
+
+  // Le logo du PDF de confirmation, sur le fond clair de son en-tête.
+  config.addAsyncShortcode("logoPdf", async () => {
+    const { data, info } = await sharp("contenu/images/logo/logo-horizontal.png").flatten({ background: "#e3f3f4" }).resize(480).jpeg({ quality: 82 }).toBuffer({ resolveWithObject: true });
+    return JSON.stringify({ jpeg: data.toString("base64"), largeur: info.width, hauteur: info.height });
+  });
 
   // Vrai pour le compte inventé. Un autre compte doit avoir des chiffres de contrôle justes.
   config.addFilter("compteEssai", (compte) => {
