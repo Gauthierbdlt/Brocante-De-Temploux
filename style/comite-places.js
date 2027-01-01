@@ -73,7 +73,8 @@ export function ouvrirPlaces(c, page) {
     for (const [nom, siennes] of parRue) {
       if (montrees >= visibles) break;
       const par = new Map(siennes.map((l) => [l.p.id, l]));
-      dessins.push(rue(`${titreCircuit(nom)}, ${jour}`, siennes.map((l) => l.p), (p) => dessiner(par.get(p.id))));
+      dessins.push(rue(`${titreCircuit(nom)}, ${jour}`, siennes.map((l) => l.p), (p) => dessiner(par.get(p.id)), c.positions.dessin(nom)));
+      if (nom.length === 1 && !c.positions.pret(nom)) dessins.push(el("p", { className: "aide" }, "Pour voir les maisons et la vraie position des places, posez les points de cette rue dans « Adresses sur la carte »."));
       montrees += siennes.length;
     }
     rues.replaceChildren(...dessins);

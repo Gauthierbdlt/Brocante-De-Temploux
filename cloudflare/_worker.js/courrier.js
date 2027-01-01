@@ -3,6 +3,7 @@
 import { installeVendredi } from "./agenda.js";
 import { MODELES } from "./modeles-courrier.js";
 import { communication, euros, lienPaiement } from "./paiement.js";
+import { adresseCalculee, lienCarte } from "./regles.js";
 
 export const MOTS = {
   fr: { agenda: "Ajouter à mon calendrier (Apple, Outlook)", agenda_google: "Ajouter à Google Agenda", agenda_vendredi: "Google Agenda : ajouter aussi le vendredi soir (installation)", paye_le: "Payé le", telecharger: "Télécharger ma confirmation (PDF)", avant_le_jour: "Téléchargez ce document avant la brocante.", sans_wifi: "Il reprend toutes vos informations. Gardez-le sur votre téléphone ou imprimez-le : le jour J, vous pourrez le consulter sans wifi ni internet.", nom: "Nom", adresse: "Adresse", email: "E-mail", telephone: "Téléphone", societe: "Société", tva: "N° TVA", marchandises: "Marchandises", present: "Présent l'année passée", meme: "Garder le même emplacement", places: "Emplacement(s)", changer: "Agrandir ou diminuer", circuit: "Circuit", longueur: "Longueur", profondeur: "Profondeur", duree: "Jours", remarques: "Remarques", numero: "Référence", surface: "Superficie", prix: "Prix", oui: "Oui", non: "Non", m: "mètres", m2: "mètres carrés", jours: { deux_jours: "Samedi et dimanche", samedi: "Samedi", dimanche: "Dimanche" }, montant: "Montant", compte: "Compte", beneficiaire: "Bénéficiaire", communication: "Communication", bouton: "Payer avec un QR code", essai: "ESSAI, NE PAS PAYER", etapes: ["Demande", "Emplacement", "Paiement", "À Temploux"], ouvrir: "Ouvrir la demande", equipe: "Équipe Réservations", permanence: "Permanences tous les mercredis de 17 h à 19 h, de mars à août" },
@@ -33,11 +34,17 @@ export function ouvrirCourrier(reglages) {
       [t.profondeur, d.profondeur ? `${nombre(d.profondeur)} ${t.m}` : ""], [t.duree, t.jours[d.duree]], [t.remarques, d.remarques],
     ]);
   };
+  /** L'adresse de chaque place et son point sur la carte. Rien pour les places qui n'en ont pas encore. */
+  const adresses = (places, langue) => {
+    const lignes = places.filter((p) => p.adresse?.trim() || lienCarte(p)), c = reglages.confirmation, dire = (v) => v[langue] ?? v.fr;
+    if (!lignes.length) return "";
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr><td bgcolor="#f4f1f8" style="padding:16px 18px;background:#f4f1f8;">${lignes.map((p) => `<p style="margin:0 0 12px;"><strong style="color:#2b1b33;">${proteger([p.numero, p.adresse?.trim()].filter(Boolean).join(langue === "fr" ? " : " : ": "))}</strong>${lienCarte(p) ? `<br><a href="${proteger(lienCarte(p))}" style="color:#a51f15;font-weight:700;">${dire(c.voir_carte)}</a>` : ""}</p>`).join("")}${lignes.some(adresseCalculee) ? `<p style="margin:0;font-size:15px;line-height:1.5;">${proteger(dire(c.adresse_calculee))}</p>` : ""}</td></tr></table>`;
+  };
   const profondeurs = (places, nombre) => [...new Set(places.map((p) => p.profondeur))].map(nombre).join(" / ");
   const donneesReservation = (r, qui, places, t, nombre, langue) => tableau([
     [t.numero, r.numero], [t.nom, `${qui.nom} ${qui.prenom}`], [t.places, places.map((p) => p.numero).join(" ; ")], [t.longueur, `${nombre(r.longueur)} ${t.m}`],
     [t.profondeur, `${profondeurs(places, nombre)} ${t.m}`], [t.surface, `${nombre(r.surface)} ${t.m2}`], [t.prix, r.prix == null ? "" : euros(r.prix, langue)], [t.duree, t.jours[r.duree]],
-  ]);
+  ]) + adresses(places, langue);
   /** La place, puis le montant : ce que l'exposant cherche en premier. */
   const grand = (titre, valeur) => `<p style="margin:0 0 4px;font-size:15px;">${titre}</p><p style="margin:0 0 20px;font-size:${valeur.length > 16 ? 24 : 38}px;line-height:1.15;font-weight:700;color:#2b1b33;">${proteger(valeur)}</p>`;
   const donneesPaiement = (r, qui, places, t, nombre, langue, paiement) => {
@@ -47,7 +54,7 @@ export function ouvrirCourrier(reglages) {
       numero: r.numero, communication: communication(r), montant, prenom: qui.prenom, nom: qui.nom, facade: memes ? r.longueur : 0, profondeur: memes ? places[0].profondeur : 0,
       jours: r.duree, zone: "", emplacement: places.map((p) => p.numero).join(", "),
     });
-    return `${paiement.essai ? `<p style="margin:0 0 20px;padding:12px 16px;background:#fff1c9;color:#4d3a08;"><strong>${t.essai}</strong></p>` : ""}${grand(t.places, places.map((p) => p.numero).join(", "))}${tableau([
+    return `${paiement.essai ? `<p style="margin:0 0 20px;padding:12px 16px;background:#fff1c9;color:#4d3a08;"><strong>${t.essai}</strong></p>` : ""}${grand(t.places, places.map((p) => p.numero).join(", "))}${adresses(places, langue)}${tableau([
       [t.longueur, `${nombre(r.longueur)} ${t.m}`], [t.profondeur, `${profondeurs(places, nombre)} ${t.m}`], [t.duree, t.jours[r.duree]],
     ])}${grand(t.montant, euros(montant, langue))}${boutonVers(adresse, t.bouton)}${tableau([
       [t.compte, paiement.provisoire ? "À indiquer dans « Règles et prix »" : paiement.compte], [t.beneficiaire, paiement.beneficiaire], [t.communication, communication(r)], [t.numero, r.numero],

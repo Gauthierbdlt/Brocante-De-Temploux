@@ -1,5 +1,5 @@
 // Page comite.html : la connexion, le menu et les données. Chaque partie de la page a son fichier :
-// comite-suivi (le tableau), comite-colonnes (les colonnes), comite-glisser, comite-tiroir et comite-fiche (le panneau de droite), comite-demandes, comite-reservations, comite-places (le plan), comite-adresses (la carte qui donne une adresse aux places), comite-place (une place), comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles, comite-regles, comite-commande (la recherche et le clavier).
+// comite-suivi (le tableau), comite-colonnes (les colonnes), comite-glisser, comite-tiroir et comite-fiche (le panneau de droite), comite-demandes, comite-reservations, comite-places (le plan), comite-adresses (la carte qui donne une adresse aux places), comite-rue (la rue avec ses maisons), comite-place (une place), comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles, comite-regles, comite-commande (la recherche et le clavier).
 // Les règles (états, priorités, prix, doublons) sont dans regles.js, le même fichier que sur le serveur.
 import { ouvrirAdresses } from "./comite-adresses.js";
 import { ouvrirBenevoles } from "./comite-benevoles.js";
@@ -13,6 +13,7 @@ import { ouvrirPaiements } from "./comite-paiements.js";
 import { ouvrirPlace } from "./comite-place.js";
 import { ouvrirPlaces } from "./comite-places.js";
 import { ouvrirRegles } from "./comite-regles.js";
+import { ouvrirPositions } from "./comite-rue.js";
 import { ouvrirReservations } from "./comite-reservations.js";
 import { ouvrirSuivi } from "./comite-suivi.js";
 import { ouvrirTiroir } from "./comite-tiroir.js";
@@ -124,6 +125,9 @@ const c = {
     return d;
   },
 };
+
+/** Où sont les places et les maisons, calculé quand une partie de la page le demande. */
+c.positions = ouvrirPositions(c);
 
 // ---------- Affichage ----------
 let minuterie;

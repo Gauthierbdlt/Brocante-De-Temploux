@@ -1,6 +1,7 @@
 // L'événement à ajouter au calendrier, depuis l'e-mail « paiement reçu » : un fichier .ics (Apple, Outlook) ou une page de Google Agenda.
 // Les phrases et les heures viennent de reglages/confirmation.yml, la place et le nom de Baserow.
 import { MOTS } from "./courrier.js";
+import { adresseCalculee, lienCarte } from "./regles.js";
 
 const FUSEAU = "Europe/Brussels";
 /** « 2027-08-21 » et « 07:00 », heure belge, deviennent 20270821T050000Z. */
@@ -19,14 +20,14 @@ function decrire({ reservation: r, brocanteur: qui, places }, { site, samedi, di
   const langue = MOTS[qui.langue] ? qui.langue : "fr", t = MOTS[langue], dire = (v) => typeof v === "object" ? v[langue] ?? v.fr : v;
   const numeros = places.map((p) => p.numero).join(", "), deux = langue === "fr" ? " :" : ":";
   const adresse = places.find((p) => p.adresse?.trim())?.adresse.trim() ?? "", village = `${site.code_postal} ${site.localite}`;
-  const heures = vendredi ? c.agenda_vendredi : c.agenda[r.duree], cartes = places.filter((p) => p.carte).map((p) => `${p.numero}${deux} ${p.carte}`);
+  const heures = vendredi ? c.agenda_vendredi : c.agenda[r.duree], cartes = places.filter((p) => p.adresse?.trim() || lienCarte(p)).map((p) => `${p.numero}${deux} ${[p.adresse?.trim(), lienCarte(p)].filter(Boolean).join("\n")}`);
   return {
     titre: `${site.nom}, ${vendredi ? dire(heures.titre).replace("{places}", numeros) : `${dire(places.length > 1 ? c.vos_places : c.votre_place).toLowerCase()} ${numeros}`}`,
     debut: enUtc(vendredi ? veille(samedi) : r.duree === "dimanche" ? dimanche : samedi, heures.debut), fin: enUtc(vendredi ? veille(samedi) : r.duree === "samedi" ? samedi : dimanche, heures.fin),
     lieu: /temploux/i.test(adresse) ? adresse : [adresse, village].filter(Boolean).join(", "),
     texte: [
       ...(vendredi ? [dire(heures.texte), ""] : []),
-      `${t.places}${deux} ${numeros}`, `${t.duree}${deux} ${t.jours[r.duree]}`, `${t.nom}${deux} ${qui.prenom} ${qui.nom}`, `${t.numero}${deux} ${r.numero}`, ...cartes, "",
+      `${t.places}${deux} ${numeros}`, `${t.duree}${deux} ${t.jours[r.duree]}`, `${t.nom}${deux} ${qui.prenom} ${qui.nom}`, `${t.numero}${deux} ${r.numero}`, ...(cartes.length ? ["", ...cartes] : []), ...(places.some(adresseCalculee) ? [dire(c.adresse_calculee)] : []), "",
       `${dire(c.titre)} (PDF)${deux}`, pdf, "",
       ...c.horaires.filter((h) => ["tous", r.duree].includes(h.jours) || (r.duree === "deux_jours" && ["samedi", "dimanche"].includes(h.jours)) || (r.duree === "samedi" && h.jours === "samedi_seul")).map((h) => `${dire(h.titre)}${deux} ${dire(h.texte)}`),
       ...(c.confirme ? [] : [dire(c.a_confirmer)]), "", `${dire(c.contacts[0].titre)}${deux} ${site.telephone}`,

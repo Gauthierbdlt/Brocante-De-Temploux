@@ -91,6 +91,10 @@ L'état se calcule d'après les réservations, pour chaque jour : une place peut
 
 L'adresse est celle de la maison la plus proche dans la rue. Plus loin que 70 mètres, seulement la rue. « Écrire dans Baserow » remplit ADRESSE et LIEN_GOOGLE_MAPS, qui donne le point exact. Si vous changez un point, les adresses écrites par cette page se corrigent au clic suivant. Une adresse écrite à la main ne change que si vous cochez « Remplacer ».
 
+L'exposant reçoit l'adresse et un lien Google Maps avec sa place : e-mail de paiement, rappel, confirmation, PDF et calendrier. Sous une adresse calculée, une phrase dit qu'elle peut être un peu décalée (`adresse_calculee` dans `reglages/confirmation.yml`). Une place sans adresse n'affiche rien de plus.
+
+Quand les points d'une rue sont posés, le plan des places montre ses maisons, et chaque place à sa vraie hauteur dans la rue, à dix mètres près.
+
 ### Changer le texte des e-mails
 
 Dans `comite.html`, page **E-mails** : le titre, la photo, l'objet et le texte de chaque e-mail, en trois langues, avec le résultat à côté. « M'envoyer un essai » l'envoie à votre adresse avec une personne inventée. Un changement enregistré sert dès le prochain envoi, sans toucher aux workflows.
@@ -169,6 +173,7 @@ Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `clou
 | `cloudflare/_worker.js/reservations.js` | relie l'application, Baserow et les réglages | oui |
 | `contenu/reglages-serveur.njk` | donne au programme les réglages de `reglages/*.yml` | non |
 | `style/comite*.js`, `contenu/comite.njk` | la page du comité, un fichier par partie. `comite-suivi` : le tableau ; `comite-tiroir` et `comite-fiche` : le panneau de droite ; `comite-statut` : les statuts et leurs couleurs ; `comite-commande` : la recherche et le clavier. `comite-colonnes` : le suivi en colonnes ; `comite-glisser` : le glisser-déposer, qui ouvre toujours une confirmation et n'enregistre rien seul. Seul `reservations-serveur.js` parle au serveur | non |
+| `style/comite-rue.js` | les maisons et les places le long de la rue | non |
 | `style/places-carte.js` | calcule où est chaque place et son adresse | non |
 | `style/exemples.js` | la page d'essai, avec des personnes inventées | non |
 | `style/reservations-serveur.js` | le seul fichier du site qui appelle le programme | non |

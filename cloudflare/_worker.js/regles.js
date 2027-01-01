@@ -14,6 +14,10 @@ export const PRIORITES = {
 export const prioriteDe = (d) => PRIORITES[genreDe(d)];
 
 // ---------- Places ----------
+/** Une adresse calculée par la page « Adresses sur la carte » : son lien a la forme que seule cette page écrit. Les autres ont été écrites à la main. */
+export const adresseCalculee = (p) => Boolean(p.adresse) && /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=-?\d+\.\d+,-?\d+\.\d+$/.test(p.carte ?? "");
+/** Le lien Google Maps d'une place, ou rien s'il n'est pas utilisable. */
+export const lienCarte = (p) => { try { const u = new URL(p.carte?.trim()); return u.protocol === "https:" ? u.href : ""; } catch { return ""; } };
 export const JOURS = ["samedi", "dimanche"];
 export const joursPris = (duree) => duree === "samedi" || duree === "dimanche" ? [duree] : JOURS;
 /** Qui occupe chaque place, par jour : Map(id de la place → { samedi, dimanche }), pour une édition. */
