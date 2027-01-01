@@ -73,8 +73,9 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
   }
   async function cacher(oui) {
     lacher();
+    const langues = soeurs();
     if (oui && !await demander({ titre: "Cacher cette page ?", oui: "Cacher la page", corps: [el("p", {}, "Une fois publié, les visiteurs ne la voient plus : elle quitte les menus, la recherche et les liens, dans les trois langues."), el("p", {}, "Rien n'est perdu. Vous pourrez la remettre quand vous voulez.")] })) return;
-    changer(() => { for (const p of soeurs()) fichier(p).ecrire(["cachee"], oui || null); });
+    changer(() => { for (const p of langues) fichier(p).ecrire(["cachee"], oui || null); });
     dire(oui ? "Page cachée. Publiez pour que les visiteurs ne la voient plus." : "Page remise. Publiez pour que les visiteurs la voient.");
   }
   function menuAjouter() {

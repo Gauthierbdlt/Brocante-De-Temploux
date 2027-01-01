@@ -4,15 +4,26 @@ Une page pour le comité : dates, évènements, annonce, contact et prix, textes
 
 ## S'en servir
 
-1. Ouvrez `administration.html`, ou **Modifier le site** dans la page du comité. La connexion est la même : l'adresse e-mail, puis le code à 6 chiffres.
-2. Choisissez ce que vous voulez changer et remplissez les champs. Rien ne part encore.
+1. Ouvrez `administration.html`, ou **Modifier le site** dans la page du comité. La connexion est la même : l'e-mail et le mot de passe de votre compte Baserow de la brocante.
+2. Le site s'affiche comme pour un visiteur. Choisissez la page et la langue en haut, puis **cliquez sur un texte ou une photo** pour le changer.
 3. Appuyez sur **Publier**, en bas. Le site change en une ou deux minutes, et la page vous le dit.
+
+Sur la page, vous pouvez aussi :
+
+- **Ajouter** : une phrase, un titre, une liste, une photo, un PDF, une date de brocante, un évènement, une actualité, une affiche, une annonce, ou un **stand de nourriture** (cliquez à son endroit sur le plan).
+- Déplacer, retirer ou compléter un élément : la petite barre qui s'ouvre près de lui.
+- **Cacher cette page**, puis **Remettre cette page**. Une page cachée quitte les menus, la recherche et les liens, dans les trois langues.
+- **Annuler**, en haut, défait le dernier changement, avant de publier.
+
+Les mêmes réglages existent en listes dans le menu de gauche.
 
 Une erreur ? **Modifications publiées**, puis **Annuler** : cette partie du site redevient comme avant.
 
 Bon à savoir :
 
 - Chaque langue a son texte. Si une traduction manque pour un évènement, une annonce ou un lieu, le site montre le français. Les textes des pages sont séparés : changez les trois.
+- Cacher une page n'est pas un secret : son texte reste lisible dans le dépôt GitHub, qui est public. N'y écrivez rien de confidentiel.
+- Les questions du formulaire de réservation ne se changent pas depuis cette page.
 - Les photos sont réduites toutes seules. Les fichiers retirés du site restent sur GitHub.
 - Les places se règlent dans la page du comité, sous Emplacements. Le compte en banque aussi, sous Règles et prix. Les prix par m² se changent ici ou là-bas : c'est le même tarif, et toutes les places de Baserow suivent. Le texte des e-mails est dans Baserow, tableau « Modèles d'e-mails ».
 - La page refuse de publier un lien cassé, une date impossible ou un titre vide, et dit où corriger.
@@ -41,7 +52,9 @@ administration.html ── /api/site (cloudflare/_worker.js/site.js) ── GitH
 - Les fichiers du dépôt restent la seule source : `reglages/*.yml`, `contenu/**/*.md`, `reglages/plan_fond.json`. On peut toujours les changer à la main.
 - `cloudflare/_worker.js/fichiers.js` liste ce que la page a le droit de changer. Le compte bancaire, les modèles et le programme n'y sont pas.
 - Chaque publication est un seul « commit », dont le message commence par `Site : `. Elle va sur la branche qui a servi à construire le site : `main` pour le site en ligne, sa propre branche pour un aperçu.
-- La construction écrit `version.json` (version en ligne, branche, dépôt) et `administration.json` (les textes publiés). Le dépôt est dans `reglages/site.yml`, ligne `depot`.
+- L'éditeur sur la page (`style/administration-page.js`) montre les vrais modèles : `style/administration-rendu.js` les fait tourner dans le navigateur avec Nunjucks, et `style/filtres.js` sert à la fois à la construction et à l'éditeur. Un nouveau filtre de modèle va donc dans `style/filtres.js`.
+- Une page cachée porte `cachee: true` en haut de ses trois fichiers.
+- La construction écrit `version.json` (version en ligne, branche, dépôt) et `administration.json` (les textes publiés et les modèles). Le dépôt est dans `reglages/site.yml`, ligne `depot`.
 - Si quelqu'un a changé le même fichier entre-temps, la publication est refusée. Rien n'est écrasé.
 - L'accès est celui de la page du comité : le compte Baserow de la brocante.
 - Si une construction échoue, le site en ligne ne change pas. La page le signale après huit minutes.
