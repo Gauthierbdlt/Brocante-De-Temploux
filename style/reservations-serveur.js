@@ -48,6 +48,10 @@ export function ouvrirServeur(adresse) {
     deposerPhoto: async (photo) => (await appeler("POST", "/photos", photo)).adresse,
     /** « places » : { id, adresse, carte, avant }, 400 au plus. */
     ecrireAdresses: (places) => appeler("POST", "/emplacements/adresses", { places }),
+    /** Une nouvelle année : l'état des places suit l'édition en préparation → { maj, edition_prete }. */
+    ouvrirEdition: () => appeler("POST", "/edition"),
+    /** Recopie les bénévoles et les tâches de l'année « de » dans l'édition en préparation. */
+    reprendreEquipe: (de) => appeler("POST", "/benevoles/reprendre", { de }),
     /** À relancer tant que « fini » vaut faux : l'hébergeur limite le nombre d'actions par appel. */
     installer: (email, motDePasse, { envois, arreter, annuler, apercu } = {}) => appeler("POST", "/installation", { email, mot_de_passe: motDePasse, envois, arreter, annuler, apercu }),
   };

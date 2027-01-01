@@ -130,7 +130,17 @@ Les toilettes, parkings, bars et textes des zones sont dans `reglages/plan.yml`.
 
 ## Chaque année
 
-1. `reglages/edition.yml` : le numéro, les deux dates, et `programme_confirme: true` quand le programme est connu.
+Juste après la brocante, pour ouvrir l'édition suivante sans rien perdre :
+
+1. `administration.html`, « Dates et éditions », **Passer à l'année suivante**, puis « Publier ».
+2. `comite.html` : un bandeau propose **Préparer Baserow**. Les vues de la nouvelle année s'ajoutent, et les places redeviennent libres.
+3. `comite.html`, page Bénévoles : **Reprendre l'équipe** de l'an passé, si vous voulez.
+
+Le menu « Édition » de `comite.html` montre toujours les années passées. Les détails sont dans [RESERVATIONS.md](RESERVATIONS.md), « Passer à l'année suivante ».
+
+Ensuite, les textes du site :
+
+1. `reglages/edition.yml` : le numéro et les deux dates sont déjà changés par l'étape ci-dessus. Mettez `programme_confirme: true` quand le programme est connu.
 2. `reservations.md`, `booking.md`, `boeking.md` : prix, dates, formulaires PDF.
 3. Le nouveau formulaire papier : déposez le PDF dans `contenu/documents`, puis changez son nom à la ligne `papier` de `reglages/formulaires.yml`.
 4. `je-suis-brocanteur.md`, `je-suis-chineur.md` et leurs traductions : les horaires et les accès au circuit. `camping.md` : les périodes d'ouverture.

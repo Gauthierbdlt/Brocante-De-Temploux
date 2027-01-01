@@ -233,6 +233,7 @@
 .comite-table small { color: var(--texte); }
 .comite-table small { display: block; }
 
+.comite-nouvelle-edition .bouton, [data-reprendre] .bouton { margin-top: 12px; }
 .comite-message { position: fixed; bottom: 24px; left: 50%; z-index: 30; display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100vw - 32px); padding: 14px 24px; border-radius: var(--rond-petit); background: var(--encre); color: #fff; font-weight: 600; transform: translateX(-50%); }
 .comite-message button { min-height: 32px; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-decoration: underline; cursor: pointer; }
 .fiche-demande { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 28px; border: 0; border-radius: var(--rond); background: var(--fond); color: var(--texte); overflow-y: auto; }

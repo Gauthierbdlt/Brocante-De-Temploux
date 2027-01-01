@@ -51,6 +51,7 @@ eleventyExcludeFromCollections: true
     <button class="bouton" type="submit">Voir ce qui manque</button>
   </form>
 
+  <div class="avis comite-nouvelle-edition" data-nouvelle-edition hidden><p></p><p><button class="bouton petit" type="button" data-preparer-edition>Préparer Baserow</button></p></div>
   <div class="comite-contenu" hidden>
     <nav class="comite-menu" aria-label="Pages du comité">
       <img src="images/logo/logo-horizontal.svg" alt="Brocante de Temploux" width="150" height="54">
@@ -84,6 +85,7 @@ eleventyExcludeFromCollections: true
     <section class="comite-page" data-page="benevoles" hidden>
       <div class="comite-barre"><h2>Bénévoles</h2><p class="boutons"><button class="bouton petit" type="button" data-nouvelle-tache>Ajouter une tâche</button><button class="bouton clair petit" type="button" data-nouveau-benevole>Ajouter une personne</button></p></div>
       <dl class="comite-totaux"><div><dt>Personnes</dt><dd data-equipe="personnes"></dd></div><div><dt>À contacter</dt><dd data-equipe="contacter"></dd></div><div><dt>Postes occupés</dt><dd data-equipe="postes"></dd></div><div><dt>Postes à pourvoir</dt><dd data-equipe="manque"></dd></div></dl>
+      <div class="avis" data-reprendre hidden><p></p><p><button class="bouton petit" type="button">Reprendre l'équipe</button></p></div>
       <h3>Tâches et horaires</h3>
       <div data-planning></div>
       <p class="vide" data-aucune-tache hidden>Aucune tâche pour l'instant. Ajoutez par exemple l'accueil des exposants, le bar ou le démontage, avec le jour, les heures et le nombre de personnes.</p>

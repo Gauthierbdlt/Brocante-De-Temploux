@@ -96,9 +96,11 @@ async function remplir(base, edition, samedi) {
   await demander(9, { nom: "Exemplaire", prenom: "Claire", email: "claire@example.com", telephone: "0470 11 11 11", rue: "Avenue du Modèle 12", code_postal: "5000", localite: "Namur", marchandises: "Vaisselle, linge ancien", present: true, meme_place: true, places_precedentes: "A003, A005" });
   await demander(6, { nom: "Essai", prenom: "Sofie", email: "sofie@example.com", telephone: "+32 470 22 22 22", rue: "Voorbeeldstraat 4", code_postal: "3000", localite: "Leuven", langue: "nl", marchandises: "Jouets anciens", circuit: "J", longueur: 4, profondeur: 2, duree: "samedi" }, "en_cours");
   await demander(3, { nom: "Dupont", prenom: "Anna", email: "anne.dupont@example.com", telephone: "0470 33 33 33", rue: "Rue du Test 7", code_postal: "5020", localite: "Temploux", riverain: true, marchandises: "Livres, bandes dessinées", circuit: "C", longueur: 5, profondeur: 3, remarques: "Près de l'église si possible" });
-  const b = await base.creer("benevoles", { nom: "Bénévole", prenom: "Lucie", email: "lucie@example.com", gsm: "0470 44 44 44", disponible: "week_end", statut: "confirme", souhait: "Le bar" });
-  await base.creer("benevoles", { nom: "Exemple", prenom: "Tom", gsm: "0470 55 55 55", disponible: "samedi", statut: "nouveau" });
-  await base.creer("taches", { titre: "Bar", jour: samedi, debut: "10:00", fin: "14:00", besoin: 3, inscrits: [b.id], lieu: "Chapiteau" });
+  const b = await base.creer("benevoles", { nom: "Bénévole", prenom: "Lucie", email: "lucie@example.com", gsm: "0470 44 44 44", disponible: "week_end", statut: "confirme", souhait: "Le bar", edition });
+  await base.creer("benevoles", { nom: "Exemple", prenom: "Tom", gsm: "0470 55 55 55", disponible: "samedi", statut: "nouveau", edition });
+  await base.creer("taches", { titre: "Bar", jour: samedi, debut: "10:00", fin: "14:00", besoin: 3, inscrits: [b.id], lieu: "Chapiteau", edition });
+  const ancien = await base.creer("benevoles", { nom: "Bénévole", prenom: "Lucie", email: "lucie@example.com", gsm: "0470 44 44 44", disponible: "week_end", statut: "confirme", edition: edition - 1 });
+  await base.creer("taches", { titre: "Accueil des exposants", jour: `${edition - 1}-08-15`, debut: "04:00", fin: "08:00", besoin: 2, inscrits: [ancien.id], edition: edition - 1 });
 }
 
 /** Un relevé de banque inventé, d'après les personnes de l'essai : un paiement exact, un à vérifier, un inconnu, un sans rapport et une dépense. */
@@ -113,7 +115,7 @@ export function releveInvente({ reservations, brocanteurs }, edition) {
 /** Répond comme le serveur. « reglages » contient les prix et les coordonnées, comme sur le serveur. */
 export function ouvrirExemples(reglages, edition, samedi) {
   const base = ouvrirMemoire(reglages.prix), prete = remplir(base, edition, samedi);
-  const router = ouvrirApplication({ base, reglages });
+  const router = ouvrirApplication({ base, reglages: { ...reglages, samedi } });
   return async (chemin, options) => {
     await prete;
     const requete = new Request(`https://essai.example${chemin}`, { ...options, headers: { ...options.headers, Authorization: "Bearer essai" } });

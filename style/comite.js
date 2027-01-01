@@ -44,7 +44,9 @@ function noter({ maj = {}, efface = {} }) {
   for (const [nom, ids] of Object.entries(efface)) donnees[nom] = donnees[nom].filter((l) => !ids.includes(l.id));
 }
 /** Le compte, les prix, les règles et les profils vérifiés, tels qu'ils sont dans Baserow. */
-function noterReglages({ paiement, tarifs, regles, differents, carte }) { Object.assign(reglages.paiement, paiement); Object.assign(c, { tarifs, regles, differents, carte }); }
+function noterReglages({ paiement, tarifs, regles, differents, carte, edition_prete: prete }) { Object.assign(reglages.paiement, paiement); Object.assign(c, { tarifs, regles, differents, carte }); annoncerEdition(prete); }
+/** Le site est passé à une autre année depuis la dernière préparation de Baserow. */
+function annoncerEdition(prete) { const a = $("[data-nouvelle-edition]"); a.hidden = !prete || prete === courante; $("p", a).textContent = `Le site prépare maintenant l'édition ${courante}. Il reste à préparer Baserow : les vues de ${courante} s'ajoutent, et les places redeviennent libres. Tout ce qui date de ${prete} reste.`; }
 async function charger() {
   const [actuels, ...listes] = await Promise.all([serveur.reglages(), ...TABLEAUX.map((t) => serveur.liste(t))]);
   noterReglages(actuels);
@@ -154,7 +156,7 @@ function afficher() {
   vue = fond;
   for (const p of $$("[data-page]")) p.hidden = p.dataset.page !== vue;
   for (const a of $$("[data-vue]")) if (a.dataset.vue === (vue === "adresses" ? "emplacements" : vue)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  const annees = [...new Set([courante, ...donnees.reservations.map((r) => r.edition), ...donnees.demandes.map((d) => d.edition)])].filter(Boolean).sort((a, b) => b - a);
+  const annees = [...new Set([courante, ...donnees.reservations.map((r) => r.edition), ...["demandes", "benevoles", "taches"].flatMap((t) => donnees[t].map((l) => l.edition))])].filter(Boolean).sort((a, b) => b - a);
   $("[data-edition]").replaceChildren(...annees.map((n) => new Option(`Édition ${n}`, n, false, n === edition)));
   vues[vue].afficher(idFond ? Number(idFond) : null);
   contenu.classList.toggle("fiche-ouverte", Boolean(idFond));
@@ -237,7 +239,7 @@ function ouvrirPreparation(etat) {
       for (const f of fait) { const [nom, quoi] = f.split(" : "); (parTableau[nom] ??= []).push(quoi?.replace(/^colonne /, "")); }
       const lignes = Object.entries(parTableau).map(([nom, quoi]) => quoi[0] ? `${nom} : ${quoi.join(", ")}` : nom);
       etat.replaceChildren(...[
-        el("p", {}, fait.length ? "Voici ce qui manque dans Baserow. Rien n'est encore ajouté, et vos données ne changeront pas." : "Il ne manque rien dans les tableaux."),
+        el("p", {}, fait.length ? "Voici ce qui manque dans Baserow. Rien n'est encore ajouté, et vos données restent." : "Il ne manque rien dans les tableaux."),
         lignes.length && el("ul", { className: "comite-manque" }, ...lignes.map((f) => el("li", {}, f))),
         choix && autres.length && el("fieldset", { className: "comite-reglages" }, el("legend", {}, "Anciens workflows à arrêter"), el("p", { className: "aide" }, "Ils sont actifs dans Baserow et refont ce que le site fait déjà : un second e-mail part, ou un profil réuni revient en double. Ils restent dans Baserow, où vous pouvez les relancer."),
           autres.map((w) => caseA(choix.arreter, w.id, w.nom, true))),
@@ -267,15 +269,16 @@ soumettre(route, async ({ email, mot_de_passe: secret }) => {
   await entrer();
   dire("Baserow est prêt.");
 });
+$("[data-preparer-edition]").addEventListener("click", () => $("[data-activer]").click());
 $("[data-activer]").addEventListener("click", () => {
   const etat = el("div", { role: "status" }), suite = ouvrirPreparation(etat), choix = { envois: {}, arreter: {} };
   const f = fenetre({
     titre: "Préparer Baserow, régler les e-mails", oui: "Voir les réglages",
-    contenu: [el("p", {}, "La page compare vos tableaux avec ce dont elle a besoin, et montre ce qui manque avant de l'ajouter. Vos données ne changent pas."), etat],
+    contenu: [el("p", {}, "La page compare vos tableaux avec ce dont elle a besoin, et montre ce qui manque avant de l'ajouter. Rien n'est effacé."), etat],
     champs: [{ nom: "email", titre: "E-mail d'un administrateur Baserow", type: "email", required: true, autocomplete: "username" }, { nom: "secret", titre: "Mot de passe Baserow", type: "password", required: true, autocomplete: "current-password" }],
     async envoyer(v, b) {
       let bilan = null;
-      const reussi = await c.agir(b, async () => { bilan = await suite(b, v.email, v.secret, choix); });
+      const reussi = await c.agir(b, async () => { bilan = await suite(b, v.email, v.secret, choix); if (!bilan) return null; const suivi = await serveur.ouvrirEdition(); annoncerEdition(suivi.edition_prete); return suivi; });
       if (b.dataset.texte) b.textContent = b.dataset.texte;
       if (bilan) { const n = Object.values(bilan.envois).filter(Boolean).length; dire(n ? `Réglages enregistrés : ${pluriel(n, "type d'e-mail actif", "types d'e-mails actifs")}.` : "Réglages enregistrés. Aucun e-mail ne part."); }
       return reussi && Boolean(bilan);
@@ -292,13 +295,14 @@ addEventListener("hashchange", () => { for (const d of $$("dialog[open]")) d.clo
 // ---------- Les parties de la page ----------
 const page = (nom) => $(`[data-page="${nom}"]`);
 const equipe = ouvrirBenevoles({
-  $, $$, el, ligne, agir: c.agir, simple, samedi, jour: jourCourt, pluriel, erreur,
+  $, $$, el, ligne, agir: c.agir, simple, samedi, courante, edition: () => edition, jour: jourCourt, pluriel, erreur,
   exporter: (...quoi) => exporter(...quoi),
   serveur: {
     tache: ({ id, ...v }) => id ? serveur.modifier("taches", id, v) : serveur.creer("taches", v), effacerTache: (id) => serveur.supprimer("taches", id),
-    benevole: ({ id, ...v }) => id ? serveur.modifier("benevoles", id, v) : serveur.creer("benevoles", v), effacerBenevole: (id) => serveur.supprimer("benevoles", id),
+    benevole: ({ id, ...v }) => id ? serveur.modifier("benevoles", id, v) : serveur.creer("benevoles", v), effacerBenevole: (id) => serveur.supprimer("benevoles", id), reprendre: (de) => serveur.reprendreEquipe(de),
   },
-  donnees: () => ({ benevoles: donnees.benevoles, taches: donnees.taches.map((t) => ({ ...t, jour: t.jour ?? "" })).sort((a, b) => (a.jour || "9").localeCompare(b.jour || "9") || a.debut.localeCompare(b.debut)) }),
+  tout: donnees,
+  donnees: () => ({ benevoles: donnees.benevoles.filter((b) => b.edition === edition), taches: donnees.taches.filter((t) => t.edition === edition).map((t) => ({ ...t, jour: t.jour ?? "" })).sort((a, b) => (a.jour || "9").localeCompare(b.jour || "9") || a.debut.localeCompare(b.debut)) }),
 });
 const demandes = ouvrirDemandes(c), reservations = ouvrirReservations(c);
 vues = {

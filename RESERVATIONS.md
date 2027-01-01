@@ -27,6 +27,23 @@ Un clic sur une ligne ouvre la fiche à droite, sans quitter la liste. Elle mont
 
 Pour vous exercer, ouvrez `comite.html?essai` : les personnes sont inventées et rien n'est enregistré.
 
+### Passer à l'année suivante
+
+Il n'y a qu'une seule base pour toutes les années. Baserow ne relie pas deux bases entre elles : avec une base par année, un brocanteur perdrait son historique.
+
+| Ce qui reste d'une année à l'autre | Ce qui appartient à une année |
+|---|---|
+| Brocanteurs, Emplacements (tailles, prix, adresses), Réglages, Modèles d'e-mails | Demandes, Réservations, Bénévoles, Tâches |
+
+Les quatre tableaux de droite ont une colonne `EDITION` (ou `Édition`) et une vue par année dans Baserow : « Demandes 2027 », « Réservations 2027 »…
+
+1. Juste après la brocante : `administration.html`, « Dates et éditions », « Passer à l'année suivante », puis « Publier ».
+2. Quelques minutes plus tard, `comite.html` montre un bandeau : cliquez sur **Préparer Baserow**. Les vues de la nouvelle année s'ajoutent à côté des anciennes, les nouvelles lignes prennent la nouvelle année, et l'état des places suit les réservations de la nouvelle année. Une place notée « Réservé » à la main, sans réservation, reste comme elle est.
+3. Page Bénévoles : **Reprendre l'équipe** recopie les personnes, « À contacter », et les tâches aux mêmes jours de la semaine, sans inscrits.
+4. À vérifier à la main : `DISPONIBILITE` des places, les prix et les règles.
+
+Rien n'est effacé. Le menu « Édition » revient à n'importe quelle année. Dans les très longs tableaux « E-mails » et « Historique », la page ne lit que les 8 000 dernières lignes ; Baserow garde le reste.
+
 ### Importer le relevé de la banque
 
 Dans le site de la banque, exportez les opérations au format CSV. Page Paiements, « Importer le relevé de la banque ». La page lit les titres de colonnes des banques belges ; si elle ne les reconnaît pas, elle demande où sont la date, le montant, le nom et la communication.
@@ -200,6 +217,8 @@ Réglages, dans les secrets de l'hébergeur : `BASEROW_JETON` (obligatoire), `BA
 | `POST /connexion` | `email`, `mot_de_passe` → `{ "jeton" }` |
 | `POST /demandes` | le formulaire, avec `reference` et `engagement` → `{ "numero", "confirmation" }` |
 | `POST /benevoles` | le formulaire des bénévoles |
+| `POST /benevoles/reprendre` | comité : `de`, l'année dont on recopie l'équipe |
+| `POST /edition` | comité : l'état des places suit l'édition en préparation → `{ "maj", "edition_prete" }` |
 | `POST /installation` | `email`, `mot_de_passe`, `envois`, `arreter`, `annuler`, `apercu` → `{ "fini", "fait", "autres", "envois" }`, à relancer tant que `fini` est faux. `apercu` montre ce qui manque sans rien ajouter |
 | `GET /liste/{tableau}` | emplacements, brocanteurs, demandes, reservations, benevoles, taches, modeles |
 | `POST`, `PATCH`, `DELETE /{tableau}[/{id}]` | ajouter, changer, effacer |

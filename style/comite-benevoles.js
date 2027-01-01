@@ -1,5 +1,5 @@
 // Page comite.html : les bénévoles, leurs coordonnées, leurs tâches et leurs horaires.
-export function ouvrirBenevoles({ $, $$, el, ligne, agir, serveur, simple, samedi, jour, pluriel, exporter, erreur, donnees }) {
+export function ouvrirBenevoles({ $, $$, el, ligne, agir, serveur, simple, samedi, courante, edition, jour, pluriel, exporter, erreur, tout, donnees }) {
   const DISPONIBLE = { week_end: "Tout le week-end", vendredi: "Vendredi", samedi: "Samedi", dimanche: "Dimanche" };
   const STATUTS = { nouveau: "À contacter", confirme: "Confirmé", absent: "Ne vient pas" };
   const fTache = $("[data-tache]"), fBenevole = $("[data-benevole]");
@@ -8,7 +8,7 @@ export function ouvrirBenevoles({ $, $$, el, ligne, agir, serveur, simple, samed
   let inscrits = [];
 
   const nom = (b) => `${b.prenom} ${b.nom}`.trim();
-  const parId = (id) => donnees().benevoles.find((b) => b.id === id);
+  const parId = (id) => tout.benevoles.find((b) => b.id === id);
   const sesTaches = (id) => donnees().taches.filter((t) => t.inscrits.includes(id));
   const heures = (t) => t.debut && t.fin ? `${t.debut} à ${t.fin}` : t.debut ? `dès ${t.debut}` : t.fin ? `jusqu'à ${t.fin}` : "Heure à fixer";
   const jourComplet = (v) => v ? new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(v)) : "Jour à fixer";
@@ -66,7 +66,16 @@ export function ouvrirBenevoles({ $, $$, el, ligne, agir, serveur, simple, samed
           el("span", { className: libres > 0 ? "comite-manque" : "" }, libres > 0 ? `Il manque ${pluriel(libres, "personne")}` : "Complet"));
       }))))));
     $("[data-aucune-tache]").hidden = taches.length > 0;
+    const avant = derniereEquipe();
+    $("[data-reprendre]").hidden = !avant;
+    if (avant) $("[data-reprendre] p").textContent = `L'équipe de ${avant} peut servir de départ pour ${courante} : les mêmes personnes, « À contacter », et les mêmes tâches aux jours de ${courante}, sans inscrits. Rien ne change dans ${avant}.`;
     afficherPersonnes();
+  }
+
+  /** La dernière année qui a une équipe, tant que celle en préparation n'a pas encore de tâches. */
+  function derniereEquipe() {
+    if (edition() !== courante || donnees().taches.length) return null;
+    return Math.max(0, ...[...tout.benevoles, ...tout.taches].map((l) => l.edition).filter((n) => n < courante)) || null;
   }
 
   // ---------- Une tâche ----------
@@ -90,7 +99,7 @@ export function ouvrirBenevoles({ $, $$, el, ligne, agir, serveur, simple, samed
     const f = $("form", fTache);
     f.reset();
     $("h2", fTache).textContent = t ? t.titre : "Nouvelle tâche";
-    for (const cle of ["titre", "jour", "debut", "fin", "lieu", "besoin", "responsable", "detail"]) f.elements[cle].value = t?.[cle] ?? { jour: samedi, besoin: 1 }[cle] ?? "";
+    for (const cle of ["titre", "jour", "debut", "fin", "lieu", "besoin", "responsable", "detail"]) f.elements[cle].value = t?.[cle] ?? { jour: edition() === courante ? samedi : "", besoin: 1 }[cle] ?? "";
     inscrits = [...(t?.inscrits ?? [])];
     afficherInscrits();
     preparer(fTache, t);
@@ -126,7 +135,7 @@ export function ouvrirBenevoles({ $, $$, el, ligne, agir, serveur, simple, samed
     $("form", fenetre).addEventListener("submit", async (e) => {
       e.preventDefault();
       const v = Object.fromEntries([...new FormData(e.target)].map(([cle, x]) => [cle, x.trim()]));
-      if (await agir($("[type=submit]", fenetre), () => enregistrer({ ...(ouvert.id && { id: ouvert.id }), ...v }), dit[0])) fenetre.close();
+      if (await agir($("[type=submit]", fenetre), () => enregistrer({ ...(ouvert.id ? { id: ouvert.id } : { edition: edition() }), ...v }), dit[0])) fenetre.close();
     });
     $("[data-effacer]", fenetre).addEventListener("click", async (e) => {
       if (confirm(question()) && await agir(e.target, () => effacer(ouvert.id), dit[1])) fenetre.close();
@@ -137,6 +146,7 @@ export function ouvrirBenevoles({ $, $$, el, ligne, agir, serveur, simple, samed
   reglerFenetre(fBenevole, (v) => serveur.benevole(v), (id) => serveur.effacerBenevole(id),
     () => `Effacer ${nom(ouvert)} et ses inscriptions ?`, ["Personne enregistrée.", "Personne effacée."]);
 
+  $("[data-reprendre] button").addEventListener("click", (e) => { const de = derniereEquipe(); agir(e.target, () => serveur.reprendre(de), `Équipe de ${de} reprise. Il reste à contacter les personnes.`); });
   $("[data-nouvelle-tache]").addEventListener("click", () => ouvrirTache(null));
   $("[data-nouveau-benevole]").addEventListener("click", () => ouvrirBenevole(null));
   cherche.addEventListener("input", afficherPersonnes);
