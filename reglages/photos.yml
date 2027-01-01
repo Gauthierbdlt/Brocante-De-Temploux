@@ -1,3 +1,4 @@
+- { image: img-5616.jpg, texte: COMBI VOLKSWAGEN, categorie: ambiance }
 # LA GALERIE PHOTOS
 # image : fichier dans contenu/images/photos ; texte : ce qu'on voit (utile aux personnes aveugles et à Google)
 # categorie : ambiance, stands, objets, ciel ou archives (les boutons au-dessus de la galerie)
