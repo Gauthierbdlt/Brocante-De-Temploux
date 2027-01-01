@@ -26,7 +26,7 @@ function ouvrirMemoire(prix) {
   };
   const modifier = async (nom, id, changements) => copie(calculer(nom, Object.assign(table(nom).find((l) => l.id === id) ?? {}, copie(changements))));
   return {
-    prete: async () => true, connecter: async () => "essai", jetonValable: async () => "essai@example.be", sousLaLimite: async () => true,
+    prete: async () => true, connecter: async () => "essai", jetonValable: async () => "essai@example.be", sousLaLimite: async () => true, signer: async () => "essai",
     lister: async (nom) => {
       // Comme les workflows de Baserow : un e-mail en attente part après deux minutes.
       if (nom === "courriers") for (const m of table(nom)) if (m.statut === "a_envoyer" && Date.now() - Date.parse(m.cree_le) > 12e4) m.statut = "envoye";

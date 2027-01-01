@@ -1,0 +1,27 @@
+# LE PDF DE CONFIRMATION que l'exposant télécharge dans l'e-mail « paiement reçu », pour le consulter sans internet le jour J.
+# Le nom, les places, les jours et le paiement viennent de Baserow. Ici, seulement les phrases et les informations pratiques.
+# Chaque ligne pratique : un titre, puis le texte. Gardez les trois langues. Les adresses et le téléphone viennent de reglages/site.yml.
+titre: { fr: Confirmation de réservation, en: Booking confirmation, nl: Bevestiging van reservering }
+fichier: { fr: confirmation, en: confirmation, nl: bevestiging }
+garder: { fr: "Gardez ce document sur votre téléphone ou imprimez-le. Il s'ouvre sans internet.", en: "Keep this document on your phone or print it. It opens without internet.", nl: "Bewaar dit document op uw telefoon of druk het af. Het opent zonder internet." }
+votre_place: { fr: Votre emplacement, en: Your stand, nl: Uw standplaats }
+vos_places: { fr: Vos emplacements, en: Your stands, nl: Uw standplaatsen }
+vos_donnees: { fr: Vos informations, en: Your details, nl: Uw gegevens }
+paiement: { fr: Votre paiement, en: Your payment, nl: Uw betaling }
+paye: { fr: Payé, en: Paid, nl: Betaald }
+le_week_end: { fr: Le week-end, en: The weekend, nl: Het weekend }
+aide: { fr: "Besoin d'aide", en: Need help, nl: Hulp nodig }
+# Affiché tant que « programme_confirme » est « false » dans reglages/edition.yml.
+a_confirmer: { fr: "Ces heures sont celles de l'édition précédente. Le comité confirmera celles de cette année.", en: "These times are those of the previous edition. The committee will confirm this year's.", nl: "Deze uren zijn die van de vorige editie. Het comité bevestigt die van dit jaar." }
+horaires:
+  - { jours: tous, titre: { fr: "Vendredi dès 18 h", en: "Friday from 6 p.m.", nl: "Vrijdag vanaf 18 uur" }, texte: { fr: "Installation. Aucune vente ce soir-là.", en: "Setting up. No sales that evening.", nl: "Opbouw. Geen verkoop die avond." } }
+  - { jours: samedi, titre: { fr: "Samedi à 7 h", en: "Saturday at 7 a.m.", nl: "Zaterdag om 7 uur" }, texte: { fr: "Début de la vente.", en: "Sales start.", nl: "Begin van de verkoop." } }
+  - { jours: samedi_seul, titre: { fr: "Samedi, de 19 h à 20 h", en: "Saturday, 7 to 8 p.m.", nl: "Zaterdag, van 19 tot 20 uur" }, texte: { fr: "Départ des exposants du samedi seulement.", en: "Saturday-only exhibitors leave.", nl: "Vertrek van wie alleen zaterdag staat." } }
+  - { jours: deux_jours, titre: { fr: "Samedi soir", en: "Saturday evening", nl: "Zaterdagavond" }, texte: { fr: "Restez jusqu'à 22 h au moins.", en: "Stay until at least 10 p.m.", nl: "Blijf minstens tot 22 uur." } }
+  - { jours: dimanche, titre: { fr: "Dimanche à 7 h", en: "Sunday at 7 a.m.", nl: "Zondag om 7 uur" }, texte: { fr: "Début de la vente.", en: "Sales start.", nl: "Begin van de verkoop." } }
+  - { jours: dimanche, titre: { fr: "Dimanche à 18 h", en: "Sunday at 6 p.m.", nl: "Zondag om 18 uur" }, texte: { fr: "Fin de la brocante. Vous pouvez remballer.", en: "The flea market ends. You can pack up.", nl: "Einde van de brocante. U kunt inpakken." } }
+contacts:
+  - { titre: { fr: "Stand Info, au pied de l'église", en: "Info stand, by the church", nl: "Infostand, bij de kerk" }, texte: "{telephone}" }
+  - { titre: { fr: "Poste médical, à côté de l'église", en: "First aid, next to the church", nl: "Medische post, naast de kerk" }, texte: "0496 23 15 23" }
+  - { titre: { fr: Urgence vitale, en: Emergency, nl: Noodgeval }, texte: "112" }
+  - { titre: { fr: Avant la brocante, en: Before the event, nl: Vóór de brocante }, texte: "{adresse_reservation}" }
