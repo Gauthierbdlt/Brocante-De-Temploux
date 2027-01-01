@@ -12,7 +12,9 @@ export const MOTS = {
 };
 /** La référence de la personne, Nom_Prénom_adresse-mail : celle de son profil (REF_BROCANTEUR), ou la même avant que le profil existe. */
 export const referenceDe = (qui) => qui.ref || [qui.nom, qui.prenom, qui.email].filter(Boolean).join("_");
-/** L'objet commence toujours par la référence de la demande entre crochets : une réservation porte celle de sa demande. Un texte de Baserow qui la cite encore ne la répète pas. */
+/** La référence de la demande : la colonne REF_DEMANDE telle quelle. Une réservation sans demande n'a que la sienne. */
+export const demandeDe = ({ demande, reservation }) => demande?.numero || reservation.numero;
+/** L'objet commence toujours par elle, entre crochets. Un texte de Baserow qui la cite encore ne la répète pas. */
 const objetAvec = (numero, texte) => `[${numero}] ${texte.replace(/,?\s*(?:réservation|booking|reservering)\s*\{numero\}/gi, "").replace(/\s*\{numero\}/g, "")}`;
 export const LOCALES = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" };
 const proteger = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]).replace(/\n/g, "<br>");
@@ -45,23 +47,23 @@ export function ouvrirCourrier(reglages) {
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr><td bgcolor="#f4f1f8" style="padding:16px 18px;background:#f4f1f8;">${lignes.map((p) => `<p style="margin:0 0 12px;"><strong style="color:#2b1b33;">${proteger([p.numero, p.adresse?.trim()].filter(Boolean).join(langue === "fr" ? " : " : ": "))}</strong>${lienCarte(p) ? `<br><a href="${proteger(lienCarte(p))}" style="color:#a51f15;font-weight:700;">${dire(c.voir_carte)}</a>` : ""}</p>`).join("")}${lignes.some(adresseCalculee) ? `<p style="margin:0;font-size:15px;line-height:1.5;">${proteger(dire(c.adresse_calculee))}</p>` : ""}</td></tr></table>`;
   };
   const profondeurs = (places, nombre) => [...new Set(places.map((p) => p.profondeur))].map(nombre).join(" / ");
-  const donneesReservation = (r, qui, places, t, nombre, langue) => tableau([
-    [t.numero, referenceDe(qui)], [t.demande, r.numero], [t.nom, `${qui.nom} ${qui.prenom}`], [t.places, places.map((p) => p.numero).join(" ; ")], [t.longueur, `${nombre(r.longueur)} ${t.m}`],
+  const donneesReservation = (r, ref, qui, places, t, nombre, langue) => tableau([
+    [t.numero, referenceDe(qui)], [t.demande, ref], [t.nom, `${qui.nom} ${qui.prenom}`], [t.places, places.map((p) => p.numero).join(" ; ")], [t.longueur, `${nombre(r.longueur)} ${t.m}`],
     [t.profondeur, `${profondeurs(places, nombre)} ${t.m}`], [t.surface, `${nombre(r.surface)} ${t.m2}`], [t.prix, r.prix == null ? "" : euros(r.prix, langue)], [t.duree, t.jours[r.duree]],
   ]) + adresses(places, langue);
   /** La place, puis le montant : ce que l'exposant cherche en premier. */
   const grand = (titre, valeur) => `<p style="margin:0 0 4px;font-size:15px;">${titre}</p><p style="margin:0 0 20px;font-size:${valeur.length > 16 ? 24 : 38}px;line-height:1.15;font-weight:700;color:#2b1b33;">${proteger(valeur)}</p>`;
-  const donneesPaiement = (r, qui, places, t, nombre, langue, paiement) => {
+  const donneesPaiement = (r, ref, qui, places, t, nombre, langue, paiement) => {
     const montant = Math.round((r.prix - (r.montant_paye || 0)) * 100) / 100;
     const memes = new Set(places.map((p) => p.profondeur)).size === 1;
     const adresse = lienPaiement(site.adresse + paiement.pages[langue], {
-      numero: r.numero, communication: communication(r), montant, prenom: qui.prenom, nom: qui.nom, facade: memes ? r.longueur : 0, profondeur: memes ? places[0].profondeur : 0,
+      numero: ref, communication: communication(r), montant, prenom: qui.prenom, nom: qui.nom, facade: memes ? r.longueur : 0, profondeur: memes ? places[0].profondeur : 0,
       jours: r.duree, zone: "", emplacement: places.map((p) => p.numero).join(", "),
     });
     return `${paiement.essai ? `<p style="margin:0 0 20px;padding:12px 16px;background:#fff1c9;color:#4d3a08;"><strong>${t.essai}</strong></p>` : ""}${grand(t.places, places.map((p) => p.numero).join(", "))}${adresses(places, langue)}${tableau([
       [t.longueur, `${nombre(r.longueur)} ${t.m}`], [t.profondeur, `${profondeurs(places, nombre)} ${t.m}`], [t.duree, t.jours[r.duree]],
     ])}${grand(t.montant, euros(montant, langue))}${boutonVers(adresse, t.bouton)}${tableau([
-      [t.compte, paiement.provisoire ? "À indiquer dans « Règles et prix »" : paiement.compte], [t.beneficiaire, paiement.beneficiaire], [t.communication, communication(r)], [t.numero, referenceDe(qui)], [t.demande, r.numero],
+      [t.compte, paiement.provisoire ? "À indiquer dans « Règles et prix »" : paiement.compte], [t.beneficiaire, paiement.beneficiaire], [t.communication, communication(r)], [t.numero, referenceDe(qui)], [t.demande, ref],
     ])}`;
   };
 
@@ -89,27 +91,28 @@ ${etape ? chemin(etape, t) : ""}
 
   /**
    * Compose un e-mail : { a, objet, message }. « modeles » contient les lignes du tableau de Baserow.
-   * Pour une demande : { demande }. Pour une réservation : { reservation, brocanteur, places }, avec « paiement », le compte à montrer, si elle doit payer.
+   * Pour une demande : { demande }. Pour une réservation : { reservation, demande, brocanteur, places }, avec « paiement », le compte à montrer, si elle doit payer.
    */
   function composer(genre, modeles, { demande, reservation, brocanteur, places = [], date = "", paiement = reglages.paiement, confirmation = site.adresse }) {
     const qui = brocanteur ?? demande;
+    const ref = demandeDe({ demande, reservation });
     const pourComite = genre === "nouvelle_demande";
     const langue = !pourComite && MOTS[qui.langue] ? qui.langue : "fr", t = MOTS[langue];
     const nombre = (n) => new Intl.NumberFormat(LOCALES[langue], { maximumFractionDigits: 2 }).format(n ?? 0);
     const depart = MODELES[genre], choisi = modeles.find((m) => m.cle === genre) ?? {};
     const dire = (quoi) => choisi[`${quoi}_${langue}`]?.trim() || (langue !== "fr" && depart[quoi][langue]) || choisi[`${quoi}_fr`]?.trim() || depart[quoi].fr;
     const valeurs = {
-      prenom: qui.prenom, nom: qui.nom, reference: referenceDe(qui), numero: (reservation ?? demande).numero, annee: String((reservation ?? demande).edition),
+      prenom: qui.prenom, nom: qui.nom, reference: referenceDe(qui), numero: ref, annee: String((reservation ?? demande).edition),
       date: date ? new Intl.DateTimeFormat(LOCALES[langue], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(date)) : "",
     };
     const remplir = (texte, mettre = (v) => v) => texte.replace(/\{(\w+)\}/g, (tout, nom) => valeurs[nom] == null ? tout : mettre(valeurs[nom]));
     const donnees = !reservation ? donneesDemande(demande, t, nombre) + (pourComite && demande.id ? boutonVers(`${site.adresse}comite.html#demandes/${demande.id}`, t.ouvrir) : "")
-      : ["paiement", "rappel"].includes(genre) ? donneesPaiement(reservation, qui, places, t, nombre, langue, paiement) : donneesReservation(reservation, qui, places, t, nombre, langue) + (genre === "paiement_recu" ? donneesConfirmation(confirmation, reservation.duree, t) : "");
+      : ["paiement", "rappel"].includes(genre) ? donneesPaiement(reservation, ref, qui, places, t, nombre, langue, paiement) : donneesReservation(reservation, ref, qui, places, t, nombre, langue) + (genre === "paiement_recu" ? donneesConfirmation(confirmation, reservation.duree, t) : "");
     // Le comité peut avoir retiré {donnees} de son texte : le PDF reste dans l'e-mail.
     const ecrit = dire("texte"), texte = genre === "paiement_recu" && !ecrit.includes("{donnees}") ? `${ecrit}\n\n{donnees}` : ecrit;
-    const sansTableau = !pourComite && !texte.includes("{donnees}") ? tableau([[t.numero, referenceDe(qui)], [t.demande, (reservation ?? demande).numero]]) : ""; // il voit toujours ses deux références
+    const sansTableau = !pourComite && !texte.includes("{donnees}") ? tableau([[t.numero, referenceDe(qui)], [t.demande, ref]]) : ""; // il voit toujours ses deux références
     const corps = texte.replace(/\s*\{donnees\}\s*/g, "\n\n{donnees}\n\n").trim().split(/\n\s*\n/).map((p) => p.trim() === "{donnees}" ? donnees : `<p style="margin:0 0 16px;">${remplir(mettreEnForme(p.trim()), proteger)}</p>`).join("") + sansTableau;
-    return { a: pourComite ? site.adresse_reservation : qui.email, objet: ((paiement.essai && ["paiement", "rappel"].includes(genre) ? `[${t.essai}] ` : "") + remplir(objetAvec((reservation ?? demande).numero, dire("objet")))).replace(/\s+/g, " ").slice(0, 200), message: habiller(corps, t, { titre: remplir(dire("titre")), photo: choisi.titre_fr?.trim() ? choisi.photo?.trim() : depart.photo, etape: depart.etape }) };
+    return { a: pourComite ? site.adresse_reservation : qui.email, objet: ((paiement.essai && ["paiement", "rappel"].includes(genre) ? `[${t.essai}] ` : "") + remplir(objetAvec(ref, dire("objet")))).replace(/\s+/g, " ").slice(0, 200), message: habiller(corps, t, { titre: remplir(dire("titre")), photo: choisi.titre_fr?.trim() ? choisi.photo?.trim() : depart.photo, etape: depart.etape }) };
   }
   return { composer };
 }
