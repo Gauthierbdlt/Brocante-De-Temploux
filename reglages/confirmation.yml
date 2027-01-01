@@ -25,6 +25,8 @@ agenda:
   deux_jours: { debut: "07:00", fin: "18:00" }
   samedi: { debut: "07:00", fin: "20:00" }
   dimanche: { debut: "07:00", fin: "18:00" }
+# Un second événement, la veille du samedi : l'installation. Pas pour les exposants du dimanche seulement, qui arrivent le dimanche.
+agenda_vendredi: { jours: [deux_jours, samedi], debut: "18:00", fin: "22:00", titre: { fr: "installation, {places}", en: "setting up, {places}", nl: "opbouw, {places}" }, texte: { fr: "Arrivée dès 18 h, pas avant : le circuit est fermé aux exposants. Prenez votre laissez-passer. Aucune vente ce soir-là.", en: "Arrive from 6 p.m., not before: the circuit is closed to exhibitors. Bring your pass. No sales that evening.", nl: "Aankomst vanaf 18 uur, niet vroeger: het circuit is gesloten voor standhouders. Neem uw doorgangsbewijs mee. Geen verkoop die avond." } }
 contacts:
   - { titre: { fr: "Stand Info, au pied de l'église", en: "Info stand, by the church", nl: "Infostand, bij de kerk" }, texte: "{telephone}" }
   - { titre: { fr: "Poste médical, à côté de l'église", en: "First aid, next to the church", nl: "Medische post, naast de kerk" }, texte: "0496 23 15 23" }
