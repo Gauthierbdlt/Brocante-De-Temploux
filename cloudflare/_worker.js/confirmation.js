@@ -1,5 +1,5 @@
 // Le PDF de confirmation : tout ce que l'exposant doit savoir le jour J, à garder sur son téléphone. Les phrases viennent de reglages/confirmation.yml.
-import { MOTS, LOCALES } from "./courrier.js";
+import { MOTS, LOCALES, referenceDe } from "./courrier.js";
 import { communication, euros } from "./paiement.js";
 import { ouvrirPdf } from "./pdf.js";
 import { adresseCalculee, lienCarte } from "./regles.js";
@@ -33,7 +33,7 @@ export function creerConfirmation({ reservation: r, brocanteur: qui, places }, {
   pdf.fond(0, 0, 595, 132, "#e3f3f4");
   pdf.logo(GAUCHE, 28, 118);
   pdf.ecrire(`${site.nom} ${r.edition}`, DROITE, 46, { corps: 11, ...fort });
-  pdf.ecrire(r.numero, DROITE, 62, { corps: 9.5, interligne: 12 });
+  pdf.ecrire(`${t.reservation} ${r.numero}`, DROITE, pdf.ecrire(referenceDe(qui), DROITE, 62, { corps: 9.5, interligne: 12 }), { corps: 9.5, interligne: 12 });
   pdf.ecrire(dire(c.titre), GAUCHE, 112, { corps: 24, ...fort });
   y = pdf.ecrire(dire(c.garder), GAUCHE, 158, { corps: 10.5 }) + 14;
 

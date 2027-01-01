@@ -66,6 +66,8 @@ Le compte et les règles sont dans le tableau « Réglages », ajouté par « Pr
 | Un profil | `Nom_Prénom_adresse-mail`, colonne `REF_BROCANTEUR` | la formule de Baserow |
 | Une réservation | celle de sa demande, colonne `Nom`. La seconde du même jour finit par `_2` | le site |
 
+L'objet de chaque e-mail commence par la référence du profil entre crochets, `[Nom_Prénom_adresse-mail]`, ajoutée toute seule. L'e-mail, le PDF et le calendrier la montrent sous « Référence », et la réservation datée sous « Réservation ».
+
 La **communication du paiement** reste un numéro, parce qu'une banque n'accepte que des chiffres dans une communication structurée. Elle est dans la fiche de la réservation, la page Paiements et leurs fichiers Excel. Tapez-la dans la recherche du suivi pour retrouver la personne.
 
 ### Deux profils pour une personne
@@ -99,7 +101,7 @@ Quand les points d'une rue sont posés, le plan des places montre ses maisons, e
 
 Dans `comite.html`, page **E-mails** : le titre, la photo, l'objet et le texte de chaque e-mail, en trois langues, avec le résultat à côté. « M'envoyer un essai » l'envoie à votre adresse avec une personne inventée. Un changement enregistré sert dès le prochain envoi, sans toucher aux workflows.
 
-Les mêmes textes se changent aussi dans Baserow, tableau **Modèles d'e-mails**. Une photo y est un nom (`village.jpg`) ou une adresse en `https://` ; une case vide veut dire « sans photo ». Gardez les mots entre accolades : `{prenom}`, `{nom}`, `{numero}`, `{annee}`, `{date}` et `{donnees}`, seul sur sa ligne, qui devient le tableau des données. `**mot**` met en gras. Un texte vide reprend celui du site.
+Les mêmes textes se changent aussi dans Baserow, tableau **Modèles d'e-mails**. Une photo y est un nom (`village.jpg`) ou une adresse en `https://` ; une case vide veut dire « sans photo ». Gardez les mots entre accolades : `{prenom}`, `{nom}`, `{reference}`, `{numero}`, `{annee}`, `{date}` et `{donnees}`, seul sur sa ligne, qui devient le tableau des données. `**mot**` met en gras. Un texte vide reprend celui du site.
 
 ### Donner accès à une personne
 

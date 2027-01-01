@@ -44,7 +44,7 @@ export function ouvrirEmails(c, page) {
   const parcourir = bouton("Choisir une photo sur l'ordinateur", () => fichier.click(), "clair");
   const champ = (pour, nom, ...contenu) => el("div", { className: "champ" }, el("label", { htmlFor: pour }, nom), contenu);
   const f = el("form", { className: "formulaire" },
-    langues, champ("m-titre", "Titre, en haut de l'e-mail", titre), champ("m-objet", "Objet", objet), champ("m-photo", "Photo", photo, el("p", {}, parcourir, fichier)),
+    langues, champ("m-titre", "Titre, en haut de l'e-mail", titre), champ("m-objet", "Objet, après la référence entre crochets qui s'ajoute toute seule", objet), champ("m-photo", "Photo", photo, el("p", {}, parcourir, fichier)),
     champ("m-texte", "Texte", texte, el("p", { className: "aide" }, "Une ligne vide commence un nouveau paragraphe. Pour mettre en gras : **deux étoiles** de chaque côté."), morceaux),
     etat, erreur, el("p", { className: "boutons" }, enregistrer, bouton("M'envoyer un essai", essayer, "clair"), bouton("Revenir au texte de départ", () => { if (confirm("Remettre le titre, la photo et les textes de départ de cet e-mail, dans les trois langues ?")) { changer(DEPART[genre]); remplir(); } }, "lien")));
   f.addEventListener("submit", async (e) => {
@@ -112,7 +112,7 @@ export function ouvrirEmails(c, page) {
     titre.value = v[`titre_${langue}`]; objet.value = v[`objet_${langue}`]; texte.value = v[`texte_${langue}`];
     const sur = v.photo && !PHOTOS[v.photo];
     photo.replaceChildren(...Object.entries({ "": "Aucune photo", ...PHOTOS, ...(sur && { [v.photo]: "Votre photo" }) }).map(([cle, nom]) => new Option(nom, cle, false, cle === v.photo)));
-    morceaux.replaceChildren("Ajouter : ", ...Object.entries({ "{prenom}": "le prénom", "{nom}": "le nom", "{numero}": "la référence", "{annee}": "l'année", ...(AVEC_DONNEES.includes(genre) && { "{date}": "la date limite" }), "{donnees}": "le tableau des informations" })
+    morceaux.replaceChildren("Ajouter : ", ...Object.entries({ "{prenom}": "le prénom", "{nom}": "le nom", "{reference}": "la référence", "{numero}": "la réservation", "{annee}": "l'année", ...(AVEC_DONNEES.includes(genre) && { "{date}": "la date limite" }), "{donnees}": "le tableau des informations" })
       .map(([mot, nom]) => bouton(nom, () => inserer(mot), "clair")));
     marquer();
     apercevoir();
