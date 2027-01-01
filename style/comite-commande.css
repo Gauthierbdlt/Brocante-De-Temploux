@@ -1,0 +1,28 @@
+/* Page comite.html : la recherche (Ctrl + K) et l'aide des raccourcis. Se charge après comite-places.css. */
+kbd { display: inline-block; min-width: 24px; padding: 1px 7px; border: 1px solid var(--bord); border-bottom-width: 2px; border-radius: 6px; background: var(--fond); color: var(--encre); font: 500 .8125rem/1.5 var(--chiffres); text-align: center; white-space: nowrap; }
+.comite-menu .comite-chercher { justify-content: space-between; margin-bottom: 10px; border: 1px solid var(--bord); background: var(--fond); color: var(--texte); }
+.comite-commande { width: min(640px, calc(100vw - 24px)); max-height: min(620px, calc(100dvh - 24px)); margin: min(12vh, 96px) auto auto; padding: 0; border: 0; border-radius: var(--rond); background: var(--fond); color: var(--texte); box-shadow: 0 24px 64px rgb(43 27 51 / .3); overflow: hidden; }
+.comite-commande[open] { display: flex; flex-direction: column; }
+.comite-commande::backdrop { background: rgb(27 27 29 / .45); }
+.comite-commande input { flex: none; width: 100%; padding: 18px 22px; border: 0; border-bottom: 1px solid var(--trait); background: none; color: var(--encre); font: inherit; font-size: 1.1875rem; outline: 0; }
+#commande-liste { flex: 1; min-height: 0; padding: 4px 10px 10px; overflow-y: auto; }
+#commande-liste [role="group"] > p { margin: 0; padding: 12px 12px 4px; font-size: .875rem; }
+#commande-liste [role="option"] { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 6px 12px; border-radius: var(--rond-petit); color: var(--encre); cursor: pointer; }
+#commande-liste [aria-selected="true"] { background: #e7eefb; }
+#commande-liste [role="option"] > span:first-child { min-width: 0; }
+#commande-liste strong { font-weight: 600; }
+#commande-liste small { display: block; overflow: hidden; font-size: .875rem; text-overflow: ellipsis; white-space: nowrap; }
+.commande-etat { display: inline-flex; flex: none; align-items: center; gap: 7px; font-size: .875rem; }
+.commande-etat::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--ton); }
+.comite-commande .vide { margin: 0; padding: 8px 22px 20px; }
+.comite-commande .vide:empty { display: none; }
+.commande-pied { flex: none; margin: 0; padding: 10px 22px; border-top: 1px solid var(--trait); font-size: .875rem; }
+.commande-pied kbd:not(:first-child) { margin-left: 8px; }
+.commande-pied kbd + kbd:nth-child(2) { margin-left: 2px; }
+.comite-touches h3 { margin: 0 0 4px; font-size: 1.0625rem; }
+.fiche-demande .comite-touches dl { grid-template-columns: 84px minmax(0, 1fr); margin: 0; }
+.comite-touches dt { display: flex; gap: 4px; align-items: start; }
+/* Un doigt n'a pas de clavier. */
+@media (hover: none) { .commande-pied, .comite-chercher kbd, [data-raccourcis] { display: none !important; } }
+@media (max-width: 899px) { .comite-menu .comite-chercher { margin: 0; } .comite-commande { margin-top: 12px; } }
+@media print { .comite-chercher { display: none; } }

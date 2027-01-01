@@ -63,9 +63,10 @@ export const parNumero = (a, b) => String(a.numero).localeCompare(String(b.numer
 /**
  * Demande quelque chose dans une fenêtre : { titre, champs, contenu, oui, envoyer, classe }.
  * champs : [{ nom, titre, type, valeur, options, moitie, aide, ...attributs }]. type : text, email, number, date, textarea, select, checkbox.
+ * « pret » : les champs sont déjà remplis, le curseur va sur le bouton et Entrée suffit.
  * « envoyer » reçoit les réponses et le bouton, et répond « true » pour fermer.
  */
-export function fenetre({ titre, champs = [], contenu = [], oui = "Enregistrer", envoyer, classe = "", autres = [] }) {
+export function fenetre({ titre, champs = [], contenu = [], oui = "Enregistrer", envoyer, classe = "", autres = [], pret = false }) {
   const erreur = el("p", { className: "erreur", role: "alert" });
   const f = el("form", { className: "formulaire" },
     el("header", {}, el("h2", { id: "fenetre-titre" }, titre), el("button", { type: "button", className: "rond", "aria-label": "Fermer", innerHTML: '<svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg>', onclick: () => d.close() })),
@@ -79,6 +80,7 @@ export function fenetre({ titre, champs = [], contenu = [], oui = "Enregistrer",
   d.addEventListener("close", () => d.remove());
   document.body.append(d);
   d.showModal();
+  if (pret) $("[type=submit]", d).focus();
   d.scrollTop = 0;
   return d;
 }

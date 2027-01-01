@@ -1,9 +1,10 @@
 // Page comite.html : la connexion, le menu et les données. Chaque partie de la page a son fichier :
-// comite-suivi (le tableau), comite-tiroir et comite-fiche (le panneau de droite), comite-demandes, comite-reservations, comite-places (le plan), comite-place (une place), comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles, comite-regles.
+// comite-suivi (le tableau), comite-tiroir et comite-fiche (le panneau de droite), comite-demandes, comite-reservations, comite-places (le plan), comite-place (une place), comite-brocanteurs, comite-paiements, comite-emails, comite-benevoles, comite-regles, comite-commande (la recherche et le clavier).
 // Les règles (états, priorités, prix, doublons) sont dans regles.js, le même fichier que sur le serveur.
 import { ouvrirBenevoles } from "./comite-benevoles.js";
 import { ouvrirBrocanteurs } from "./comite-brocanteurs.js";
-import { ouvrirDemandes } from "./comite-demandes.js";
+import { CTRL_K, ouvrirCommande } from "./comite-commande.js";
+import { ajouterDemande, ouvrirDemandes } from "./comite-demandes.js";
 import { ouvrirEmails } from "./comite-emails.js";
 import { $, $$, el, exporter, fenetre, jourCourt, ligne, moment, pluriel, simple } from "./comite-outils.js";
 import { noteEnAttente } from "./comite-fiche.js";
@@ -308,6 +309,15 @@ vues = {
   regles: ouvrirRegles(c, page("regles")),
 };
 tiroir = ouvrirTiroir(c, $("[data-tiroir]"), { fiches: { demandes: demandes.rendre, reservations: reservations.rendre, emplacements: ouvrirPlace(c, { fermer: () => c.aller(retour) }) }, ordre: () => vues.suivi.ordre(), fermer: () => c.aller(retour) });
+
+const commande = ouvrirCommande(c, {
+  texteDe: vues.suivi.texteDe,
+  pages: $$("[data-vue]").map((a) => ({ titre: a.textContent.trim(), ou: a.dataset.vue })),
+  actions: [{ titre: "Ajouter une demande", aussi: "nouvelle personne exposant", faire: () => ajouterDemande(c) }, { titre: "Envoyer les places et les paiements", aussi: "e-mail facture", ou: "paiements" }, { titre: "Importer le relevé de la banque", aussi: "csv virement", ou: "paiements" }],
+});
+$("[data-touche]").textContent = CTRL_K;
+$("[data-chercher]").addEventListener("click", commande.demander);
+$("[data-raccourcis]").addEventListener("click", commande.aider);
 
 erreur.textContent = sessionStorage.getItem("comite-message") ?? "";
 sessionStorage.removeItem("comite-message");

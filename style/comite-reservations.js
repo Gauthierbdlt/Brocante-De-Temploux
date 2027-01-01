@@ -11,7 +11,7 @@ import { CIRCUITS, choix } from "./tableaux.js";
 const STATUTS = nommerStatuts(choix("reservations", "statut")), DUREES = choix("reservations", "duree");
 const aPlacer = (r) => ["a_placer", "proposee"].includes(r.statut);
 /** Noter un paiement reçu sur le compte ou en espèces. */
-export const noterPaiement = (c, r, mode = r.mode_paiement || "virement") => fenetre({
+export const noterPaiement = (c, r, mode = r.mode_paiement || "virement") => fenetre({ pret: true,
   titre: mode === "cash" ? "Payé en cash" : "Paiement reçu", classe: "etroite", oui: "Enregistrer le paiement",
   contenu: [el("p", {}, `${c.trouver("brocanteurs", r.brocanteur[0])?.nom_complet ?? ""}, communication ${communication(r)}, ${euros(r.prix)}.`)],
   champs: [{ nom: "mode_paiement", titre: "Comment la personne a payé", type: "select", options: choix("reservations", "mode_paiement"), valeur: mode }, { nom: "montant_paye", titre: "Montant reçu au total, en euros", type: "number", valeur: r.montant_paye || r.prix, min: 0.01, max: 99999, required: true }, { nom: "paye_le", titre: "Date", type: "date", valeur: r.paye_le ?? aujourdhui(), required: true }],
