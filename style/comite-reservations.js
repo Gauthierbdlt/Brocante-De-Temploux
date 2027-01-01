@@ -5,6 +5,7 @@ import { contact, souhaitDe } from "./comite-demandes.js";
 import { autresActions, chiffre, fiche, infos, journal, notes } from "./comite-fiche.js";
 import { conseilPlace, etatDe, jourAValider, joursPris, nouveauPrix, refusPlace, totaux } from "./regles.js";
 import { communication } from "./paiement.js";
+import { couleurDe } from "./comite-place.js";
 import { CIRCUITS, choix } from "./tableaux.js";
 
 const STATUTS = nommerStatuts(choix("reservations", "statut")), DUREES = choix("reservations", "duree");
@@ -42,6 +43,13 @@ export function ouvrirReservations(c) {
   const circuitVoulu = (r) => { const d = demandeDe(r); return lirePlaces(d?.places_precedentes ?? "").places[0]?.circuit ?? (Object.keys(CIRCUITS).includes(d?.circuit) ? d.circuit : ""); };
   function choisirPlaces(r) {
     if (choixPlaces.reservation !== r.id) choixPlaces = { reservation: r.id, ids: [...r.emplacements], duree: r.duree, circuit: c.placesDe(r)[0]?.circuit ?? circuitVoulu(r) };
+    // Une place donnée depuis le plan arrive déjà choisie.
+    const pour = c.placePour;
+    if (pour && (pour.reservation === r.id || r.demande.includes(pour.demande))) {
+      const place = c.trouver("emplacements", pour.place);
+      if (place) Object.assign(choixPlaces, { ids: [...new Set([...choixPlaces.ids, place.id])], circuit: place.circuit });
+      c.placePour = null;
+    }
     const e = choixPlaces, prises = c.prises(r.id), d = demandeDe(r);
     const choisies = e.ids.map((id) => c.trouver("emplacements", id)).filter(Boolean);
     const refus = choisies.map((p) => refusPlace(r.emplacements.includes(p.id) ? { ...p, statut: "disponible" } : p, e.duree, prises)).filter(Boolean);
@@ -51,10 +59,11 @@ export function ouvrirReservations(c) {
     const vus = joursPris(e.duree), ceJour = vus.includes(e.jour) ? e.jour : vus[0];
     /** Pourquoi la place est prise, vu du plan affiché : elle peut être libre ce jour-là et prise l'autre. */
     const dire = (p, sur) => { const ici = etatDe(p, prises, sur); return ici.etat !== "libre" ? ici.titre : vus.length > 1 ? `Prise le ${vus.find((j) => !sur.includes(j))}` : "2 jours seulement"; };
+    const teinte = (p) => { const t = couleurDe(etatDe(p, prises, vus).etat); return t === "libre" ? "ferme" : t; };
     const aValider = jourAValider(choisies, e.duree);
     const pastille = (p, sur = vus) => {
       const refuse = refusPlace(p, e.duree, prises), pris = e.ids.includes(p.id);
-      return el("button", { type: "button", className: `comite-place${pris ? " choisie" : refuse ? " prise" : ""}`, disabled: Boolean(refuse) && !pris, title: refuse || `${metres(p.longueur)} m sur ${metres(p.profondeur)} m${p.remarques ? `. ${p.remarques}` : ""}`, "aria-pressed": String(pris), onclick: () => basculer(p) },
+      return el("button", { type: "button", className: `comite-place${pris ? " choisie" : refuse ? ` prise ton-${teinte(p)}` : ""}`, disabled: Boolean(refuse) && !pris, title: refuse || `${metres(p.longueur)} m sur ${metres(p.profondeur)} m${p.remarques ? `. ${p.remarques}` : ""}`, "aria-pressed": String(pris), onclick: () => basculer(p) },
         p.numero, el("small", {}, refuse && !pris ? dire(p, sur) : `${metres(p.longueur)} × ${metres(p.profondeur)}`));
     };
     // Les places que l'exposant a citées, et celles de sa dernière réservation.
@@ -80,6 +89,7 @@ export function ouvrirReservations(c) {
       el("div", { className: "comite-saisie" }, el("label", {}, "Numéros", saisie), bouton("Ajouter", ajouter, "clair"), el("label", {}, "Jours", duree)),
       el("div", { className: "comite-saisie" }, el("label", {}, "La rue", circuit), duCircuit.length > 0 && el("p", { className: "aide" }, `${libres} places libres ${vus.length > 1 ? "les deux jours" : `le ${ceJour}`} sur ${duCircuit.length}. Cliquez pour choisir.`)),
       duCircuit.length > 0 && choisirJour(vus, ceJour, (j) => { e.jour = j; c.afficher(); }),
+      duCircuit.length > 0 && el("p", { className: "legende" }, [["libre", "Libre"], ["reserve", "Réservée"], ["paye", "Payée"], ["ferme", "Pas possible"], ["choisie", "Choisie"]].map(([t, titre]) => el("span", { className: `ton-${t}` }, titre))),
       duCircuit.length > 0 && el("div", { className: "haute" }, rue(`${titreCircuit(e.circuit)}, ${ceJour}`, duCircuit, (p) => pastille(p, [ceJour]))),
       choisies.length > 0 && el("div", {}, el("p", { className: "aide" }, "Choisies"), el("div", { className: "comite-places-liste" }, choisies.map((p) => pastille(p))),
         el("p", { className: "comite-chiffre" }, el("strong", {}, total.prix == null ? "Prix à fixer" : euros(total.prix)), el("span", {}, `${metres(total.longueur)} m, ${metres(total.surface)} m²${brocanteurDe(r)?.reduction ? `, réduction de ${metres(brocanteurDe(r).reduction)} %` : ""}`))),

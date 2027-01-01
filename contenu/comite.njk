@@ -14,6 +14,7 @@ eleventyExcludeFromCollections: true
   <link rel="stylesheet" href="style/comite.css">
   <link rel="stylesheet" href="style/comite-suivi.css">
   <link rel="stylesheet" href="style/comite-tiroir.css">
+  <link rel="stylesheet" href="style/comite-places.css">
   <script src="style/comite.js" type="module"></script>
   <script type="application/json" id="reglages">{{ { adresse: reservations.serveur, reglages: { edition: (edition.samedi | annee), prix: site.prix, site: { nom: site.nom, adresse: "", association: site.association, rue: site.rue, code_postal: site.code_postal, localite: site.localite, telephone: site.telephone, adresse_reservation: site.adresse_reservation }, paiement: { compte: ("" if paiement.provisoire else paiement.compte), beneficiaire: paiement.beneficiaire, essai: (paiement.compte | compteEssai), provisoire: paiement.provisoire, pages: { fr: ("payer" | lien("fr", collections.pages)), en: ("payer" | lien("en", collections.pages)), nl: ("payer" | lien("nl", collections.pages)) } } }, edition: (edition.samedi | annee), samedi: (edition.samedi | iso) } | json | safe }}</script>
 </head>
