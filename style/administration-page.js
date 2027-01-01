@@ -29,7 +29,7 @@ const STYLE_OUTILS = `
 const net = (t) => String(t ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 
 export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
-  const { el, bouton, demander, choisirImage, choisirPdf, demanderLien, marquer, dire, fenetre, vueDansFenetre, champsElement, ouvrirVue, verifierEtroit } = outils;
+  const { el, bouton, demander, choisirImage, choisirPdf, demanderLien, marquer, dire, fenetre, vueDansFenetre, champsElement, ouvrirVue } = outils;
   const rendu = creerRendu({ sources, contenu, pages });
   const { md } = rendu;
   let page = pages.find((p) => p.cle === "index" && p.lang === "fr");

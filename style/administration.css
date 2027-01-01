@@ -102,3 +102,31 @@
 .comite-page > .aide { margin-top: 8px; }
 .comite-page > .aide + .comite-taches { margin-top: 20px; }
 [data-question-contenu] p + ul { margin-top: -8px; }
+
+/* « Sur la page » : la barre du haut, puis la page dans son cadre. */
+.comite-page.visuel { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.comite-page.visuel > * { max-width: none; }
+.visuel-tete { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 20px 8px; }
+.visuel-tete > select { flex: 0 1 260px; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--bord); border-radius: var(--rond-petit); background: var(--fond); color: var(--encre); font: inherit; font-weight: 600; }
+.visuel-tete .bouton { min-height: 44px; }
+.visuel-tete .bouton:disabled { opacity: .45; cursor: default; }
+.visuel-langues { display: flex; border: 1px solid var(--bord); border-radius: var(--rond-petit); overflow: hidden; }
+.visuel-langues button { min-width: 44px; min-height: 42px; padding: 0 10px; border: 0; background: none; color: var(--encre); font: inherit; font-weight: 600; cursor: pointer; }
+.visuel-langues [aria-current] { background: var(--encre); color: #fff; }
+.visuel-menu { position: relative; }
+.visuel-menu > summary { list-style: none; cursor: pointer; }
+.visuel-menu > summary::-webkit-details-marker { display: none; }
+.visuel-menu > div { position: absolute; top: calc(100% + 6px); left: 0; z-index: 25; width: 260px; max-height: min(70vh, 640px); padding: 8px; border: 1px solid var(--bord); border-radius: var(--rond-petit); background: var(--fond); box-shadow: 0 12px 32px rgb(43 27 51 / .2); overflow-y: auto; }
+.visuel-menu p { padding: 10px 12px 4px; color: var(--texte); font-size: .875rem; }
+.visuel-menu button { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--rond-petit); background: none; color: var(--encre); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.visuel-menu button:hover { background: var(--doux); }
+.comite-page.visuel > .visuel-aide { flex: none; margin: 0; padding: 0 20px 10px; }
+.visuel-fond { flex: 1; min-height: 0; border-top: 1px solid var(--bord); background: var(--doux); }
+.visuel-cadre { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+.visuel-cadre.telephone { width: 390px; max-width: 100%; margin-inline: auto; border-inline: 1px solid var(--bord); }
+.admin-fermer { position: sticky; top: -28px; z-index: 2; justify-content: flex-end; margin: -28px -28px 8px; padding: 14px 28px; background: var(--fond); }
+@media (max-width: 899px) {
+  .visuel-fond { flex: none; height: calc(100dvh - 120px); }
+  .visuel-taille { display: none; }
+  .visuel-tete { padding-inline: 16px; }
+}

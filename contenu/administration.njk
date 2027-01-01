@@ -14,6 +14,7 @@ eleventyExcludeFromCollections: true
   <link rel="stylesheet" href="style/comite.css">
   <link rel="stylesheet" href="style/administration.css">
   <script src="style/markdown-it.min.js" defer></script>
+  <script src="style/nunjucks.min.js" defer></script>
   <script src="style/administration.js" type="module"></script>
   <script type="application/json" id="reglages">{"serveur": {{ reservations.serveur | json | safe }}, "groupes": {{ navigation | json | safe }}, "pages": [{% for p in collections.pages %}{% if not loop.first %}, {% endif %}{{ { cle: p.data.cle, lang: p.data.lang, chemin: p.inputPath, titre: p.data.menu or p.data.titre, adresse: p.url } | json | safe }}{% endfor %}], "newsletters": [{% for p in collections.newsletters %}{% if not loop.first %}, {% endif %}{{ { lang: p.data.lang, chemin: p.inputPath, titre: p.data.titre, public: p.data.public } | json | safe }}{% endfor %}]}</script>
 </head>
@@ -37,10 +38,13 @@ eleventyExcludeFromCollections: true
   <div class="comite-contenu" hidden>
     <nav class="comite-menu" aria-label="Parties du site à modifier">
       <img src="images/logo/logo-horizontal.svg" alt="Brocante de Temploux" width="150" height="54">
-      <a href="#accueil" data-vue="accueil">Que changer ?</a>
+      <a href="#page" data-vue="page">Modifier sur la page</a>
+      <a href="#accueil" data-vue="accueil">Tout ce qu'on peut changer</a>
       <p class="comite-rubrique">Informations</p>
       <a href="#dates" data-vue="dates">Dates et éditions</a>
       <a href="#evenements" data-vue="evenements">Évènements</a>
+      <a href="#actualites" data-vue="actualites">Actualités</a>
+      <a href="#horaires" data-vue="horaires">Programme des deux jours</a>
       <a href="#annonce" data-vue="annonce">Annonce</a>
       <a href="#infos" data-vue="infos">Contact et prix</a>
       <a href="#pages" data-vue="pages">Textes des pages</a>
@@ -72,6 +76,10 @@ eleventyExcludeFromCollections: true
   </div>
 </main>
 
+<dialog class="fiche-demande" data-fenetre aria-label="Détails">
+  <p class="boutons admin-fermer"><button class="bouton petit" type="button" data-ferme>Terminé</button></p>
+  <div data-fenetre-contenu></div>
+</dialog>
 <dialog class="fiche-demande" data-choix-image aria-labelledby="choix-image-titre">
   <header><h2 id="choix-image-titre">Choisir une image</h2><button class="rond" type="button" data-ferme aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg></button></header>
   <p class="boutons admin-fichier"><label class="bouton"><input class="cache" type="file" accept="image/*" data-fichier-image>Prendre une photo sur cet appareil</label></p>

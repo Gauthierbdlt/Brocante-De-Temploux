@@ -4,6 +4,7 @@
 import { ouvrirServeur } from "./reservations-serveur.js";
 import { estImage, ouvrirContenu, verifier } from "./administration-contenu.js";
 import { enTrace, mesurer, ouvrirCarte, versCarte, versTerre } from "./administration-carte.js";
+import { creerEditeur } from "./administration-page.js";
 
 const $ = (s, ou = document) => ou.querySelector(s);
 const $$ = (s, ou = document) => [...ou.querySelectorAll(s)];
@@ -21,12 +22,13 @@ const LANGUES = [["fr", "Français"], ["nl", "Néerlandais"], ["en", "Anglais"]]
 const SESSION = "comite-jeton"; // la même connexion que comite.html
 const zone = $("[data-contenu]"), erreur = $(".comite-erreur");
 
-let contenu, sources;
+let contenu, sources, editeurPage;
 let essai = true;
 let jeton = "";
-let vue = "accueil";
+let vue = "page";
 const R = (nom) => contenu.fichier(`reglages/${nom}.yml`);
 const NOMS = {
+  actualites: "Actualités", horaires: "Programme des deux jours", textes: "Petits textes du site",
   dates: "Dates et éditions", evenements: "Évènements", annonce: "Annonce", infos: "Contact et prix", pages: "Textes des pages", affiches: "Affiches",
   images: "Images des pages", photos: "Galerie photos", partenaires: "Partenaires", dessinateurs: "Dessinateurs", videos: "Vidéos", lieux: "Points de vente et lieux", zones: "Zones",
 };
@@ -119,6 +121,36 @@ const champLien = (o) => {
   return c;
 };
 
+const champPage = (f, cle, valeur) => champ({ titre: "Page à ouvrir, facultative", valeur, choix: [["", "Aucune"], ...toutesPages.filter((p) => p.lang === "fr").map((p) => [p.cle, p.titre])], change: (v) => f.ecrire(cle, v) });
+/** Un lien vers une page du site, un document ou un autre site. Rend { texte, adresse }, ou null. */
+function demanderLien({ lang, texte = "", adresse = "", seulement = false }) {
+  const connue = toutesPages.some((p) => p.adresse === adresse);
+  return demander({ titre: adresse ? "Changer le lien" : "Ajouter un lien", oui: adresse ? "Changer" : "Ajouter", corps: [!seulement && el("div", { className: "champ" }, el("label", { htmlFor: "l-texte" }, "Texte du lien"), el("input", { id: "l-texte", value: texte })),
+    el("div", { className: "champ" }, el("label", { htmlFor: "l-page" }, "Page du site"), el("select", { id: "l-page" }, new Option("Un autre site", ""), toutesPages.filter((p) => p.lang === lang || p.adresse === adresse).map((p) => new Option(p.titre, p.adresse, false, p.adresse === adresse)))),
+    el("div", { className: "champ" }, el("label", { htmlFor: "l-adresse" }, "Ou l'adresse d'un autre site"), el("input", { id: "l-adresse", inputMode: "url", placeholder: "https://", value: connue ? "" : adresse }))].filter(Boolean),
+  lire: () => {
+    const t = seulement ? "" : $("#l-texte").value.trim().replace(/[[\]]/g, ""), cible = $("#l-page").value || $("#l-adresse").value.trim().replace(/^www\./, "https://www.");
+    if (!seulement && !t) throw new Error("Écrivez le texte du lien.");
+    if (!$("#l-page").value && cible !== adresse && !/^(https?:\/\/|mailto:|tel:)[^\s()]+$/.test(cible)) throw new Error("Choisissez une page, ou écrivez une adresse qui commence par https://");
+    if (!cible) throw new Error("Choisissez une page, ou écrivez une adresse.");
+    return { texte: t, adresse: cible };
+  } });
+}
+/** Un PDF pris sur l'appareil. Rend { titre, nom }, ou null. */
+function choisirPdf() {
+  return new Promise((ok) => {
+    const entree = el("input", { type: "file", accept: "application/pdf" });
+    entree.addEventListener("cancel", () => ok(null));
+    entree.addEventListener("change", () => {
+      const [x] = entree.files;
+      if (x?.size > 2_900_000) { dire("Ce PDF est trop lourd. Le maximum est de 2,9 Mo."); return ok(null); }
+      const t = x?.name.replace(/\.pdf$/i, "");
+      ok(x ? { titre: t.replace(/[[\]]/g, ""), nom: contenu.garder("documents", t, "pdf", x) } : null);
+    });
+    entree.click();
+  });
+}
+
 // ---------- Images ----------
 /** Réduit la photo et la rend lisible partout : JPEG, ou PNG si elle a un fond transparent. */
 async function preparerImage(fichier, maximum = 1600) {
@@ -198,8 +230,11 @@ function listeDe(f, cle, { nom, resume, formulaire, ouvert = null, ordre = true,
 const VUES = {
   accueil: () => {
     const choix = [
+      ["page", "Une page, en cliquant dessus", "Vous voyez la page comme un visiteur : cliquez sur un texte ou une photo"],
       ["dates", "Les dates de la prochaine brocante", "Elles changent partout sur le site, en trois langues"],
       ["evenements", "Un évènement", "Une date dans l'agenda : bourse, souper, concert, réunion"],
+      ["actualites", "Une actualité", "Une nouvelle sur l'accueil et sur la page Actualités"],
+      ["horaires", "Le programme des deux jours", "Les activités, heure par heure"],
       ["annonce", "Une annonce importante", "Une ligne en haut de toutes les pages"],
       ["affiches", "Une affiche", "La nouvelle affiche, avec son année et son auteur"],
       ["images", "Une image d'une page", "Une photo à la place d'un dessin, par exemple"],
@@ -216,20 +251,24 @@ const VUES = {
     const f = R("edition"), e = f.lire();
     const suivantes = el("ol", { className: "admin-dates" }, e.suivantes.map((s, i) => el("li", {}, el("strong", {}, `${e.numero + i + 1}e édition`),
       champ({ titre: "Samedi", type: "date", valeur: s.samedi, change: (v) => f.ecrire(["suivantes", i, "samedi"], v, true) }), champ({ titre: "Dimanche", type: "date", valeur: s.dimanche, change: (v) => f.ecrire(["suivantes", i, "dimanche"], v, true) }))));
+    // Toujours le troisième week-end d'août.
+    const ajouterSuivante = () => {
+      const an = Number((f.lire("suivantes").at(-1)?.samedi ?? f.lire("samedi")).slice(0, 4)) + 1, samedi = 15 + (6 - new Date(Date.UTC(an, 7, 15)).getUTCDay());
+      f.ajouter(["suivantes"], { samedi: `${an}-08-${samedi}`, dimanche: `${an}-08-${samedi + 1}` });
+    };
     const passer = async () => {
       const [suivante] = f.lire("suivantes");
       if (!suivante) return dire("Ajoutez d'abord les dates de l'édition suivante.");
       if (!await demander({ titre: "Passer à l'année suivante ?", oui: "Passer à l'année suivante", corps: el("p", {}, `Le site annoncera la ${f.lire("numero") + 1}e édition, le ${jourLong(suivante.samedi)} et le ${jourLong(suivante.dimanche)}. Le programme affiché redevient celui de l'an passé, jusqu'à ce que vous confirmiez le nouveau.`) })) return;
-      const annee = Number(f.lire("samedi").slice(0, 4)), derniere = f.lire("suivantes").at(-1).samedi;
+      const annee = Number(f.lire("samedi").slice(0, 4));
       f.ecrire(["numero"], f.lire("numero") + 1);
       f.ecrire(["samedi"], suivante.samedi);
       f.ecrire(["dimanche"], suivante.dimanche);
       f.ecrire(["programme_confirme"], false);
       f.ecrire(["programme_affiche"], annee);
+      // D'abord ajouter, puis retirer : le site garde le même nombre d'années à l'avance.
+      ajouterSuivante();
       f.retirer(["suivantes"], 0);
-      // Toujours le troisième week-end d'août : le site garde le même nombre d'années à l'avance.
-      const an = Number(derniere.slice(0, 4)) + 1, samedi = 15 + (6 - new Date(Date.UTC(an, 7, 15)).getUTCDay());
-      f.ajouter(["suivantes"], { samedi: `${an}-08-${samedi}`, dimanche: `${an}-08-${samedi + 1}` });
       marquer(); afficher();
     };
     return [titre("Dates et éditions"),
@@ -241,6 +280,8 @@ const VUES = {
         champ({ titre: "Année du programme affiché", type: "number", valeur: e.programme_affiche, change: (v) => f.ecrire(["programme_affiche"], v, true) })),
       el("p", { className: "boutons admin-suite" }, bouton("Passer à l'année suivante", passer)),
       el("h3", {}, "Les éditions suivantes"), suivantes,
+      el("p", { className: "boutons admin-suite" }, bouton("Ajouter une date de brocante", () => { ajouterSuivante(); marquer(); afficher(); }, "bouton petit"), e.suivantes.length > 0 && bouton("Retirer la dernière", () => { f.retirer(["suivantes"], e.suivantes.length - 1); marquer(); afficher(); }, "lien-efface")),
+      aide("Le site propose le troisième week-end d'août. Changez la date si besoin."),
       aide("Certains textes parlent aussi d'une année précise, comme les prix et les accès. Relisez-les dans ", versVue("pages", "Textes des pages"), ".")];
   },
 
@@ -263,6 +304,38 @@ const VUES = {
       f.lire()?.length ? liste : el("p", { className: "vide" }, "Aucun évènement pour l'instant. L'agenda n'apparaît pas sur le site tant qu'il est vide."), (n) => liste.dessiner(n)];
   },
 
+  actualites: () => {
+    const f = R("actualites");
+    const liste = listeDe(f, [], {
+      nom: "cette actualité", ordre: false, confirmer: true,
+      resume: (o) => ({ image: o.image, titre: o.titre?.fr ?? o.titre, detail: o.date && jourLong(o.date) }),
+      formulaire: (o, i) => [
+        langues(f, [i, "titre"], "Titre"), champ({ titre: "Date", type: "date", valeur: o.date, change: (v) => f.ecrire([i, "date"], v) }),
+        langues(f, [i, "texte"], "Texte", { long: true }), champPage(f, [i, "page"], o.page),
+        champImage({ valeur: o.image, retirable: true, change: (v) => f.ecrire([i, "image"], v) })],
+    });
+    return [titre("Actualités", bouton("Ajouter une actualité", () => { f.ajouter([], { date: new Date().toLocaleDateString("sv-SE"), titre: { fr: "" }, texte: { fr: "" } }, true); marquer(); afficher(0); }, "bouton petit")),
+      aide("L'accueil montre les trois plus récentes, la page Actualités les montre toutes."), liste, (n) => liste.dessiner(n)];
+  },
+
+  horaires: () => {
+    const f = R("horaires"), listes = {};
+    const jour = (j, nom) => {
+      listes[j] = listeDe(f, [j], {
+        nom: "cette activité", confirmer: true,
+        resume: (o) => ({ titre: o.titre?.fr ?? o.titre, detail: o.debut ? `${o.debut}${o.fin ? ` à ${o.fin}` : ""}` : o.quand?.fr }),
+        formulaire: (o, i) => [
+          langues(f, [j, i, "titre"], "Titre"),
+          champ({ titre: "Début", type: "time", valeur: o.debut, moitie: true, change: (v) => f.ecrire([j, i, "debut"], v) }), champ({ titre: "Fin", type: "time", valeur: o.fin, moitie: true, change: (v) => f.ecrire([j, i, "fin"], v) }),
+          langues(f, [j, i, "quand"], "Ou un moment sans heure, comme « En soirée »"),
+          champ({ titre: "Sorte d'activité", valeur: o.genre, choix: [["brocante", "Brocante"], ["expo", "Exposition"], ["musique", "Musique"], ["famille", "Famille"], ["saveurs", "Manger et boire"]], change: (v) => f.ecrire([j, i, "genre"], v) }),
+          langues(f, [j, i, "lieu"], "Lieu"), langues(f, [j, i, "texte"], "Explication", { long: true }), champPage(f, [j, i, "page"], o.page)],
+      });
+      return [el("div", { className: "comite-barre" }, el("h3", {}, nom), bouton("Ajouter une activité", () => { f.ajouter([j], { debut: "", genre: "famille", titre: { fr: "" }, texte: { fr: "" } }); marquer(); afficher({ jour: j, rang: f.lire(j).length - 1 }); }, "bouton petit")), listes[j]];
+    };
+    return [titre("Programme des deux jours"), aide("Le programme heure par heure de la page Programme, dans l'ordre d'affichage."), ...jour("samedi", "Samedi"), ...jour("dimanche", "Dimanche"), ({ jour: j, rang }) => listes[j].dessiner(rang)];
+  },
+
   annonce: () => {
     const f = R("annonce"), a = f.lire();
     return [titre("Annonce"), aide("Une ligne colorée en haut de toutes les pages, par exemple pour un parking fermé ou un feu d'artifice annulé."),
@@ -283,7 +356,8 @@ const VUES = {
         t("adresse_general", "E-mail général", { type: "email" }), t("adresse_reservation", "E-mail des réservations", { type: "email", indication: "Elle reçoit aussi les nouvelles demandes de stand." }),
         t("association", "Association"), t("rue", "Rue"), t("code_postal", "Code postal", { moitie: true }), t("localite", "Localité", { moitie: true }), t("facebook", "Page Facebook", { type: "url" })),
       el("h3", {}, "Prix des stands, en euros"), aide("Un seul tarif pour tout. Quand vous publiez, le prix change dans le formulaire, dans les pages en trois langues, et pour toutes les places du tableau Baserow. Votre mot de passe Baserow sera demandé. Les réservations déjà faites gardent leur prix."),
-      el("div", { className: "formulaire admin-champs" }, n("prix", "un_jour", "Rue, un jour, par m²"), n("prix", "deux_jours", "Rue, deux jours, par m²"), n("prix", "chapiteau_un_jour", "Chapiteau, un jour, par mètre"), n("prix", "chapiteau_deux_jours", "Chapiteau, deux jours, par mètre"))];
+      el("div", { className: "formulaire admin-champs" }, n("prix", "un_jour", "Rue, un jour, par m²"), n("prix", "deux_jours", "Rue, deux jours, par m²"), n("prix", "chapiteau_un_jour", "Chapiteau, un jour, par mètre"), n("prix", "chapiteau_deux_jours", "Chapiteau, deux jours, par mètre")),
+      el("h3", {}, "La brocante en chiffres"), el("div", { className: "formulaire admin-champs" }, n("chiffres", "kilometres", "Kilomètres de circuit"), n("chiffres", "exposants", "Exposants"), n("chiffres", "benevoles", "Bénévoles"), n("chiffres", "visiteurs_min", "Visiteurs, au moins"), n("chiffres", "visiteurs_max", "Visiteurs, au plus"))];
   },
 
   affiches: () => {
@@ -348,8 +422,9 @@ const VUES = {
   },
 
   photos: () => simple("photos", "Galerie photos", "Ajouter une photo", "photos", "image", "cette photo",
-    (o) => ({ titre: o.texte }), (f, o, i) => [champ({ titre: "Ce qu'on voit sur la photo", valeur: o.texte, change: (v) => f.ecrire([i, "texte"], v, true) })],
-    "Les photos de la page Photos, dans l'ordre d'affichage.", (image) => ({ image, texte: "" })),
+    (o) => ({ titre: o.texte }), (f, o, i) => [champ({ titre: "Ce qu'on voit sur la photo", valeur: o.texte, change: (v) => f.ecrire([i, "texte"], v, true) }),
+      champ({ titre: "Sujet", valeur: o.categorie, choix: [["ambiance", "Ambiance"], ["stands", "Stands"], ["objets", "Objets"], ["ciel", "Vue du ciel"], ["archives", "Archives"]], change: (v) => f.ecrire([i, "categorie"], v) })],
+    "Les photos de la page Photos, dans l'ordre d'affichage.", (image) => ({ image, texte: "", categorie: "ambiance" })),
   partenaires: () => simple("partenaires", "Partenaires", "Ajouter un partenaire", "partenaires", "logo", "ce partenaire",
     (o) => ({ titre: o.nom }), (f, o, i) => [champ({ titre: "Nom", valeur: o.nom, change: (v) => f.ecrire([i, "nom"], v, true) }), champLien({ titre: "Site, facultatif", valeur: o.lien, indication: "L'adresse complète, qui commence par https://", change: (v) => f.ecrire([i, "lien"], v.trim(), true) })],
     "Leurs logos sont sur la page d'accueil et sur la page Partenaires.", (logo) => ({ nom: "", logo, lien: "" })),
@@ -362,7 +437,7 @@ const VUES = {
     (o) => ({ titre: o.titre?.fr }), (f, o, i) => [langues(f, [i, "titre"], "Titre"), champ({ titre: "Source", valeur: o.source, change: (v) => f.ecrire([i, "source"], v, true) }), champLien({ titre: "Adresse de la vidéo", valeur: o.lien, indication: "L'adresse complète, qui commence par https://", change: (v) => f.ecrire([i, "lien"], v.trim(), true) })],
     "Une image cliquable qui ouvre la vidéo.", (image) => ({ titre: { fr: "" }, source: "", image, lien: "" })),
 
-  lieux: vueLieux, zones: vueZones, pages: vuePages, historique: vueHistorique,
+  page: () => editeurPage.montrer(), lieux: vueLieux, zones: vueZones, pages: vuePages, historique: vueHistorique,
 };
 /** Une liste où chaque élément est une image avec quelques champs. */
 function simple(nom, t, ajouter, dossier, cleImage, ce, resume, champs, explication, nouveau) {
@@ -374,12 +449,14 @@ function simple(nom, t, ajouter, dossier, cleImage, ce, resume, champs, explicat
 
 // ---------- Plan : points de vente et lieux ----------
 const fond = () => contenu.fichier("reglages/plan_fond.json").donnees;
-let pointChoisi = "", zoneChoisie = "", genreMontre = "manger";
+let pointChoisi = "", zoneChoisie = "", genreMontre = "manger", poserDabord = false, venuDeLaPage = false;
+const retourPage = () => venuDeLaPage && bouton("Revenir sur la page", () => ouvrir("page"), "comite-retour admin-retour");
 const traces = () => Object.entries(fond().circuits).map(([z, c]) => ({ id: `zone-${z}`, d: c.trace, couleur: R("plan").lire("zones", z)?.couleur ?? 0 }));
 
 function vueLieux() {
   const f = R("plan"), o = fond().origine, panneau = el("div", { className: "admin-panneau" });
-  let pose = false;
+  let pose = poserDabord;
+  poserDabord = false;
   const groupesLieux = () => f.lire("lieux");
   const carte = ouvrirCarte({ fond: fond(), surChoix: (id) => { if (/^\d/.test(id)) { pointChoisi = id; tout(); } },
     surDepot: (id, xy) => { const [g, p] = id.split("-").map(Number); versTerre(xy, o).forEach((v, k) => f.ecrire(["lieux", g, "points", p, "ou", k], v)); pointChoisi = id; marquer(); tout(); },
@@ -412,7 +489,7 @@ function vueLieux() {
     if (genreMontre === "manger" && !pose) panneau.append(aide("La page « Manger et boire » présente aussi les stands, avec un texte : ", el("a", { href: "#pages", onclick: (e) => { e.preventDefault(); ouvrirPage("manger"); } }, "changer ces textes"), "."));
   }
   tout();
-  return [titre("Points de vente et lieux"), el("div", { className: "admin-plan" }, panneau, carte.element)];
+  return [retourPage(), titre("Points de vente et lieux"), el("div", { className: "admin-plan" }, panneau, carte.element)];
 }
 /** Un choix d'affichage : il ne compte pas comme une modification du site. */
 function champSansMarque(o) {
@@ -479,7 +556,7 @@ function vueZones() {
         el("ul", { className: "admin-points" }, Object.keys(circuits).map((l) => el("li", {}, bouton(`${l}, ${f.lire("zones", l)?.rue ?? ""}`, () => { zoneChoisie = l; tout(); }, ""))))]));
   }
   tout();
-  return [titre("Zones"), el("div", { className: "admin-plan" }, panneau, carte.element)];
+  return [retourPage(), titre("Zones"), el("div", { className: "admin-plan" }, panneau, carte.element)];
 }
 
 // ---------- Textes des pages ----------
@@ -500,6 +577,14 @@ function etiquette(cle) {
   if (cle === "bouton_visite") return "Bouton de la visite";
   return nom && PREFIXES[debut] ? `${nom}, partie « ${PREFIXES[debut]} »` : (cle[0].toUpperCase() + cle.slice(1)).replaceAll("_", " ");
 }
+/** Les champs d'un élément d'une liste : les siens, et ceux que ses voisins ont. */
+function champsElement(f, cle, rang) {
+  const tous = f.lire(...cle), o = tous[rang];
+  return [...new Set(tous.flatMap((x) => Object.keys(x)))].map((k) => {
+    const modele = tous.find((x) => x[k] !== undefined)[k];
+    return champsDe(f, [...cle, rang, k], k, o[k] ?? (Array.isArray(modele) ? [] : typeof modele === "object" ? {} : ""));
+  });
+}
 /** Les champs d'une valeur du haut de page, quelle que soit sa forme. */
 function champsDe(f, cle, nom, v) {
   const t = etiquette(nom);
@@ -507,10 +592,7 @@ function champsDe(f, cle, nom, v) {
     if (v.length && typeof v[0] !== "object") return champ({ titre: `${t}, un par ligne`, long: true, valeur: v.join("\n"), change: (x) => f.ecrire(cle, x.split("\n").map((l) => l.trim()).filter(Boolean), true) });
     const cles = [...new Set(v.flatMap((o) => Object.keys(o)))];
     const resume = (o) => ({ image: o.image, titre: o.titre ?? o.question ?? o.theme ?? o.texte });
-    const liste = listeDe(f, cle, { nom: "cet élément", resume, confirmer: true, formulaire: (o, i, ici) => cles.map((k) => {
-      const modele = v.find((x) => x[k] !== undefined)[k];
-      return champsDe(f, [...ici, k], k, o[k] ?? (Array.isArray(modele) ? [] : typeof modele === "object" ? {} : ""));
-    }) });
+    const liste = listeDe(f, cle, { nom: "cet élément", resume, confirmer: true, formulaire: (o, i) => champsElement(f, cle, i) });
     const ajouter = bouton("Ajouter", () => {
       const premier = cles.find((k) => !estImage(k)) ?? cles[0];
       f.ajouter(cle, Object.fromEntries(cles.filter((k) => k === premier || Array.isArray(v[0]?.[k])).map((k) => [k, Array.isArray(v[0]?.[k]) ? [Object.fromEntries(Object.keys(v[0][k][0]).map((s) => [s, ""]))] : ""])));
@@ -562,17 +644,8 @@ function editeur(f, page) {
   };
   const enLigne = (signe, defaut) => { const { selectionStart: a, value: v } = zoneTexte; inserer(`${!a || v.slice(0, a).endsWith("\n\n") ? "" : v[a - 1] === "\n" ? "\n" : "\n\n"}${signe}`, "\n", defaut); };
   const lien = async () => {
-    const choisi = zoneTexte.value.slice(zoneTexte.selectionStart, zoneTexte.selectionEnd);
-    const r = await demander({ titre: "Ajouter un lien", oui: "Ajouter", corps: [el("div", { className: "champ" }, el("label", { htmlFor: "l-texte" }, "Texte du lien"), el("input", { id: "l-texte", value: choisi })),
-      el("div", { className: "champ" }, el("label", { htmlFor: "l-page" }, "Page du site"), el("select", { id: "l-page" }, new Option("Un autre site", ""), toutesPages.filter((p) => p.lang === page.lang).map((p) => new Option(p.titre, p.adresse)))),
-      el("div", { className: "champ" }, el("label", { htmlFor: "l-adresse" }, "Ou l'adresse d'un autre site"), el("input", { id: "l-adresse", inputMode: "url", placeholder: "https://" }))],
-    lire: () => {
-      const texte = $("#l-texte").value.trim(), cible = $("#l-page").value || $("#l-adresse").value.trim().replace(/^www\./, "https://www.");
-      if (!texte) throw new Error("Écrivez le texte du lien.");
-      if (!$("#l-page").value && !/^(https?:\/\/|mailto:|tel:)\S+$/.test(cible)) throw new Error("Choisissez une page, ou écrivez une adresse qui commence par https://");
-      return `[${texte}](${cible})`;
-    } });
-    if (r) { zoneTexte.setRangeText(r, zoneTexte.selectionStart, zoneTexte.selectionEnd, "end"); zoneTexte.focus(); noter(); }
+    const r = await demanderLien({ lang: page.lang, texte: zoneTexte.value.slice(zoneTexte.selectionStart, zoneTexte.selectionEnd) });
+    if (r) { zoneTexte.setRangeText(`[${r.texte}](${r.adresse})`, zoneTexte.selectionStart, zoneTexte.selectionEnd, "end"); zoneTexte.focus(); noter(); }
   };
   const photo = async () => {
     const image = await choisirImage("");
@@ -581,16 +654,9 @@ function editeur(f, page) {
       lire: () => { const v = $("#p-texte").value.trim(); if (!v) throw new Error("Écrivez une courte phrase, lue aux personnes aveugles."); return v; } });
     if (texte) enLigne("", `![${texte}](images/${image})`);
   };
-  const pdf = el("input", { type: "file", accept: "application/pdf", className: "cache", onchange: () => {
-    const [x] = pdf.files;
-    if (!x) return;
-    if (x.size > 2_900_000) return dire("Ce PDF est trop lourd. Le maximum est de 2,9 Mo.");
-    const nom = contenu.garder("documents", x.name.replace(/\.pdf$/i, ""), "pdf", x);
-    inserer("[", `](documents/${nom})`, x.name);
-    pdf.value = "";
-  } });
+  const pdf = async () => { const r = await choisirPdf(); if (r) inserer("[", `](documents/${r.nom})`, r.titre); };
   const apercu = el("iframe", { className: "admin-page", title: "Aperçu du texte", sandbox: "allow-same-origin", hidden: true });
-  const outils = el("div", { className: "admin-outils", role: "group", ariaLabel: "Mise en forme" }, bouton("Titre", () => enLigne("## ", "Un sous-titre")), bouton("Gras", () => inserer("**", "**", "texte en gras")), bouton("Liste", () => enLigne("- ", "un élément")), bouton("Lien", lien), bouton("Photo", photo), el("label", { className: "bouton clair petit" }, pdf, "PDF"));
+  const outils = el("div", { className: "admin-outils", role: "group", ariaLabel: "Mise en forme" }, bouton("Titre", () => enLigne("## ", "Un sous-titre")), bouton("Gras", () => inserer("**", "**", "texte en gras")), bouton("Liste", () => enLigne("- ", "un élément")), bouton("Lien", lien), bouton("Photo", photo), bouton("PDF", pdf));
   const voir = bouton("Aperçu", () => {
     apercu.hidden = !apercu.hidden;
     zoneTexte.hidden = outils.hidden = !apercu.hidden;
@@ -614,21 +680,46 @@ function vueHistorique() {
       if (contenu.changes().length) return dire("Publiez ou abandonnez d'abord vos modifications en cours.");
       if (!await demander({ titre: "Annuler cette modification ?", oui: "Revenir en arrière", corps: el("p", {}, `« ${h.resume} » : cette partie du site redevient comme avant. Vous pourrez annuler l'annulation.`) })) return;
       e.target.disabled = true;
-      try { const { commit } = await appeler("POST", "/annuler", { commit: h.commit }); await rattraper(); attendre(commit); afficher(); } catch (x) { echec(x); e.target.disabled = false; }
+      try { const { commit } = await appeler("POST", "/annuler", { commit: h.commit }); await rattraper(); editeurPage.oublier(); attendre(commit); afficher(); } catch (x) { echec(x); e.target.disabled = false; }
     }, "lien-efface")))))) : el("p", { className: "vide" }, "Rien n'a encore été publié depuis cette page.")), echec);
   return [titre("Modifications publiées"), aide("Une erreur ? Annulez la modification : le site redevient comme avant en une ou deux minutes."), liste];
 }
 
 // ---------- Afficher ----------
+const fenetreListe = $("[data-fenetre]"), dansFenetre = $("[data-fenetre-contenu]");
+let vueFenetre = ""; // la rubrique ouverte au-dessus de la page
+function remplir(ou, nom, aOuvrir) {
+  const parties = VUES[nom]().flat().filter(Boolean), suite = parties.filter((p) => typeof p === "function");
+  ou.replaceChildren(...parties.filter((p) => typeof p !== "function"));
+  if (aOuvrir != null) for (const s of suite) s(aOuvrir);
+}
 function afficher(aOuvrir) {
-  const parties = VUES[vue]().flat().filter(Boolean), suite = parties.filter((p) => typeof p === "function");
-  zone.replaceChildren(...parties.filter((p) => typeof p !== "function"));
+  if (vueFenetre) return remplir(dansFenetre, vueFenetre, aOuvrir);
+  remplir(zone, vue, aOuvrir);
   zone.classList.toggle("large", ["lieux", "zones"].includes(vue));
-  if (typeof aOuvrir === "number") for (const s of suite) s(aOuvrir);
+  zone.classList.toggle("visuel", vue === "page");
   for (const a of $$("[data-vue]")) if (a.dataset.vue === vue) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
 }
-function ouvrir(nom) {
-  vue = Object.hasOwn(VUES, nom) ? nom : "accueil";
+/** Ouvre la fenêtre du dessus. La suite attend qu'on la ferme. */
+function ouvrirFenetre() {
+  return new Promise((ok) => {
+    fenetreListe.addEventListener("close", () => { vueFenetre = ""; dansFenetre.replaceChildren(); ok(); }, { once: true });
+    if (!fenetreListe.open) fenetreListe.showModal();
+    if (!$("details[open]", dansFenetre)) fenetreListe.scrollTop = 0;
+  });
+}
+const vueDansFenetre = (nom, aOuvrir) => { vueFenetre = nom; fenetreListe.showModal(); afficher(aOuvrir); return ouvrirFenetre(); };
+const fenetre = (t, champs) => { dansFenetre.replaceChildren(titre(t), el("div", { className: "formulaire admin-champs" }, champs)); return ouvrirFenetre(); };
+/** Depuis la page : ouvre le plan sur un point, une zone, ou prêt à recevoir un nouveau point. */
+function ouvrirVue(nom, { genre, point = "", zone: z = "", poser = false }) {
+  if (genre) genreMontre = genre;
+  pointChoisi = point; zoneChoisie = z; poserDabord = poser;
+  ouvrir(nom, true);
+}
+function ouvrir(nom, depuisPage = false) {
+  if (fenetreListe.open) fenetreListe.close();
+  venuDeLaPage = depuisPage;
+  vue = Object.hasOwn(VUES, nom) ? nom : "page";
   history.replaceState(null, "", `#${vue}`);
   erreur.textContent = "";
   afficher();
@@ -644,7 +735,8 @@ function resumer() {
     if (cle === "plan_fond") noms.add("Zones");
     else if (cle === "plan") { if (JSON.stringify(f.lire("lieux")) !== JSON.stringify(jsDe(f, "lieux"))) noms.add("Points de vente et lieux"); if (JSON.stringify(f.lire("zones")) !== JSON.stringify(jsDe(f, "zones"))) noms.add("Zones"); }
     else if (cle) noms.add(NOMS[{ edition: "dates", site: "infos" }[cle] ?? cle]);
-    else { const p = toutesPages.find((x) => x.chemin === f.chemin); noms.add(p ? `page ${toutesPages.find((x) => x.cle === p.cle && x.lang === "fr").titre}` : "Newsletters"); }
+    else { const p = toutesPages.find((x) => x.chemin === f.chemin); const cachee = Boolean(f.lire("cachee"));
+      noms.add(p ? `page ${toutesPages.find((x) => x.cle === p.cle && x.lang === "fr").titre}${cachee === Boolean(f.lireDepart("cachee")) ? "" : cachee ? " cachée" : " remise"}` : "Newsletters"); }
   }
   return [...noms];
 }
@@ -683,16 +775,33 @@ const demanderSecret = () => {
       el("div", { className: "champ" }, el("label", { htmlFor: c.id }, "Votre mot de passe Baserow"), c, aide("Demandé pour ce changement seulement. Il n'est pas gardé."))] });
 };
 
+/** Les pages changées dans une langue et pas dans les autres : un rappel, pas une erreur. */
+function traductionsOubliees() {
+  const change = new Set(contenu.changes().map((f) => f.chemin)), cles = new Set(toutesPages.filter((p) => change.has(p.chemin)).map((p) => p.cle));
+  return [...cles].flatMap((cle) => {
+    const soeurs = toutesPages.filter((p) => p.cle === cle), reste = soeurs.filter((p) => !change.has(p.chemin));
+    return reste.length ? [`${soeurs.find((p) => p.lang === "fr").titre} : pas en ${reste.map((p) => LANGUES.find(([l]) => l === p.lang)[1].toLowerCase()).join(" ni en ")}`] : [];
+  });
+}
+
 $("[data-publier]").addEventListener("click", async (e) => {
   const b = e.currentTarget;
+  editeurPage.lacher();
   erreur.textContent = "";
+  if (!contenu.changes().length) return;
   const soucis = verifier(contenu, adresses);
   if (soucis.length) {
-    await demander({ titre: "À corriger avant de publier", oui: "Corriger", corps: el("ul", { className: "admin-soucis" }, soucis.map((s) => el("li", {}, s.texte))), lire: () => { ouvrir(soucis[0].vue); return true; } });
+    await demander({ titre: "À corriger avant de publier", oui: "Corriger", corps: el("ul", { className: "admin-soucis" }, soucis.map((s) => el("li", {}, s.texte))), lire: () => {
+      const [s] = soucis, p = toutesPages.find((x) => x.chemin === s.chemin);
+      if (p) editeurPage.ouvrirPage(p);
+      ouvrir(p ? "page" : s.vue);
+      return true;
+    } });
     return;
   }
-  const noms = resumer();
-  if (!await demander({ titre: essai ? "Publier (essai)" : "Publier sur le site ?", oui: essai ? "D'accord" : "Publier", corps: [el("p", {}, essai ? "En essai, rien n'est publié. En vrai, ces parties du site changeraient en une ou deux minutes :" : "Ces parties du site changent en une ou deux minutes :"), el("ul", { className: "admin-soucis" }, noms.map((n) => el("li", {}, n)))] }) || essai) return;
+  const noms = resumer(), oubliees = traductionsOubliees();
+  if (!await demander({ titre: essai ? "Publier (essai)" : "Publier sur le site ?", oui: essai ? "D'accord" : "Publier", corps: [el("p", {}, essai ? "En essai, rien n'est publié. En vrai, ces parties du site changeraient en une ou deux minutes :" : "Ces parties du site changent en une ou deux minutes :"), el("ul", { className: "admin-soucis" }, noms.map((n) => el("li", {}, n))),
+    oubliees.length > 0 && el("p", {}, "À traduire aussi, si c'est une information :"), oubliees.length > 0 && el("ul", { className: "admin-soucis" }, oubliees.map((n) => el("li", {}, n)))].filter(Boolean) }) || essai) return;
   const tarifs = prixChanges(), secret = tarifs && await demanderSecret();
   if (tarifs && !secret) return;
   b.disabled = enCours = true;
@@ -713,6 +822,7 @@ $("[data-publier]").addEventListener("click", async (e) => {
     for (const { chemin } of fichiers) contenu.nouveaux.get(chemin).enLigne = true;
     sources.commit = rep.commit;
     attendre(rep.commit);
+    editeurPage.oublier();
     afficher();
   } catch (x) { echec(x); }
   b.disabled = enCours = zone.inert = false;
@@ -721,7 +831,7 @@ $("[data-publier]").addEventListener("click", async (e) => {
 });
 $("[data-abandonner]").addEventListener("click", async () => {
   if (!await demander({ titre: "Abandonner vos modifications ?", oui: "Abandonner", corps: el("p", {}, "Tout ce que vous avez changé depuis la dernière publication sera perdu.") })) return;
-  contenu.abandonner(); marquer(); afficher();
+  contenu.abandonner(); editeurPage.oublier(); marquer(); afficher();
 });
 addEventListener("beforeunload", (e) => { if (contenu?.changes().length && !essai) e.preventDefault(); });
 
@@ -763,7 +873,7 @@ function quitter(message = "") {
 async function entrer() {
   $("[data-chargement]").hidden = false;
   try {
-    if (!essai && !contenu.changes().length) await rattraper();
+    if (!essai && !contenu.changes().length) { await rattraper(); editeurPage.oublier(); }
     formulaire.hidden = true;
     $(".comite-contenu").hidden = false;
     $(".comite").classList.add("ouvert");
@@ -797,6 +907,7 @@ try {
   sources = await fetch("administration.json", { cache: "no-store" }).then((r) => r.json());
   contenu = ouvrirContenu(sources);
   passees.add(sources.commit);
+  editeurPage = creerEditeur({ sources, contenu, pages: toutesPages, groupes, outils: { el, bouton, demander, choisirImage, choisirPdf, demanderLien, marquer, dire, fenetre, vueDansFenetre, champsElement, ouvrirVue } });
   essai = !await fetch("/api/site/pret").then((r) => r.json()).then((r) => r.pret === true, () => false);
   $("[data-essai]").hidden = !essai;
   $("[data-quitter]").hidden = essai;

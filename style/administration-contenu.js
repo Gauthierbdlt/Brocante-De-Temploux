@@ -142,7 +142,7 @@ export function ouvrirContenu(sources) {
 export function verifier(contenu, pages) {
   const soucis = [];
   const f = (nom) => contenu.fichier(`reglages/${nom}.yml`);
-  const dire = (vue, texte) => { if (!soucis.some((s) => s.texte === texte)) soucis.push({ vue, texte }); };
+  const dire = (vue, texte, chemin) => { if (!soucis.some((s) => s.texte === texte)) soucis.push({ vue, texte, chemin }); };
   const jour = (v) => /^20\d\d-\d\d-\d\d$/.test(v ?? "") && new Date(`${v}T00:00:00Z`).toJSON()?.startsWith(v);
   const vide = (v) => !String(v ?? "").trim();
 
@@ -188,20 +188,20 @@ export function verifier(contenu, pages) {
     visit(x.doc, { Pair: (_, p) => { if (String(p.key?.value) === "lien" && p.value?.value) liens.push(String(p.value.value)); } });
     for (const lien of liens) {
       const cible = decodeURI(lien.replace(/[#?].*$/, ""));
-      if (cible && !/^(https?:|mailto:|tel:)/.test(cible) && !existe(cible)) dire(vue, `Ce lien ne mène nulle part : ${lien}${ou}. Un lien vers un autre site commence par https://`);
+      if (cible && !/^(https?:|mailto:|tel:)/.test(cible) && !existe(cible)) dire(vue, `Ce lien ne mène nulle part : ${lien}${ou}. Un lien vers un autre site commence par https://`, x.chemin);
     }
     const exemple = EXEMPLES.find((t) => x.texte.includes(t) && !x.depart.includes(t));
-    if (exemple) dire(x.chemin.startsWith("contenu/") ? "page" : vue, `« ${exemple} » est un texte d'exemple : remplacez-le ou retirez-le${ou}.`);
+    if (exemple) dire(vue, `« ${exemple} » est un texte d'exemple : remplacez-le ou retirez-le${ou}.`, x.chemin);
     if (x.chemin.startsWith("contenu/")) {
       const connus = /^(adresse_general|adresse_reservation|prix_(chapiteau_)?(un_jour|deux_jours)|dates|jours|annee|numero|vendredi|samedi|dimanche)$/i;
-      for (const [, mot] of x.texte.matchAll(/\{([\p{L}_]+)\}/gu)) if (!connus.test(mot)) dire(vue, `Mot inconnu entre accolades : {${mot}}${ou}.`);
-      if (vide(x.lire("titre"))) dire(vue, `Une page n'a plus de titre : ${x.chemin.split("/").pop()}.`);
+      for (const [, mot] of x.texte.matchAll(/\{([\p{L}_]+)\}/gu)) if (!connus.test(mot)) dire(vue, `Mot inconnu entre accolades : {${mot}}${ou}.`, x.chemin);
+      if (vide(x.lire("titre"))) dire(vue, `Une page n'a plus de titre : ${x.chemin.split("/").pop()}.`, x.chemin);
       // Dans ces listes, chaque élément est une image.
       for (const cle of [["galerie"], ["chine"], ["choix"], ["envol", "photos"], ["envol", "hublots"]]) {
         const liste = x.lire(...cle);
-        if (Array.isArray(liste) && liste.some((i) => vide(i.image))) dire(vue, `Une photo manque${ou}.`);
+        if (Array.isArray(liste) && liste.some((i) => vide(i.image))) dire(vue, `Une photo manque${ou}.`, x.chemin);
       }
-      for (const cle of ["fiches", "cartes", "choix", "deroule"]) if (x.lire(cle)?.some?.((i) => vide(i.titre))) dire(vue, `Un élément n'a pas de titre${ou}.`);
+      for (const cle of ["fiches", "cartes", "choix", "deroule"]) if (x.lire(cle)?.some?.((i) => vide(i.titre))) dire(vue, `Un élément n'a pas de titre${ou}.`, x.chemin);
     }
   }
   return soucis;

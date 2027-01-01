@@ -90,7 +90,10 @@ export function creerRendu({ sources, contenu, pages }) {
         if (!e.hasAttribute("loading")) e.setAttribute("loading", "lazy");
       }
       const href = e.localName === "a" && e.getAttribute("href");
-      if (href && /%7B\w+%7D/i.test(href)) e.dataset.source = decodeURI(href);
+      if (href && /%7B\w+%7D/i.test(href)) {
+        e.dataset.source = decodeURI(href); // l'adresse telle qu'elle est écrite : mailto:{adresse_general}
+        e.setAttribute("href", e.dataset.source.replace(/\{(\w+)\}/g, (tout, nom) => contenu.fichier("reglages/site.yml").lire(nom) ?? tout));
+      }
     }
     const textes = [], marche = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
     while (marche.nextNode()) if (/[\uE000-\uE005]/.test(marche.currentNode.data)) textes.push(marche.currentNode);
