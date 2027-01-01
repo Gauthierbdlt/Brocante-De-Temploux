@@ -6,9 +6,11 @@ L'exposant remplit le formulaire « Demander un stand ». Le comité suit tout d
 
 ### Voir où en est chaque personne
 
-La première page, **Suivi**, montre une ligne par personne et quatre ronds : demande reçue, placé, place et paiement envoyés, payé. Un rond vert est fait. Sous chaque rond, la page dit si l'e-mail de l'étape est envoyé, en route, annulé ou pas parti. « Pas parti » veut dire : bloqué depuis 30 minutes, ou en attente depuis une heure. Le bouton à droite est la prochaine chose à faire. Les quatre grandes cases du haut ne gardent que les personnes arrêtées à cette étape.
+La première page, **Suivi**, montre une ligne par personne, avec un statut en couleur : « À valider » (elle attend une place), « Attente paiement » (elle a une place), « Payé » ou « Annulé ». Les grands onglets du haut comptent les personnes et ne gardent que ce statut. Dessous, de petits onglets montrent ce qui demande votre attention : pas encore prévenus, paiement en retard, e-mail pas parti. Une recherche regarde partout, quel que soit l'onglet.
 
-Un clic sur un nom ouvre sa fiche : ses quatre étapes, puis un encadré « À faire maintenant ». Un e-mail pas parti s'y relance avec « Réessayer ».
+Les quatre ronds disent où en est la personne : demande reçue, placé, place et paiement envoyés, payé. Un rond vert est fait. L'enveloppe dit si l'e-mail de l'étape est envoyé (vert), en route (bleu) ou pas parti (rouge). « Pas parti » veut dire : bloqué depuis 30 minutes, ou en attente depuis une heure.
+
+Un clic sur une ligne ouvre la fiche à droite, sans quitter la liste. Elle montre les infos de l'exposant, les notes du comité, le fil de tout ce qui s'est passé et les actions. Les flèches `‹` et `›`, ou les touches ← et →, passent à la personne précédente ou suivante de la liste. La croix ou la touche Échap ferme la fiche. Un e-mail pas parti s'y relance avec « Réessayer ».
 
 ### Une année, étape par étape
 
@@ -17,7 +19,7 @@ Un clic sur un nom ouvre sa fiche : ses quatre étapes, puis un encadré « À f
 3. **Le comité choisit les places** : par numéro, ou dans la rue dessinée, les impairs d'un côté et les pairs de l'autre. La page montre leur état et calcule le prix. Elle ne propose rien et refuse seulement une place déjà prise, pas disponible, ou réservée aux deux jours. Il y a un plan par jour, samedi et dimanche. Dans le circuit J, un ou deux jours au choix. Dans une autre rue, un seul jour demande de cocher « Le comité accepte un seul jour hors du circuit J » ; l'historique le garde.
 4. **« Attribuer ces places »** enregistre les places. Aucun e-mail ne part. En cas de doute, écrivez vous-même à la personne.
 5. **Quand tout est décidé, page Paiements** : un seul e-mail par personne, avec sa place et le paiement, pour tout le monde en une fois. Les personnes sans prix ou sans e-mail sont dans une liste à part.
-6. **Quand l'argent arrive**, importez le relevé de la banque, ou « Noter le paiement ». « Payé en cash » pour un paiement de la main à la main. Si le montant est complet, la confirmation part toute seule. Les retards ont leur bouton de rappel.
+6. **Quand l'argent arrive**, importez le relevé de la banque, ou « Valider le paiement ». « Payé en cash » pour un paiement de la main à la main. Si le montant est complet, la confirmation part toute seule. Les retards ont leur bouton de rappel.
 
 Pour vous exercer, ouvrez `comite.html?essai` : les personnes sont inventées et rien n'est enregistré.
 
@@ -153,7 +155,7 @@ Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `clou
 | `cloudflare/_worker.js/courrier.js`, `modeles-courrier.js` | écrit les e-mails | non |
 | `cloudflare/_worker.js/reservations.js` | relie l'application, Baserow et les réglages | oui |
 | `contenu/reglages-serveur.njk` | donne au programme les réglages de `reglages/*.yml` | non |
-| `style/comite*.js`, `contenu/comite.njk` | la page du comité, un fichier par partie | non |
+| `style/comite*.js`, `contenu/comite.njk` | la page du comité, un fichier par partie. `comite-suivi` : le tableau ; `comite-tiroir` et `comite-fiche` : le panneau de droite ; `comite-statut` : les statuts et leurs couleurs. Seul `reservations-serveur.js` parle au serveur | non |
 | `style/exemples.js` | la page d'essai, avec des personnes inventées | non |
 | `style/reservations-serveur.js` | le seul fichier du site qui appelle le programme | non |
 
