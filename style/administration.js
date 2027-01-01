@@ -564,14 +564,14 @@ function vueZones() {
 // ---------- Textes des pages ----------
 let pageOuverte = null; // { cle, lang } ou { news: chemin }
 const ouvrirPage = (cle, lang = "fr") => { pageOuverte = { cle, lang }; ouvrir("pages"); };
-const CACHES = /^(cle|layout|lang|public|blocs|blocs_avant|programme|hors_recherche|imprimer|formulaire|image_entiere|galerie_entiere|galerie_legendes|plan_genres|plan_sans_zones|cachee|tailles)$/;
+const CACHES = /^(cle|layout|lang|public|blocs|blocs_avant|programme|journee_courte|hors_recherche|imprimer|guide_pdf|formulaire|image_entiere|galerie_entiere|galerie_legendes|plan_genres|plan_sans_zones|cachee|tailles)$/;
 const ETIQUETTES = {
   titre: "Titre", menu: "Nom dans le menu", intro: "Introduction", description: "Résumé pour Google", titre_onglet: "Titre pour Google et l'onglet", accroche: "Grand titre", image: "Image", image_texte: "Ce qu'on voit sur l'image",
-  photo: "Photo", photo_texte: "Ce qu'on voit sur la photo", texte: "Texte", note: "Sous-titre", lien: "Lien", quand: "Moment", theme: "Sujet", question: "Question", reponse: "Réponse", liste: "Questions", bouton: "Bouton",
-  fiches: "Fiches", cartes: "Cartes du programme", galerie: "Galerie", questions: "Questions et réponses", choix: "Vous venez pour…", deroule: "Déroulé du week-end", chine: "Ce qu'on déniche", hublots: "Photos", photos: "Photos", envol: "Banderole", banderole: "Phrase",
+  photo: "Photo", guide_photo: "Photo de couverture du guide PDF", photo_texte: "Ce qu'on voit sur la photo", texte: "Texte", note: "Sous-titre", lien: "Lien", quand: "Moment", theme: "Sujet", question: "Question", reponse: "Réponse", liste: "Questions", bouton: "Bouton",
+  essentiel: "L'essentiel", etapes: "Étapes", cocher: "Liste à cocher", fiches: "Fiches", cartes: "Cartes du programme", galerie: "Galerie", questions: "Questions et réponses", choix: "Vous venez pour…", deroule: "Déroulé du week-end", chine: "Ce qu'on déniche", hublots: "Photos", photos: "Photos", envol: "Banderole", banderole: "Phrase",
   objet: "Objet de l'e-mail", apercu: "Aperçu dans la boîte de réception", raison: "Pourquoi la personne reçoit ce message", a_verifier: "À vérifier avant l'envoi", venir_bus: "En bus", venir_voiture: "En voiture", humains_photo: "Photo des bénévoles", image_accueil: "Grande image de l'accueil",
 };
-const PREFIXES = { fiches: "fiches", galerie: "galerie", plan: "plan", choix: "vous venez pour", deroule: "déroulé", chine: "ce qu'on déniche", programme: "programme", humains: "bénévoles", venir: "comment venir" };
+const PREFIXES = { essentiel: "l'essentiel", etapes: "étapes", cocher: "liste à cocher", fiches: "fiches", galerie: "galerie", plan: "plan", choix: "vous venez pour", deroule: "déroulé", chine: "ce qu'on déniche", programme: "programme", humains: "bénévoles", venir: "comment venir" };
 function etiquette(cle) {
   if (ETIQUETTES[cle]) return ETIQUETTES[cle];
   const [, debut, fin] = /^([a-z]+)_(\w+)$/.exec(cle) ?? [];

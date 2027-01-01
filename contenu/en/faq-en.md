@@ -51,7 +51,7 @@ questions:
     liste:
       - question: How do I reach my stand?
         reponse: |
-          By the Chaussée de Nivelles or the Route de Spy, with your pass, from Friday 6 p.m. The [exhibitor's manual](i-am-an-exhibitor.html) shows the zones on a map.
+          By the Chaussée de Nivelles or the Route de Spy, with your pass, from Friday 6 p.m. The [exhibitor's guide](i-am-an-exhibitor.html) shows the zones on a map.
       - question: How much does a location cost?
         reponse: |
           In 2026: {prix_un_jour} per m² for one day, {prix_deux_jours} per m² for two days. In a marquee, {prix_chapiteau_un_jour} per metre of table for one day and {prix_chapiteau_deux_jours} for two days.
@@ -69,7 +69,7 @@ questions:
           From Friday 6 p.m. All sales are prohibited on Friday night.
       - question: When will I get my confirmation?
         reponse: |
-          The confirmation and transfer form are sent in late May, passes about two weeks before the flea market.
+          In late May, an email gives you your place and the amount to pay. Once your payment has arrived, you receive the confirmation, with a PDF to keep. Passes are sent about two weeks before the flea market.
   - theme: Taking part
     liste:
       - question: How do I volunteer?

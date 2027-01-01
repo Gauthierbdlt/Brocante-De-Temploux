@@ -1,0 +1,53 @@
+% La mise en page des guides : polices, couleurs, couverture, tableaux. Les textes n'y sont pas : ils viennent du site (composer.mjs).
+\ProvidesPackage{guide}
+\RequirePackage[a4paper,top=30mm,bottom=27mm,left=27mm,right=27mm,headheight=15mm,headsep=6mm]{geometry}
+\RequirePackage{fontspec,microtype,colortbl,graphicx,xcolor,booktabs,longtable,array,enumitem,titlesec,titletoc,fancyhdr,needspace,multicol,amssymb,tikz,tcolorbox}
+\tcbuselibrary{skins,breakable}
+\definecolor{encre}{HTML}{2B1B33}\definecolor{rouge}{HTML}{A51F15}\definecolor{filet}{HTML}{CFC6D4}\definecolor{fond}{HTML}{F7F4EF}
+\definecolor{teinte0}{HTML}{CF2A1E}\definecolor{teinte1}{HTML}{2264C9}\definecolor{teinte2}{HTML}{FFC52E}\definecolor{teinte3}{HTML}{1F7A4A}\definecolor{teinte4}{HTML}{7A3F9E}
+\definecolor{surteinte0}{HTML}{FFFFFF}\colorlet{surteinte1}{surteinte0}\colorlet{surteinte2}{encre}\colorlet{surteinte3}{surteinte0}\colorlet{surteinte4}{surteinte0}
+\arrayrulecolor{encre}
+\RequirePackage[hidelinks]{hyperref}
+\hypersetup{colorlinks,linkcolor=encre,urlcolor=rouge}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt plus 2pt}\linespread{1.06}
+\emergencystretch=2em \clubpenalty=10000 \widowpenalty=10000 \raggedbottom
+
+% Titres numérotés
+\titleformat{\section}{\needspace{6\baselineskip}\Large\bfseries\color{encre}}{\color{rouge}\thesection}{.7em}{}
+\titlespacing*{\section}{0pt}{20pt plus 4pt minus 2pt}{6pt}
+\titleformat{\subsection}{\needspace{4\baselineskip}\large\bfseries\color{encre}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{12pt plus 2pt}{3pt}
+\titlecontents{section}[1.8em]{\vspace{3pt}}{\contentslabel[\color{rouge}\thecontentslabel]{1.8em}}{}{\;\titlerule*[.7em]{.}\contentspage}
+\setcounter{tocdepth}{1}
+
+% En-tête et pied de page
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{.4pt}\renewcommand{\headrule}{\color{filet}\hrule height .4pt}
+\fancyhead[L]{\includegraphics[height=9mm]{logo-horizontal.pdf}}
+\fancyhead[R]{\itshape\leTitre}
+\fancyfoot[L]{\small\lesDates}\fancyfoot[R]{\small\thepage}
+
+\setlist{nosep,itemsep=3pt,topsep=4pt,leftmargin=1.6em}
+\setlist[enumerate]{label=\textcolor{rouge}{\arabic*.}}
+\setlist[itemize]{label=\textcolor{rouge}{\textbullet}}
+\renewcommand{\arraystretch}{1.25}\setlength{\LTleft}{0pt}\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% \couverture{photo}{titre}{introduction}{dates}{édition}
+\newcommand{\couverture}[5]{\begin{titlepage}\centering
+  \includegraphics[height=72mm]{logo.pdf}\par\vspace{8mm}
+  {\color{encre}\rule{\textwidth}{.8pt}\par\vspace{5mm}
+  {\fontsize{32}{38}\selectfont\bfseries #2\par}\vspace{4mm}
+  {\large\itshape\begin{minipage}{.82\textwidth}\centering #3\end{minipage}\par}\vspace{5mm}
+  \rule{\textwidth}{.8pt}\par}\vspace{8mm}
+  \includegraphics[width=\textwidth,height=64mm,keepaspectratio]{#1}\par\vfill
+  {\Large\bfseries\color{rouge}#4\par}\vspace{1mm}{\large #5\par}
+\end{titlepage}}
+
+\newtcolorbox{essentiel}[1]{enhanced,colback=fond,colframe=encre,boxrule=.6pt,arc=0pt,left=5mm,right=5mm,top=3mm,bottom=4mm,title={#1},fonttitle=\large\bfseries,coltitle=encre,colbacktitle=fond,titlerule=0pt,toptitle=3mm}
+\newcommand{\photo}[2]{\begin{center}\begin{minipage}{.6\textwidth}\centering\includegraphics[width=\linewidth,height=58mm,keepaspectratio]{#1}\\[2pt]{\small\itshape #2}\end{minipage}\end{center}}
+% Une étape : moment, titre, texte
+\newcommand{\etape}[3]{\par\needspace{3\baselineskip}\noindent\begin{minipage}[t]{.24\textwidth}\raggedright\textcolor{rouge}{\itshape #1}\end{minipage}\hspace{.03\textwidth}\begin{minipage}[t]{.73\textwidth}\raggedright\textbf{#2}\\#3\end{minipage}\par\vspace{5pt}}
+\newcommand{\cocher}[1]{\item[{\large$\square$}] #1}
+\newcommand{\zone}[2]{\tikz[baseline=(z.base)]\node[fill=teinte#1,text=surteinte#1,font=\bfseries\small,minimum width=7mm,minimum height=4.4mm,inner sep=0pt](z){#2};}
+\newcommand{\numero}[2]{\tikz[baseline=(n.base)]\node[circle,fill=#1,text=white,font=\bfseries\scriptsize,minimum size=4.6mm,inner sep=0pt](n){#2};}

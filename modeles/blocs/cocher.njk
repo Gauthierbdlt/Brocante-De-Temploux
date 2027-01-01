@@ -1,0 +1,7 @@
+<section class="cocher">
+  <h2>{{ cocher_titre }}</h2>
+  <ul data-cocher="{{ cle }}">
+    {% for c in cocher %}<li><input type="checkbox" id="cocher-{{ loop.index }}"><label for="cocher-{{ loop.index }}">{{ c.texte }}</label></li>{% endfor %}
+  </ul>
+  <p class="aide">{{ textes.cocher_aide | tr(lang) }}</p>
+</section>

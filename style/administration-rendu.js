@@ -9,7 +9,7 @@ const [A, B, C, D, E, F] = ["\uE000", "\uE001", "\uE002", "\uE003", "\uE004", "\
 const SIGNES = /\uE000\d+(?:\uE001|(?=\uE002))|\uE002|\uE003[^\uE004]*\uE004|\uE005/g;
 const nettoyer = (t) => t.replace(SIGNES, "");
 // Ces valeurs choisissent, calculent ou relient : elles ne sont pas des textes de la page.
-const PAS_UN_TEXTE = /^(cle|layout|lang|public|lien|lien_2|page|genre|signe|categorie|jours|fichier|formulaire|blocs|blocs_avant|plan_genres|date|debut|fin|samedi|dimanche|jusqu_au|telephone_lien|adresse_web|adresse_projet|site_officiel|facebook|depot|couleur|source_carte)$/;
+const PAS_UN_TEXTE = /^(cle|layout|lang|public|lien|lien_2|page|genre|signe|categorie|jours|fichier|formulaire|blocs|blocs_avant|plan_genres|guide_pdf|guide_photo|date|debut|fin|samedi|dimanche|jusqu_au|telephone_lien|adresse_web|adresse_projet|site_officiel|facebook|depot|couleur|source_carte)$/;
 const LANGUES = ["fr", "nl", "en"];
 export const enBlocs = (texte) => String(texte).trim().split(/\n\s*\n/);
 

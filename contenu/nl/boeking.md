@@ -10,8 +10,8 @@ etapes_titre: "In vier stappen reserveren"
 etapes:
   - { quand: "Eerst", titre: "Bereid uw aanvraag voor", texte: "Lees de regels en prijzen hieronder en zoek uw zone op [het plan](plan-nl.html)." }
   - { quand: "Online of op papier", titre: "Verstuur ze", texte: "Vul [de aanvraag online](stand-reserveren.html) in, of het [pdf-formulier](#documents) en stuur het per e-mail of per post." }
-  - { quand: "Tot eind mei", titre: "Het comité wijst de plaatsen toe", texte: "Een aanvraag is nog geen reservatie. Het comité kiest de standplaats en stuurt u daarna de bevestiging en het betalingsverzoek." }
-  - { quand: "Twee weken vooraf", titre: "Ontvang uw doorgangsbewijzen", texte: "Hebt u betaald, dan hoeft u alleen nog de bestelwagen te laden. [De handleiding voor standhouders](ik-ben-standhouder.html) brengt u tot aan uw kraam." }
+  - { quand: "Tot eind mei", titre: "Het comité wijst de plaatsen toe", texte: "Een aanvraag is nog geen reservatie. Het comité kiest de standplaats. Eind mei krijgt u in één e-mail uw plaats en het te betalen bedrag." }
+  - { quand: "Twee weken vooraf", titre: "Ontvang uw doorgangsbewijzen", texte: "Hebt u betaald, dan hoeft u alleen nog de bestelwagen te laden. [De gids voor standhouders](ik-ben-standhouder.html) brengt u tot aan uw kraam." }
 blocs: [documents, faq, appel]
 documents:
   - { fichier: nl-temploux-reservation-2026.pdf, titre: "Reserveringsformulier", annee: 2026 }
@@ -20,7 +20,7 @@ documents:
 # Les questions viennent de la page FAQ : 1 = le deuxième thème de cette page.
 faq_theme: 1
 faq_titre: "Vragen van exposanten"
-appel: { titre: "Klaar om uit te stallen?", texte: "Het formulier vraagt enkele minuten. Daarna antwoordt het comité u.", bouton: "Een standplaats aanvragen", lien: stand-reserveren.html, texte_2: "Lees de handleiding voor standhouders", lien_2: ik-ben-standhouder.html }
+appel: { titre: "Klaar om uit te stallen?", texte: "Het formulier vraagt enkele minuten. Daarna antwoordt het comité u.", bouton: "Een standplaats aanvragen", lien: stand-reserveren.html, texte_2: "Lees de gids voor standhouders", lien_2: ik-ben-standhouder.html }
 ---
 ## Waarom Temploux
 

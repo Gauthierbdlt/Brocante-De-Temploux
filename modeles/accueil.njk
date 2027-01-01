@@ -49,7 +49,7 @@
   <div class="cadre">
     {% include "blocs/agenda.njk" %}
     <h2>{{ programme_titre }}</h2>
-    {% if not edition.programme_confirme %}<p class="avis">{{ textes.programme_passe | tr(lang) }} {{ edition.programme_affiche }}{% if lang == "fr" %}.{% endif %} {{ textes.programme_attente | tr(lang) }}</p>{% endif %}
+    {% if not edition.programme_confirme %}<p class="avis">{% if edition.programme_affiche >= (edition.samedi | annee) %}{{ textes.programme_provisoire | tr(lang) }}{% else %}{{ textes.programme_passe | tr(lang) }} {{ edition.programme_affiche }}{% if lang == "fr" %}.{% endif %} {{ textes.programme_attente | tr(lang) }}{% endif %}</p>{% endif %}
     {% set cartes = ("programme" | trouver(lang, pages)).data.cartes %}
     {% include "blocs/cartes.njk" %}
   </div>

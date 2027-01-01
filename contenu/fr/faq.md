@@ -51,7 +51,7 @@ questions:
     liste:
       - question: Comment rejoindre mon stand ?
         reponse: |
-          Par la chaussée de Nivelles ou la route de Spy, avec votre laissez-passer, dès le vendredi 18 h. Le [manuel du brocanteur](je-suis-brocanteur.html) montre les zones sur un plan.
+          Par la chaussée de Nivelles ou la route de Spy, avec votre laissez-passer, dès le vendredi 18 h. Le [guide du brocanteur](je-suis-brocanteur.html) montre les zones sur un plan.
       - question: Combien coûte un emplacement ?
         reponse: |
           En 2026 : {prix_un_jour} par m² pour un jour, {prix_deux_jours} par m² pour deux jours. Sous chapiteau, {prix_chapiteau_un_jour} par mètre de table pour un jour et {prix_chapiteau_deux_jours} pour deux jours.
@@ -69,7 +69,7 @@ questions:
           À partir du vendredi 18 h. Toute vente est interdite le vendredi soir.
       - question: Quand vais-je recevoir ma confirmation ?
         reponse: |
-          La confirmation et le bulletin de virement partent fin mai, les laissez-passer environ deux semaines avant la brocante.
+          Fin mai, un e-mail vous donne votre emplacement et le montant à payer. Dès que le paiement est arrivé, vous recevez la confirmation, avec un PDF à garder. Les laissez-passer partent environ deux semaines avant la brocante.
   - theme: Participer
     liste:
       - question: Comment devenir bénévole ?

@@ -410,7 +410,7 @@ export function creerEditeur({ sources, contenu, pages, groupes, outils }) {
   // ---------- « Ajouter », au bout de chaque liste ----------
   const ajouts = new WeakMap(); // le bouton, et ce qu'il fait
   const NOMS_AJOUT = { horaires: "une activité", evenements: "un évènement", actualites: "une actualité", affiches: "une affiche", photos: "une photo", partenaires: "un partenaire", dessinateurs: "un dessinateur", videos: "une vidéo",
-    galerie: "une photo", chine: "une photo", liste: "une question", questions: "un thème de questions", deroule: "une étape", etapes: "une étape", documents: "un document", cartes: "une carte", choix: "un choix" };
+    galerie: "une photo", chine: "une photo", liste: "une question", questions: "un thème de questions", deroule: "une étape", essentiel: "une information", cocher: "une ligne à cocher", etapes: "une étape", documents: "un document", cartes: "une carte", choix: "un choix" };
   function proposer(apres, nom, action, dedans = false) {
     const b = Object.assign(doc.createElement("button"), { type: "button", className: "visuel-ajout", textContent: `+ Ajouter ${nom}` });
     ajouts.set(b, action);

@@ -10,8 +10,8 @@ etapes_titre: "Four steps to book"
 etapes:
   - { quand: "First", titre: "Prepare your request", texte: "Read the rules and prices below, then find your zone on [the map](map.html)." }
   - { quand: "Online or on paper", titre: "Send it", texte: "Fill in [the online request](book-a-stand.html), or the [PDF form](#documents) and return it by email or post." }
-  - { quand: "Until late May", titre: "The committee assigns the places", texte: "A request is not yet a booking. The committee chooses the location, then sends you the confirmation and the payment request." }
-  - { quand: "Two weeks before", titre: "Receive your passes", texte: "Once you have paid, all that is left is to load the van. [The exhibitor's manual](i-am-an-exhibitor.html) guides you to your stand." }
+  - { quand: "Until late May", titre: "The committee assigns the places", texte: "A request is not yet a booking. The committee chooses the location. In late May, a single email gives you your place and the amount to pay." }
+  - { quand: "Two weeks before", titre: "Receive your passes", texte: "Once you have paid, all that is left is to load the van. [The exhibitor's guide](i-am-an-exhibitor.html) guides you to your stand." }
 blocs: [documents, faq, appel]
 documents:
   - { fichier: en-temploux-reservation-2026.pdf, titre: "Booking form", annee: 2026 }
@@ -20,7 +20,7 @@ documents:
 # Les questions viennent de la page FAQ : 1 = le deuxième thème de cette page.
 faq_theme: 1
 faq_titre: "Exhibitors' questions"
-appel: { titre: "Ready to unpack?", texte: "The form takes a few minutes. The committee then gets back to you.", bouton: "Request a location", lien: book-a-stand.html, texte_2: "Read the exhibitor's manual", lien_2: i-am-an-exhibitor.html }
+appel: { titre: "Ready to unpack?", texte: "The form takes a few minutes. The committee then gets back to you.", bouton: "Request a location", lien: book-a-stand.html, texte_2: "Read the exhibitor's guide", lien_2: i-am-an-exhibitor.html }
 ---
 ## Why Temploux
 
