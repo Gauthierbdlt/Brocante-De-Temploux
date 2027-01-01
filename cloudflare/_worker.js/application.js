@@ -1,6 +1,7 @@
 // L'application du comité : reçoit les demandes de stand, suit les réservations, les places et les brocanteurs.
 // Les adresses et les réponses sont décrites dans RESERVATIONS.md. Rien ici ne connaît Baserow ni l'hébergeur : « base » vient
 // de base.js, ou de style/exemples.js pour la page d'essai.
+import { creerAgenda, lienGoogle } from "./agenda.js";
 import { creerConfirmation } from "./confirmation.js";
 import { ouvrirCourrier } from "./courrier.js";
 import { AU_COMITE, AVEC_DONNEES, exemple, MODELES, PHOTO_VALABLE } from "./modeles-courrier.js";
@@ -406,15 +407,20 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
   const ESSAI = 999999; // la réservation inventée des e-mails d'essai (modeles-courrier.js, exemple)
   /** Un lien par réservation. La signature empêche d'ouvrir celle d'un autre en changeant le numéro. */
   async function lienConfirmation(id) { return `${reglages.site.adresse}api/reservations/confirmations/${id}/${await base.signer(`confirmation:${id}`)}`; }
-  /** L'exposant l'ouvre depuis son e-mail, sans se connecter. Le PDF montre toujours les informations du moment. */
-  async function telechargerConfirmation(req, numero, signature) {
+  /** L'exposant l'ouvre depuis son e-mail, sans se connecter. « forme » : rien pour le PDF, agenda ou google pour le calendrier. On y lit toujours les informations du moment. */
+  async function telechargerConfirmation(req, numero, signature, forme) {
     const dire = (code, phrase) => new Response(`${phrase} ${reglages.site.adresse_reservation}`, { status: code, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     try { await limiter(req, "confirmation", 60); } catch { return dire(429, "Trop d'essais, réessayez dans une heure. Too many attempts, try again in an hour. Te veel pogingen, probeer het over een uur opnieuw."); }
     const perime = () => dire(404, "Ce lien ne donne plus de confirmation. Écrivez-nous. This link no longer works, please write to us. Deze link werkt niet meer, schrijf ons.\n");
     if (!/^\d{1,12}$/.test(numero) || signature !== await base.signer(`confirmation:${numero}`)) return perime();
     const r = Number(numero) === ESSAI ? null : await base.lire("reservations", Number(numero));
     if (Number(numero) !== ESSAI && (r?.statut !== "payee" || !r.emplacements.length || !r.brocanteur.length)) return perime();
-    const { nom, contenu } = creerConfirmation(r ? await contexteDe(r) : exemple("paiement_recu", reglages.edition), reglages);
+    const contexte = r ? await contexteDe(r) : { ...exemple("paiement_recu", reglages.edition), confirmation: await lienConfirmation(ESSAI) };
+    if (forme && contexte.reservation.edition !== reglages.edition) return perime(); // les dates connues sont celles de la prochaine édition
+    if (forme === "google") return new Response(null, { status: 302, headers: { Location: lienGoogle(contexte, reglages, contexte.confirmation), "Cache-Control": "no-store" } });
+    if (forme === "agenda") return new Response(creerAgenda(contexte, reglages, contexte.confirmation), { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="brocante-de-temploux.ics"', "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
+    if (forme) return perime();
+    const { nom, contenu } = creerConfirmation(contexte, reglages);
     return new Response(contenu, { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${nom}"`, "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
   }
 
@@ -590,7 +596,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
   }
 
   return async function router(req, chemin) {
-    const [, quoi, numero, action] = chemin.split("/");
+    const [, quoi, numero, action, forme] = chemin.split("/");
     const appel = `${req.method} ${quoi}`;
     if (!numero) {
       if (appel === "POST demandes" && !req.headers.get("authorization")) return await recevoir(req);
@@ -605,7 +611,7 @@ export function ouvrirApplication({ base, reglages, publierPrix }) {
       }
     }
 
-    if (appel === "GET confirmations" && numero) return await telechargerConfirmation(req, numero, action);
+    if (appel === "GET confirmations" && numero) return await telechargerConfirmation(req, numero, action, forme);
 
     // À partir d'ici, réservé au comité.
     const qui = await base.jetonValable(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "");

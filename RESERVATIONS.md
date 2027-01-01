@@ -146,6 +146,7 @@ Ne changez pas le nom des colonnes dans Baserow sans le changer aussi dans `clou
 - Le compte et le bénéficiaire s'écrivent dans la page du comité, « Règles et prix ». La page `payer.html` les demande au programme à chaque ouverture.
 - L'e-mail contient un lien vers `payer.html`, avec le QR code et la demande de paiement en PDF. Ce n'est pas une facture.
 - L'e-mail « paiement reçu » contient un bouton qui télécharge la confirmation en PDF, à garder pour le jour J. Baserow ne sait pas joindre un fichier à un e-mail. Les phrases, les heures et les contacts du PDF sont dans `reglages/confirmation.yml` ; le reste vient de Baserow au moment du téléchargement. Le lien est signé avec la clé du site : si vous changez la clé, renvoyez cet e-mail.
+- Deux liens du même e-mail ajoutent la brocante au calendrier (Apple et Outlook, ou Google) : dates de l'exposant, adresse de sa première place, réservation et lien vers le PDF. Les heures sont sous `agenda:` dans `reglages/confirmation.yml`.
 - Les prix sont dans les formules du tableau Emplacements. La réduction d'une personne est dans son profil.
 
 ## Pour l'informaticien
