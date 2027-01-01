@@ -48,9 +48,9 @@ Celui de `reglages/paiement.yml` est un compte d'attente (`provisoire: true`) : 
 Même page, **Règles et prix**.
 
 - **Les prix viennent du tableau Emplacements** : le prix d'une réservation est la somme de `PRIX_1_JOUR` ou `PRIX_2_JOURS` de ses places, moins la réduction de la personne. Une taille changée dans Baserow change donc le prix.
-- « Modifier les prix » remplace les prix au m² dans les deux formules de Baserow. Il faut le mot de passe d'un membre qui peut changer les tableaux.
+- **Un seul tarif.** « Modifier les prix » remplace les prix au m² dans les deux formules de Baserow, donc pour toutes les places, puis dans `reglages/site.yml`, d'où viennent le formulaire, la page des prix et la FAQ. Les changer dans « Modifier le site » (Contact et prix) fait la même chose. Il faut le mot de passe d'un membre qui peut changer les tableaux.
 - **Une réservation déjà faite garde son prix.** Si le tableau donne un autre prix, la page Paiements la signale, avec un bouton pour le prendre. Dès que le paiement est demandé, le prix ne change plus.
-- Les prix montrés aux visiteurs restent dans `reglages/site.yml` (« Modifier le site »).
+- Une formule changée à la main dans Baserow ne change pas le site : « Règles et prix » le signale, et enregistrer les prix remet les mêmes partout.
 - Les règles sont un aide-mémoire : changer leur texte ne change pas ce que la page permet.
 
 Le compte et les règles sont dans le tableau « Réglages », ajouté par « Préparer Baserow ».

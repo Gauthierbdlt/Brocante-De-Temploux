@@ -114,6 +114,18 @@ async function historique(depot) {
     .map((c) => ({ commit: c.sha, date: c.commit.committer.date, resume: c.commit.message.split("\n")[0].slice(PREFIXE.length) }));
 }
 
+/** Écrit les prix dans reglages/site.yml, d'où viennent ceux du formulaire et des pages. Ne fait rien s'ils y sont déjà. */
+export async function publierPrix(req, env, tarifs) {
+  if (!env.GITHUB_JETON?.trim()) throw new Refus(503, "Il manque la clé GitHub dans Cloudflare");
+  const depot = await ouvrirDepot(req, env), depart = await depot.tete(), chemin = "reglages/site.yml", sha = (await depot.lister(depart.arbre))[chemin];
+  const { content } = await depot.appeler("GET", `git/blobs/${sha}`);
+  const avant = new TextDecoder().decode(Uint8Array.from(atob(content.replace(/\s/g, "")), (x) => x.charCodeAt(0)));
+  let remplaces = 0;
+  const texte = avant.replace(/^prix:\n(?: +.*\n)+/m, (bloc) => bloc.replace(/^( +)(\w+):[ \t]*[\d.]+/gm, (ligne, marge, nom) => Object.hasOwn(tarifs, nom) ? (remplaces++, `${marge}${nom}: ${tarifs[nom]}`) : ligne));
+  if (remplaces !== Object.keys(tarifs).length) throw new Refus(409, "Les prix sont introuvables dans reglages/site.yml");
+  if (texte !== avant) await depot.enregistrer(depart, `${PREFIXE}Prix des stands\n\nModifié depuis comite.html`, [{ path: chemin, content: texte }]);
+}
+
 /** Remet les fichiers d'une modification comme avant elle, seulement si rien ne les a changés depuis. */
 async function annuler(depot, corps) {
   if (!SHA.test(corps.commit ?? "")) throw new Refus(400, "Modification inconnue");

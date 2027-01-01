@@ -34,11 +34,11 @@ appel: { titre: "Klaar om uit te stallen?", texte: "Het formulier vraagt enkele 
 
 | Standplaats | Uren | Prijs |
 |---|---|---|
-| 1 dag, zaterdag | zaterdag 7 tot 19 uur | € 5,50 per m² |
-| 1 dag, zondag | zondag 7 tot 18 uur | € 5,50 per m² |
-| 2 dagen | zaterdag 7 uur tot zondag 18 uur | € 9,50 per m² |
-| Tent, 1 dag | zaterdag 7 tot 22 uur | € 10 per meter tafel |
-| Tent, 2 dagen | zaterdag 7 uur tot zondag 18 uur | € 18 per meter tafel |
+| 1 dag, zaterdag | zaterdag 7 tot 19 uur | {prix_un_jour} per m² |
+| 1 dag, zondag | zondag 7 tot 18 uur | {prix_un_jour} per m² |
+| 2 dagen | zaterdag 7 uur tot zondag 18 uur | {prix_deux_jours} per m² |
+| Tent, 1 dag | zaterdag 7 tot 22 uur | {prix_chapiteau_un_jour} per meter tafel |
+| Tent, 2 dagen | zaterdag 7 uur tot zondag 18 uur | {prix_chapiteau_deux_jours} per meter tafel |
 
 ## Wanneer reserveren
 

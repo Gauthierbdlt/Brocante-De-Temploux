@@ -34,11 +34,11 @@ appel: { titre: "Prêt à déballer ?", texte: "Le formulaire prend quelques min
 
 | Emplacement | Horaire | Prix |
 |---|---|---|
-| 1 jour, samedi | samedi 7 h à 19 h | 5,50 € par m² |
-| 1 jour, dimanche | dimanche 7 h à 18 h | 5,50 € par m² |
-| 2 jours | samedi 7 h à dimanche 18 h | 9,50 € par m² |
-| Chapiteau, 1 jour | samedi 7 h à 22 h | 10 € par mètre de table |
-| Chapiteau, 2 jours | samedi 7 h à dimanche 18 h | 18 € par mètre de table |
+| 1 jour, samedi | samedi 7 h à 19 h | {prix_un_jour} par m² |
+| 1 jour, dimanche | dimanche 7 h à 18 h | {prix_un_jour} par m² |
+| 2 jours | samedi 7 h à dimanche 18 h | {prix_deux_jours} par m² |
+| Chapiteau, 1 jour | samedi 7 h à 22 h | {prix_chapiteau_un_jour} par mètre de table |
+| Chapiteau, 2 jours | samedi 7 h à dimanche 18 h | {prix_chapiteau_deux_jours} par mètre de table |
 
 ## Quand réserver
 

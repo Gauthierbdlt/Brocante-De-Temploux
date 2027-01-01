@@ -34,11 +34,11 @@ appel: { titre: "Ready to unpack?", texte: "The form takes a few minutes. The co
 
 | Location | Times | Price |
 |---|---|---|
-| 1 day, Saturday | Saturday 7 a.m. to 7 p.m. | €5.50 per m² |
-| 1 day, Sunday | Sunday 7 a.m. to 6 p.m. | €5.50 per m² |
-| 2 days | Saturday 7 a.m. to Sunday 6 p.m. | €9.50 per m² |
-| Marquee, 1 day | Saturday 7 a.m. to 10 p.m. | €10 per metre of table |
-| Marquee, 2 days | Saturday 7 a.m. to Sunday 6 p.m. | €18 per metre of table |
+| 1 day, Saturday | Saturday 7 a.m. to 7 p.m. | {prix_un_jour} per m² |
+| 1 day, Sunday | Sunday 7 a.m. to 6 p.m. | {prix_un_jour} per m² |
+| 2 days | Saturday 7 a.m. to Sunday 6 p.m. | {prix_deux_jours} per m² |
+| Marquee, 1 day | Saturday 7 a.m. to 10 p.m. | {prix_chapiteau_un_jour} per metre of table |
+| Marquee, 2 days | Saturday 7 a.m. to Sunday 6 p.m. | {prix_chapiteau_deux_jours} per metre of table |
 
 ## When to book
 

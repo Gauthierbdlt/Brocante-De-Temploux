@@ -4,6 +4,7 @@ import { ouvrirBase } from "./base.js";
 import { installer } from "./installation.js";
 import reglages from "./reglages.js"; // fabriqué à la publication, voir contenu/reglages-serveur.njk
 import { Refus } from "./refus.js";
+import { publierPrix } from "./site.js";
 
 /** Pour site.js : administration.html a la même connexion que la page du comité. */
 export function ouvrirBaseDuSite(env) {
@@ -21,5 +22,5 @@ export const repondreReservations = (req, env, chemin) => repondreAvec(req, asyn
     base.oublier();
     return repondre(bilan);
   }
-  return await ouvrirApplication({ base, reglages })(req, chemin);
+  return await ouvrirApplication({ base, reglages, publierPrix: (tarifs) => publierPrix(req, env, tarifs) })(req, chemin);
 });

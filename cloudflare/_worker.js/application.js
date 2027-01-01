@@ -128,8 +128,8 @@ function rangerTva(v, avant = "") {
   return { ...v, tva: "", remarques: [v.remarques ?? avant, `N° TVA étranger : ${v.tva}`].filter(Boolean).join("\n") };
 }
 
-/** « reglages » vient de reglages.js, fabriqué à la publication à partir de reglages/*.yml. */
-export function ouvrirApplication({ base, reglages }) {
+/** « reglages » vient de reglages.js, fabriqué à la publication à partir de reglages/*.yml. « publierPrix » met les prix sur le site public ; l'essai n'en a pas. */
+export function ouvrirApplication({ base, reglages, publierPrix }) {
   const courrier = ouvrirCourrier(reglages);
 
   const cacher = ({ reference, ...ligne }) => ligne;
@@ -200,8 +200,12 @@ export function ouvrirApplication({ base, reglages }) {
     }
     const tarifs = lire(TARIFS, corps), avant = await base.tarifs();
     await avecMotDePasse(() => base.changerTarifs(qui, motDePasse, tarifs));
-    await noter(`Prix changés. ${Object.keys(tarifs).filter((t) => avant?.[t] !== tarifs[t]).map((t) => `${t.replaceAll("_", " ")} : ${avant?.[t] ?? "?"} → ${tarifs[t]} €`).join(" ; ")}`, qui);
-    return await lireReglages();
+    const changes = Object.keys(tarifs).filter((t) => avant?.[t] !== tarifs[t]);
+    if (changes.length) await noter(`Prix changés. ${changes.map((t) => `${t.replaceAll("_", " ")} : ${avant?.[t] ?? "?"} → ${tarifs[t]} €`).join(" ; ")}`, qui);
+    // Le même prix pour les visiteurs. « site: false » : administration.html publie elle-même. Une panne ici n'annule pas Baserow : la page propose de recommencer.
+    let site = "";
+    if (publierPrix && corps.site !== false) try { await publierPrix(tarifs); } catch (e) { console.error(e); site = e instanceof Refus ? e.message : "GitHub ne répond pas"; }
+    return { ...await lireReglages(), site };
   }
 
   // ---------- Les textes des e-mails ----------

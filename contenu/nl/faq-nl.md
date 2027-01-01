@@ -54,7 +54,7 @@ questions:
           Via de Chaussée de Nivelles of de Route de Spy, met uw doorgangsbewijs, vanaf vrijdag 18 uur. De [handleiding voor standhouders](ik-ben-standhouder.html) toont de zones op een plan.
       - question: Hoeveel kost een standplaats?
         reponse: |
-          In 2026: € 5,50 per m² voor één dag, € 9,50 per m² voor twee dagen. In een tent € 10 per meter tafel voor één dag en € 18 voor twee dagen.
+          In 2026: {prix_un_jour} per m² voor één dag, {prix_deux_jours} per m² voor twee dagen. In een tent {prix_chapiteau_un_jour} per meter tafel voor één dag en {prix_chapiteau_deux_jours} voor twee dagen.
       - question: Wanneer moet ik reserveren?
         reponse: |
           Tot en met 31 maart krijgen inwoners en exposanten die hun plaats behouden voorrang. Vanaf 15 april kunnen ook andere en nieuwe exposanten reserveren.

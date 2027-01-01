@@ -1,5 +1,5 @@
-// Page comite.html : « Règles et prix ». Les prix viennent des formules du tableau Emplacements, le compte et les règles du tableau « Réglages ».
-import { bouton, el, euros, fenetre, lien, ligne, tableau } from "./comite-outils.js";
+// Page comite.html : « Règles et prix ». Un seul tarif : le changer ici change les formules du tableau Emplacements et le site public. Le compte et les règles sont dans le tableau « Réglages ».
+import { bouton, el, euros, fenetre, ligne, tableau } from "./comite-outils.js";
 
 // Les règles de départ, tant que le comité ne les a pas changées. Une ligne par règle, « ## » devant le titre d'une partie.
 const DEPART = `## Qui passe en premier
@@ -51,12 +51,22 @@ export function ouvrirRegles(c, page) {
   const parties = () => lireParties(c.regles || DEPART);
   const changer = (quoi, valeurs, b, message) => c.agir(b, async () => { c.noterReglages(await c.serveur.changerReglages(quoi, valeurs)); }, message);
 
+  const PRIX = ["un_jour", "deux_jours", "chapiteau_un_jour", "chapiteau_deux_jours"];
+  /** Le site public montre d'autres prix que Baserow : quelqu'un a changé la formule à la main, ou une publication a raté. */
+  const differe = () => c.tarifs && PRIX.some((n) => c.tarifs[n] !== c.reglages.prix[n]);
+  const envoyerPrix = async (v) => {
+    const r = await c.serveur.changerReglages("tarifs", v);
+    c.noterReglages(r);
+    await c.charger();
+    if (r.site) { afficher(); throw Object.assign(new Error(`Les prix ont changé dans Baserow, mais pas encore sur le site. ${r.site}. Vous pouvez recommencer sans risque.`), { code: 503 }); }
+    c.reglages.prix = { ...c.tarifs };
+  };
   const changerPrix = () => fenetre({
     titre: "Modifier les prix", oui: "Enregistrer les prix",
-    contenu: [el("p", {}, "Le prix de chaque place change tout de suite dans le tableau Emplacements. Les réservations déjà faites gardent leur prix : la page Paiements montre celles à mettre à jour.")],
+    contenu: [el("p", {}, "Un seul tarif pour tout : chaque place du tableau Emplacements change tout de suite dans Baserow, et le site public une ou deux minutes après. Les réservations déjà faites gardent leur prix : la page Paiements montre celles à mettre à jour.")],
     champs: [["un_jour", "Dans la rue, un jour, par m²"], ["deux_jours", "Dans la rue, deux jours, par m²"], ["chapiteau_un_jour", "Chapiteau, un jour, par m²"], ["chapiteau_deux_jours", "Chapiteau, deux jours, par m²"]]
       .map(([nom, titre]) => ({ nom, titre, type: "number", valeur: c.tarifs[nom], min: 0.01, max: 999, required: true, moitie: true })).concat(SECRET),
-    envoyer: (v, b) => c.agir(b, async () => { c.noterReglages(await c.serveur.changerReglages("tarifs", v)); await c.charger(); }, "Prix changés."),
+    envoyer: (v, b) => c.agir(b, () => envoyerPrix(v), "Prix changés dans Baserow. Le site suit dans une ou deux minutes."),
   });
   const changerCompte = () => fenetre({
     titre: "Le compte de la brocante", classe: "etroite", oui: "Enregistrer le compte",
@@ -84,7 +94,8 @@ export function ouvrirRegles(c, page) {
         t ? tableau(["Où", "Un jour", "Deux jours"], [ligne("Dans la rue, par m²", euros(t.un_jour), euros(t.deux_jours)), ligne("Sous chapiteau, par m²", euros(t.chapiteau_un_jour), euros(t.chapiteau_deux_jours))], "comite-prix")
           : el("p", { className: "avis" }, "La formule des prix a été changée dans Baserow, et cette page ne sait pas la lire. Les réservations utilisent toujours le prix écrit à côté de chaque place. Changez les prix dans Baserow, tableau Emplacements."),
         el("p", { className: "aide" }, "Le prix d'une réservation est celui de ses places dans le tableau Emplacements : longueur × profondeur × prix, moins la réduction de la personne. Sous chapiteau, aucun prix n'existe pour le dimanche seul."),
-        el("p", { className: "aide" }, "Les prix montrés aux visiteurs se changent à part, dans ", lien("Modifier le site", "administration.html"), ".")),
+        differe() ? el("p", { className: "avis" }, `Le site public montre d'autres prix : dans la rue ${euros(c.reglages.prix.un_jour)} et ${euros(c.reglages.prix.deux_jours)}, sous chapiteau ${euros(c.reglages.prix.chapiteau_un_jour)} et ${euros(c.reglages.prix.chapiteau_deux_jours)}. Si vous venez de les changer, rechargez cette page dans deux minutes. Sinon, « Modifier les prix » puis « Enregistrer les prix » remet les mêmes partout.`)
+          : t && el("p", { className: "aide" }, "Le site public montre les mêmes prix : le formulaire, la page « Réserver, prix et règles » et la FAQ, en trois langues.")),
       el("section", {}, el("div", { className: "comite-barre" }, el("h3", {}, "Compte de la brocante"), bouton(provisoire ? "Indiquer le compte" : "Changer le compte", changerCompte, provisoire ? "" : "clair")),
         provisoire ? el("p", { className: "avis" }, "Aucun compte n'est indiqué. Tant qu'il manque, aucune demande de paiement ne part.") : el("p", { className: "comite-chiffre" }, el("strong", {}, compte), el("span", {}, beneficiaire)),
         essai && el("p", { className: "avis" }, "TEST : ce compte n'existe pas. Les demandes de paiement partent, avec la mention « ESSAI, NE PAS PAYER ». Mettez le vrai compte avant d'écrire aux exposants.")),

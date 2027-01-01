@@ -31,6 +31,8 @@ class Fichier {
     const v = cle.length ? this.doc.getIn(cle) : this.doc.contents;
     return isCollection(v) || isScalar(v) ? v.toJS(this.doc) : v;
   }
+  /** La même valeur, telle qu'elle était à la dernière publication. */
+  lireDepart(...cle) { return parseDocument(this.depart).getIn(cle)?.toJS(this.doc); }
   /** Une valeur vide retire la ligne, sauf avec « garder ». */
   ecrire(cle, valeur, garder = false) {
     const avant = this.doc.getIn(cle);
@@ -163,7 +165,7 @@ export function verifier(contenu, pages) {
       if (cible && !/^(https?:|mailto:|tel:)/.test(cible) && !existe(cible)) dire(vue, `Ce lien ne mène nulle part : ${lien}${ou}. Un lien vers un autre site commence par https://`);
     }
     if (x.chemin.startsWith("contenu/")) {
-      const connus = /^(adresse_general|adresse_reservation|dates|jours|annee|numero|vendredi|samedi|dimanche)$/i;
+      const connus = /^(adresse_general|adresse_reservation|prix_(chapiteau_)?(un_jour|deux_jours)|dates|jours|annee|numero|vendredi|samedi|dimanche)$/i;
       for (const [, mot] of x.texte.matchAll(/\{([\p{L}_]+)\}/gu)) if (!connus.test(mot)) dire(vue, `Mot inconnu entre accolades : {${mot}}${ou}.`);
       if (vide(x.lire("titre"))) dire(vue, `Une page n'a plus de titre : ${x.chemin.split("/").pop()}.`);
       // Dans ces listes, chaque élément est une image.

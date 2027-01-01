@@ -15,7 +15,8 @@ Le site se modifie aussi en changeant des fichiers texte, comme expliqué ci-des
 | Le programme heure par heure | `reglages/horaires.yml` |
 | Le texte d'une page en français | `contenu/fr/` puis le fichier de la page |
 | La même page en anglais ou en néerlandais | `contenu/en/` ou `contenu/nl/` |
-| L'adresse, le téléphone, les e-mails, les prix du calculateur | `reglages/site.yml` |
+| L'adresse, le téléphone, les e-mails | `reglages/site.yml` |
+| **Les prix** | la page du comité, « Règles et prix » : le site et Baserow changent ensemble |
 | Le logo de la brocante | `contenu/images/logo/`, en SVG (net à toutes les tailles) et en PNG |
 | Les partenaires et leurs logos | `reglages/partenaires.yml` |
 | Les dessinateurs du Festival BD | `reglages/dessinateurs.yml` |
